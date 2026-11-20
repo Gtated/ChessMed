@@ -1,0 +1,49 @@
+[
+  {
+    "id": "evt_1792653705959_00a6e",
+    "timestamp": "2026-10-22T07:21:45.959Z",
+    "path": "/play/shop",
+    "title": "Test Verification - Live Installation Test",
+    "referrer": "https://chessmed.com/tournament-admin",
+    "sessionId": "test_sess_1792653705959",
+    "visitorId": "test_vis_admin",
+    "isMobile": false,
+    "deviceType": "desktop",
+    "timezone": "UTC",
+    "eventType": "test_verification",
+    "eventData": {
+      "label": "Live Installation Test",
+      "verifiedAt": "2026-10-22T07:21:45.959Z"
+    }
+  },
+  {
+    "id": "evt_1792653709206_90u94",
+    "timestamp": "2026-10-22T07:21:49.206Z",
+    "path": "/play-zone",
+    "title": "ChessMed PlayZone",
+    "referrer": "",
+    "sessionId": "sess_mobile_test",
+    "visitorId": "vis_mobile_test",
+    "ipHash": "1bc6282547c7",
+    "isMobile": true,
+    "deviceType": "mobile",
+    "timezone": "Asia/Kolkata",
+    "eventType": "pageview",
+    "eventData": null
+  },
+  {
+    "id": "evt_1792903394900_ktbh6",
+    "timestamp": "2026-10-25T04:43:14.900Z",
+    "path": "/tournament-registration",
+    "title": "ChessMed Sunday Grand Rapid Championship | October 25th (₹199) | ChessMed",
+    "referrer": "https://aistudio.google.com/",
+    "sessionId": "s_1792903394005_sj72nds",
+    "visitorId": "v_1792653904686_mfozpp6",
+    "ipHash": "bcf0cc1e0130",
+    "isMobile": false,
+    "deviceType": "desktop",
+    "timezone": "Asia/Calcutta",
+    "eventType": "pageview",
+    "eventData": null
+  }
+]

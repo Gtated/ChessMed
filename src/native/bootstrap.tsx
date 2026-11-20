@@ -1,0 +1,30 @@
+import { StrictMode } from 'react';
+import type { Root } from 'react-dom/client';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { installNativeFetch } from './runtime';
+
+/** Called from src/main.tsx only when running inside the Android app. */
+export async function bootNative(root: Root): Promise<void> {
+  installNativeFetch();
+  document.documentElement.classList.add('native-app');
+
+  try {
+    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setBackgroundColor({ color: '#090d16' });
+  } catch {
+    /* status bar tweaks are best-effort (ignored on edge-to-edge Android 15+) */
+  }
+
+  const { default: NativeApp } = await import('./NativeApp');
+  root.render(
+    <StrictMode>
+      <NativeApp />
+    </StrictMode>,
+  );
+
+  // Hide the splash once the first frame is painted; hard fallback so it can never get stuck.
+  const hide = () => SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {});
+  requestAnimationFrame(() => setTimeout(hide, 350));
+  setTimeout(hide, 4000);
+}

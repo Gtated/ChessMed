@@ -1,0 +1,25 @@
+[
+  {
+    "id": "reg_nishal_kudal_oct25",
+    "name": "Nishal Kudal",
+    "studentName": "Nishal Kudal",
+    "email": "arbale.nirmala@gmail.com",
+    "phone": "",
+    "countryCode": "+91",
+    "country": "India",
+    "lichessUsername": "nishal_kudal",
+    "tournamentDate": "2026-10-25",
+    "tournamentTime": "11:00 AM IST",
+    "tournamentName": "ChessMed Sunday Grand Rapid Championship",
+    "amount": 199,
+    "currency": "INR",
+    "paymentMethod": "razorpay",
+    "paymentStatus": "completed",
+    "status": "confirmed",
+    "verified": true,
+    "whatsappConsent": true,
+    "whatsappSent": false,
+    "registeredAt": "2026-10-25T10:00:00.000Z",
+    "createdAt": "2026-10-25T10:00:00.000Z",
+  }
+]

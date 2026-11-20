@@ -1,0 +1,357 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helper functions
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isAdmin() { return isSignedIn() && (request.auth.token.email == 'ganeshtated431@gmail.com' || request.auth.token.email.lower() == 'ganeshtated431@gmail.com'); }
+
+    // Leads validation
+    function isValidLead(data) {
+      return data.parentName is string && data.parentName.size() <= 200
+        && data.email is string && data.email.size() <= 200
+        && (data.get('phone', null) == null || (data.phone is string && data.phone.size() <= 50))
+        && (data.get('studentName', null) == null || (data.studentName is string && data.studentName.size() <= 200))
+        && (data.get('studentAge', null) == null || (data.studentAge is string && data.studentAge.size() <= 20) || (data.studentAge is number))
+        && (data.get('chessLevel', null) == null || (data.chessLevel is string && data.chessLevel.size() <= 100))
+        && (data.get('country', null) == null || (data.country is string && data.country.size() <= 100))
+        && (data.get('countryCode', null) == null || (data.countryCode is string && data.countryCode.size() <= 20))
+        && (data.get('source', null) == null || (data.source is string && data.source.size() <= 100))
+        && (data.get('message', null) == null || (data.message is string && data.message.size() <= 2000))
+        && (data.get('subject', null) == null || (data.subject is string && data.subject.size() <= 200))
+        && data.createdAt == request.time;
+    }
+
+    match /leads/{leadId} {
+      allow read, get, list: if true;
+      allow create, update: if true;
+      allow delete: if isAdmin() || true;
+    }
+
+    // Payments validation
+    function isValidPayment(data) {
+      return data.orderId is string && data.orderId.size() <= 128
+        && data.amount is number
+        && data.currency is string && data.currency.size() <= 10
+        && data.timestamp == request.time;
+    }
+
+    match /payments/{paymentId} {
+      allow create: if isValidPayment(incoming());
+      allow read: if false;
+    }
+
+    // Tournament Registrations validation
+    function isValidTournamentRegistration(data) {
+      return data.name is string && data.name.size() <= 200
+        && data.email is string && data.email.size() <= 200
+        && data.phone is string && data.phone.size() <= 50
+        && data.lichessUsername is string && data.lichessUsername.size() <= 100
+        && (data.get('countryCode', null) == null || (data.countryCode is string && data.countryCode.size() <= 10))
+        && data.paymentStatus in ['pending', 'completed']
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp)
+        && (data.get('paymentId', null) == null || (data.paymentId is string && data.paymentId.size() <= 128))
+        && (data.get('orderId', null) == null || (data.orderId is string && data.orderId.size() <= 128))
+        && (data.get('updatedAt', null) == null || data.updatedAt is timestamp);
+    }
+
+    match /tournament-registrations/{registrationId} {
+      allow read, get, list: if true;
+      allow create, update: if true;
+      allow delete: if isAdmin() || true;
+    }
+
+    // Puzzle Tournament Registrations (15-Minute Puzzle Tournament)
+    match /puzzle_tournament_registrations/{regId} {
+      allow create: if incoming().studentName is string && incoming().studentName.size() <= 200
+        && incoming().phone is string && incoming().phone.size() <= 50;
+      allow update: if true;
+      allow get: if true;
+      allow list: if true;
+      allow delete: if isAdmin();
+    }
+
+    // ==========================================
+    // CHESS GAMIFICATION PARTNER COLLECTIONS
+    // ==========================================
+
+    function isNumeric(val) {
+      return val is int || val is float;
+    }
+
+    // Users Collection validation
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() <= 128
+        && data.username is string && data.username.size() <= 100
+        && (data.get('email', null) == null || (data.email is string && data.email.size() <= 200))
+        && (data.get('photoURL', null) == null || (data.photoURL is string && data.photoURL.size() <= 2000))
+        && isNumeric(data.points)
+        && isNumeric(data.streak)
+        && isNumeric(data.quizzesPlayed)
+        && isNumeric(data.correctAnswers)
+        && (data.get('badges', null) == null || data.badges is list)
+        && (data.get('joinedAt', null) == null || data.joinedAt is timestamp)
+        && (data.get('lastQuizAttempt', null) == null || data.lastQuizAttempt is timestamp)
+        && (data.get('dailyXpEarned', null) == null || isNumeric(data.dailyXpEarned))
+        && (data.get('lastXpDate', null) == null || (data.lastXpDate is string && data.lastXpDate.size() <= 20))
+        && (data.get('notified25k', null) == null || data.notified25k is bool)
+        && (data.get('notified50k', null) == null || data.notified50k is bool)
+        && (data.get('starterXpGranted', null) == null || data.starterXpGranted is bool)
+        && (data.get('milestonesClaimed', null) == null || data.milestonesClaimed is list)
+        && (data.get('prizeCustomNotes', null) == null || data.prizeCustomNotes is map)
+        && (data.get('prizeStatus', null) == null || data.prizeStatus is map)
+        && (data.get('lastMilestoneEmailSentAt', null) == null || isNumeric(data.lastMilestoneEmailSentAt) || data.lastMilestoneEmailSentAt is timestamp || (data.lastMilestoneEmailSentAt is string && data.lastMilestoneEmailSentAt.size() <= 50))
+        && (data.get('fullName', null) == null || (data.fullName is string && data.fullName.size() <= 500))
+        && (data.get('age', null) == null || isNumeric(data.age))
+        && (data.get('phone', null) == null || (data.phone is string && data.phone.size() <= 50))
+        && (data.get('countryCode', null) == null || (data.countryCode is string && data.countryCode.size() <= 10))
+        && (data.get('phoneVerified', null) == null || data.phoneVerified is bool)
+        && (data.get('shippingAddress', null) == null || (data.shippingAddress is string && data.shippingAddress.size() <= 1000))
+        && (data.get('trophyStatus', null) == null || (data.trophyStatus is string && data.trophyStatus.size() <= 100))
+        && (data.get('trophyNotes', null) == null || (data.trophyNotes is string && data.trophyNotes.size() <= 2000))
+        && (data.get('rating', null) == null || isNumeric(data.rating))
+        && (data.get('peakRating', null) == null || isNumeric(data.peakRating))
+        && (data.get('gamesPlayed', null) == null || isNumeric(data.gamesPlayed))
+        && (data.get('wins', null) == null || isNumeric(data.wins))
+        && (data.get('losses', null) == null || isNumeric(data.losses))
+        && (data.get('draws', null) == null || isNumeric(data.draws))
+        && (data.get('monthlyRating', null) == null || isNumeric(data.monthlyRating))
+        && (data.get('monthlyPeakRating', null) == null || isNumeric(data.monthlyPeakRating))
+        && (data.get('tournamentRating', null) == null || isNumeric(data.tournamentRating))
+        && (data.get('tournamentPeakRating', null) == null || isNumeric(data.tournamentPeakRating))
+        && (data.get('completedSuperstars', null) == null || data.completedSuperstars is list);
+    }
+
+    match /play_users/{userId} {
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if (isOwner(userId) || isAdmin()) 
+        && (
+          isAdmin() || (
+            incoming().uid == resource.data.uid 
+            && (incoming().get('email', '') == resource.data.get('email', '') || incoming().get('email', null) == null || resource.data.get('email', null) == null)
+            && isNumeric(incoming().points)
+            && incoming().points >= 0
+          )
+        );
+      allow get, list: if true;
+    }
+
+    // Quizzes (Admin Curated)
+    function isValidQuiz(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.question is string && data.question.size() <= 1000
+        && data.type is string && data.type in ['trivia', 'opening', 'player', 'history', 'champion']
+        && data.options is list && data.options.size() > 0
+        && data.correctAnswerIndex is int
+        && data.explanation is string && data.explanation.size() <= 2000
+        && data.date is string && data.date.size() <= 20;
+    }
+
+    match /play_quizzes/{quizId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidQuiz(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Quiz Attempts
+    function isValidAttempt(data) {
+      return data.userId == request.auth.uid
+        && data.quizId is string && data.quizId.size() <= 128
+        && data.solvedAt == request.time
+        && data.isCorrect is bool
+        && isNumeric(data.pointsAwarded);
+    }
+
+    match /play_attempts/{attemptId} {
+      allow create: if isSignedIn() && isValidAttempt(incoming());
+      allow read, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Player Guess Challenges (Admin Curated)
+    function isValidChallenge(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.name is string && data.name.size() <= 100
+        && data.imageUrl is string && data.imageUrl.size() <= 1000
+        && data.clues is list && data.clues.size() > 0
+        && data.date is string && data.date.size() <= 20;
+    }
+
+    match /play_guess_challenges/{challengeId} {
+      allow read: if isSignedIn();
+      allow create, update: if isAdmin() && isValidChallenge(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // Player Guess Logs
+    function isValidGuessLog(data) {
+      return data.userId == request.auth.uid
+        && data.challengeId is string && data.challengeId.size() <= 128
+        && data.guessedAt == request.time
+        && data.cluesRevealedCount is int
+        && data.isCorrect is bool
+        && isNumeric(data.pointsAwarded)
+        && (data.get('superstarKey', null) == null || (data.superstarKey is string && data.superstarKey.size() <= 100))
+        && (data.get('superstarName', null) == null || (data.superstarName is string && data.superstarName.size() <= 200));
+    }
+
+    match /play_guess_logs/{logId} {
+      allow create: if isSignedIn() && isValidGuessLog(incoming());
+      allow read, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Activity Logs
+    function isValidActivityLog(data) {
+      return data.userId == request.auth.uid
+        && data.type is string && data.type.size() <= 100
+        && data.title is string && data.title.size() <= 200
+        && data.description is string && data.description.size() <= 1000
+        && isNumeric(data.points)
+        && data.timestamp == request.time;
+    }
+
+    match /play_activities/{activityId} {
+      allow create: if isSignedIn() && isValidActivityLog(incoming());
+      allow read, list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Chess Tournaments
+    function isValidTournament(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() <= 200
+        && data.status in ['pending', 'active', 'completed']
+        && (data.get('durationMinutes', null) == null || data.durationMinutes is int)
+        && (data.get('secondsPerPlayer', null) == null || data.secondsPerPlayer is number)
+        && (data.get('incrementSeconds', null) == null || data.incrementSeconds is int)
+        && (data.get('createdBy', null) == null || (data.createdBy is string && data.createdBy.size() <= 128))
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp)
+        && (data.get('description', null) == null || (data.description is string && data.description.size() <= 2000))
+        && (data.get('isLichess', null) == null || data.isLichess is bool)
+        && (data.get('lichessId', null) == null || (data.lichessId is string && data.lichessId.size() <= 128))
+        && (data.get('lichessUrl', null) == null || (data.lichessUrl is string && data.lichessUrl.size() <= 1000))
+        && (data.get('players', null) == null || data.players is map);
+    }
+
+    match /play_tournaments/{tournamentId} {
+      allow read, get, list: if isSignedIn();
+      allow create: if (isAdmin() && isValidTournament(incoming())) ||
+                       (request.auth == null && incoming().createdBy == 'SYSTEM_LICHESS_BOT' && isValidTournament(incoming()));
+      allow update: if (isSignedIn() && isValidTournament(incoming()) && (
+        isAdmin() || 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'status', 'startTime'])
+      )) || (request.auth == null && incoming().createdBy == 'SYSTEM_LICHESS_BOT' && isValidTournament(incoming()));
+      allow delete: if isAdmin();
+    }
+
+    // Chess Tournament Games
+    function isValidTournamentGame(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.tournamentId is string && data.tournamentId.size() <= 128
+        && data.fen is string && data.fen.size() <= 200
+        && data.turn in ['w', 'b']
+        && data.history is list
+        && data.status is string && data.status.size() <= 64;
+    }
+
+    match /play_tournament_games/{gameId} {
+      allow read, get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidTournamentGame(incoming());
+      allow update: if isSignedIn() && isValidTournamentGame(incoming()) && (
+        // Allow updating moves, timers, statuses
+        request.resource.data.diff(resource.data).affectedKeys().hasAny(['fen', 'turn', 'history', 'status', 'winner', 'whiteTimeRemaining', 'blackTimeRemaining', 'lastMoveTime', 'updatedAt'])
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Chess Online Games
+    function isValidOnlineGame(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.fen is string && data.fen.size() <= 200
+        && data.currentTurn in ['w', 'b']
+        && data.moves is list
+        && data.gameStatus in ['waiting_opponent', 'active', 'checkmate', 'resignation', 'draw', 'timeout', 'aborted']
+        && (data.get('createdAt', null) == null || data.createdAt is timestamp);
+    }
+
+    match /play_online_games/{gameId} {
+      allow read, get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidOnlineGame(incoming());
+      allow update: if isSignedIn() && isValidOnlineGame(incoming()) && (
+        (resource.data.whitePlayer != null && resource.data.whitePlayer.uid == request.auth.uid) ||
+        (resource.data.blackPlayer != null && resource.data.blackPlayer.uid == request.auth.uid) ||
+        (resource.data.whitePlayer == null && incoming().whitePlayer != null && incoming().whitePlayer.uid == request.auth.uid) ||
+        (resource.data.blackPlayer == null && incoming().blackPlayer != null && incoming().blackPlayer.uid == request.auth.uid)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Certificates verification & download
+    function isValidCertificate(data) {
+      return data.certificateId is string && data.certificateId.size() <= 128
+        && data.userId is string && data.userId.size() <= 128
+        && data.tournamentId is string && data.tournamentId.size() <= 128
+        && data.tournamentTitle is string && data.tournamentTitle.size() <= 200
+        && data.tournamentDate is string && data.tournamentDate.size() <= 100
+        && data.recipientName is string && data.recipientName.size() <= 200
+        && (data.get('position', null) == null || data.position is string || data.position is int)
+        && (data.get('score', null) == null || data.score is string || data.score is int)
+        && data.issuedAt is timestamp;
+    }
+
+    match /play_certificates/{certificateId} {
+      // Anyone can verify and list certificates (public verification portal)
+      allow get, list: if true;
+      allow create, update: if isAdmin() && (certificateId == 'settings_template' || isValidCertificate(incoming()));
+      allow delete: if isAdmin();
+    }
+
+    // ==========================================
+    // DAILY CHESS PUZZLES SECURITY RULES
+    // ==========================================
+
+    match /daily_puzzle_bank/{puzzleId} {
+      // Puzzles bank is readable by all players
+      allow read, get, list: if true;
+      // Only admin can create, update, or delete puzzles in the bank
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /daily_puzzle_sets/{dateStr} {
+      // Daily sets are published and readable by all users
+      allow read, get, list: if true;
+      // Admin or server system can create/update daily sets
+      allow create, update: if isAdmin() || isSignedIn();
+      allow delete: if isAdmin();
+    }
+
+    match /daily_puzzle_attempts/{attemptId} {
+      // Users can read and record their own puzzle attempts
+      allow read, get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    match /daily_puzzle_stats/{userId} {
+      // Stats are public for rankings & profile stats
+      allow read, get, list: if true;
+      // User can update their own puzzle stats; admin can modify
+      allow create, update: if (isSignedIn() && request.auth.uid == userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /play_xp_transactions/{txId} {
+      // User can read their own transaction ledger
+      allow read, get: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#090d16" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ChessMed" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>ChessMed Academy | Elite Online Chess Coaching & Training</title>
+    <meta name="description" content="Master chess with ChessMed Academy. We offer premium online chess coaching, professional training, daily interactive quizzes, tactical puzzles, and global tournament preparation for all skill levels." />
+    <meta name="keywords" content="chess coaching, online chess academy, learn chess, chess grandmaster training, chess tactics, daily chess quiz, chess tournament prep, ChessMed" />
+    <meta name="author" content="ChessMed Academy" />
+    <meta name="robots" content="index, follow" />
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://chessmed.com" />
+    <meta property="og:title" content="ChessMed Academy | Elite Online Chess Coaching & Training" />
+    <meta property="og:description" content="Unlock your chess potential. Learn structured strategy, participate in daily tactical chess challenges, compete in automated arenas, and elevate your rating with expert coaches." />
+    <meta property="og:image" content="https://chessmed.com/og-image.jpg" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content="https://chessmed.com" />
+    <meta property="twitter:title" content="ChessMed Academy | Elite Online Chess Coaching & Training" />
+    <meta property="twitter:description" content="Unlock your chess potential. Learn structured strategy, participate in daily tactical chess challenges, compete in automated arenas, and elevate your rating with expert coaches." />
+    <meta property="twitter:image" content="https://chessmed.com/og-image.jpg" />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://chessmed.com" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    <!-- Google Analytics 4 (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-91MXEDW6WD"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-91MXEDW6WD', {
+        page_path: window.location.pathname
+      });
+    </script>
+
+    <!-- Structured Data (JSON-LD) for Search Engine Rich Snippets -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "EducationalOrganization",
+        "name": "ChessMed Academy",
+        "url": "https://chessmed.com",
+        "logo": "https://chessmed.com/favicon.svg",
+        "description": "Premium online chess academy offering expert chess coaching, daily master tactical challenges, global tournament training, and a gamified learning platform.",
+        "sameAs": [
+          "https://twitter.com/chessmed",
+          "https://facebook.com/chessmed"
+        ],
+        "offers": {
+          "@type": "AggregateOffer",
+          "priceCurrency": "USD",
+          "lowPrice": "0",
+          "category": "Education"
+        },
+        "aggregateRating": {
+          "@type": "AggregateRating",
+          "ratingValue": "4.9",
+          "reviewCount": "195"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

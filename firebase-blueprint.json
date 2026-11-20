@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User account gamification record containing points, badges, and streaks.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The firebase auth UID of the user." },
+        "username": { "type": "string", "description": "Display name selected by user." },
+        "email": { "type": "string", "description": "User email address." },
+        "photoURL": { "type": "string", "description": "Avatar url." },
+        "points": { "type": "integer", "description": "Cumulative points earned." },
+        "streak": { "type": "integer", "description": "Current consecutive active days." },
+        "quizzesPlayed": { "type": "integer", "description": "Total quizzes played." },
+        "correctAnswers": { "type": "integer", "description": "Total quiz attempts correctly answered." },
+        "joinedAt": { "type": "string", "format": "date-time", "description": "Join timestamp." },
+        "lastQuizAttempt": { "type": "string", "format": "date-time", "description": "Last timestamp the daily quiz was attempted to verify streak/daily eligibility." },
+        "badges": { "type": "array", "description": "Collection of badges earned." },
+        "rating": { "type": "integer", "description": "ChessMed overall rating." },
+        "peakRating": { "type": "integer", "description": "Highest overall ChessMed rating achieved." },
+        "gamesPlayed": { "type": "integer", "description": "Total chess matches played." },
+        "wins": { "type": "integer", "description": "Total chess wins." },
+        "losses": { "type": "integer", "description": "Total chess losses." },
+        "draws": { "type": "integer", "description": "Total chess draws." },
+        "monthlyRating": { "type": "integer", "description": "ChessMed monthly active rating." },
+        "monthlyPeakRating": { "type": "integer", "description": "Highest monthly ChessMed rating achieved." },
+        "tournamentRating": { "type": "integer", "description": "ChessMed tournament ELO rating." },
+        "tournamentPeakRating": { "type": "integer", "description": "Highest tournament ChessMed rating achieved." },
+        "fullName": { "type": "string", "description": "The user's real name." },
+        "age": { "type": "integer", "description": "The user's age." },
+        "phone": { "type": "string", "description": "The user's contact phone number." },
+        "countryCode": { "type": "string", "description": "The user's country dialing code." },
+        "phoneVerified": { "type": "boolean", "description": "Whether the user's phone has been verified." },
+        "shippingAddress": { "type": "string", "description": "The user's physical delivery or postal address." },
+        "trophyStatus": { "type": "string", "description": "The shipment delivery status of physical trophy." },
+        "trophyNotes": { "type": "string", "description": "Notes related to physical trophy dispatch." },
+        "dailyXpEarned": { "type": "integer", "description": "XP points accumulated today." },
+        "lastXpDate": { "type": "string", "description": "Y-M-D date of last XP increase." },
+        "notified25k": { "type": "boolean", "description": "Whether notified of 25k Milestone." },
+        "notified50k": { "type": "boolean", "description": "Whether notified of 50k Milestone." },
+        "lastMilestoneEmailSentAt": { "type": "number", "description": "Timestamp in ms when last milestone email was sent." },
+        "completedSuperstars": { "type": "array", "description": "List of normalized superstar keys the user has already successfully guessed and mastered." }
+      },
+      "required": ["uid", "username", "email", "points", "streak", "quizzesPlayed", "correctAnswers", "rating", "peakRating", "gamesPlayed", "wins", "losses", "draws"]
+    },
+    "Quiz": {
+      "title": "Quiz",
+      "description": "Daily chess question model containing text, choices, correct option, and visual category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "question": { "type": "string" },
+        "type": { "type": "string", "enum": ["trivia", "opening", "player", "history", "champion"] },
+        "options": { "type": "array" },
+        "correctAnswerIndex": { "type": "integer" },
+        "explanation": { "type": "string" },
+        "date": { "type": "string", "description": "Y-M-D date for daily allocation." }
+      },
+      "required": ["id", "question", "type", "options", "correctAnswerIndex", "explanation", "date"]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Tracks single user's attempt of a specific daily quiz to restrict repeat plays.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "quizId": { "type": "string" },
+        "solvedAt": { "type": "string", "format": "date-time" },
+        "isCorrect": { "type": "boolean" },
+        "pointsAwarded": { "type": "integer" }
+      },
+      "required": ["userId", "quizId", "solvedAt", "isCorrect", "pointsAwarded"]
+    },
+    "PlayerGuessChallenge": {
+      "title": "PlayerGuessChallenge",
+      "description": "Model for guessing a chess superstar with sequential text clues and blurred index image.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "clues": { "type": "array" },
+        "date": { "type": "string" }
+      },
+      "required": ["id", "name", "imageUrl", "clues", "date"]
+    },
+    "PlayerGuessLog": {
+      "title": "PlayerGuessLog",
+      "description": "Log of a user attempting to guess the chess superstar challenge.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "challengeId": { "type": "string" },
+        "superstarKey": { "type": "string" },
+        "superstarName": { "type": "string" },
+        "guessedAt": { "type": "string", "format": "date-time" },
+        "cluesRevealedCount": { "type": "integer" },
+        "isCorrect": { "type": "boolean" },
+        "pointsAwarded": { "type": "integer" }
+      },
+      "required": ["userId", "challengeId", "guessedAt", "cluesRevealedCount", "isCorrect", "pointsAwarded"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Compact history logs shown in the user's dashboard.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "points": { "type": "integer" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "title", "description", "points", "timestamp"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Chess Arena tournament records.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "secondsPerPlayer": { "type": "integer" },
+        "incrementSeconds": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "active", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "startTime": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" },
+        "players": { "type": "object" }
+      },
+      "required": ["id", "title", "status", "createdAt"]
+    },
+    "TournamentGame": {
+      "title": "TournamentGame",
+      "description": "Chess Arena live board game with move log, turn state, and clocks.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "tournamentId": { "type": "string" },
+        "whitePlayer": { "type": "object" },
+        "blackPlayer": { "type": "object" },
+        "fen": { "type": "string" },
+        "turn": { "type": "string", "enum": ["w", "b"] },
+        "history": { "type": "array" },
+        "whiteTimeRemaining": { "type": "integer" },
+        "blackTimeRemaining": { "type": "integer" },
+        "lastMoveTime": { "type": "integer" },
+        "status": { "type": "string" },
+        "winner": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "tournamentId", "whitePlayer", "blackPlayer", "fen", "turn", "history", "status"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "E-Certificate awarded to a tournament participant.",
+      "type": "object",
+      "properties": {
+        "certificateId": { "type": "string" },
+        "userId": { "type": "string" },
+        "tournamentId": { "type": "string" },
+        "tournamentTitle": { "type": "string" },
+        "tournamentDate": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "position": { "type": "string" },
+        "score": { "type": "integer" },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["certificateId", "userId", "tournamentId", "tournamentTitle", "tournamentDate", "recipientName", "issuedAt"]
+    },
+    "OnlineGame": {
+      "title": "OnlineGame",
+      "description": "ChessMed live multiplayer synchronized game.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "whitePlayer": { "type": "object" },
+        "blackPlayer": { "type": "object" },
+        "fen": { "type": "string" },
+        "moves": { "type": "array" },
+        "clocks": { "type": "object" },
+        "currentTurn": { "type": "string" },
+        "result": { "type": "object" },
+        "gameStatus": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "fen", "moves", "clocks", "currentTurn", "gameStatus"]
+    },
+    "DailyPuzzle": {
+      "title": "DailyPuzzle",
+      "description": "Tactical chess puzzle definition with FEN, solution line, difficulty, and theme.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "fen": { "type": "string" },
+        "solution": { "type": "array" },
+        "sideToMove": { "type": "string", "enum": ["w", "b"] },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard", "expert", "master"] },
+        "theme": { "type": "string" },
+        "rating": { "type": "integer" },
+        "xpReward": { "type": "integer" },
+        "xpPenalty": { "type": "integer" },
+        "explanation": { "type": "string" },
+        "source": { "type": "string" }
+      },
+      "required": ["id", "fen", "solution", "sideToMove", "difficulty", "theme", "xpReward", "xpPenalty", "explanation"]
+    },
+    "DailyPuzzleSet": {
+      "title": "DailyPuzzleSet",
+      "description": "Official 5-puzzle daily challenge set assigned for a specific calendar date.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string" },
+        "puzzles": { "type": "array" },
+        "status": { "type": "string", "enum": ["DRAFT", "PUBLISHED"] },
+        "generatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "date", "puzzles", "status"]
+    },
+    "DailyPuzzleAttempt": {
+      "title": "DailyPuzzleAttempt",
+      "description": "Individual user completion record for a puzzle on a given day to prevent XP exploitation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "puzzleId": { "type": "string" },
+        "status": { "type": "string", "enum": ["IN_PROGRESS", "COMPLETED"] },
+        "attemptsCount": { "type": "integer" },
+        "wrongMovesCount": { "type": "integer" },
+        "xpEarned": { "type": "integer" },
+        "xpPenaltyTotal": { "type": "integer" },
+        "speedBonus": { "type": "integer" },
+        "timeTakenSeconds": { "type": "integer" }
+      },
+      "required": ["userId", "date", "puzzleId", "status", "xpEarned"]
+    },
+    "UserPuzzleStats": {
+      "title": "UserPuzzleStats",
+      "description": "User lifetime performance metrics for daily puzzles.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "totalSolved": { "type": "integer" },
+        "totalAttempted": { "type": "integer" },
+        "accuracy": { "type": "integer" },
+        "currentStreak": { "type": "integer" },
+        "longestStreak": { "type": "integer" },
+        "lastCompletedDate": { "type": "string" },
+        "totalXpEarned": { "type": "integer" },
+        "totalXpLost": { "type": "integer" },
+        "bestDailyScore": { "type": "integer" },
+        "masterPuzzlesSolved": { "type": "integer" }
+      },
+      "required": ["userId", "totalSolved", "accuracy", "currentStreak", "longestStreak"]
+    },
+    "XPTransaction": {
+      "title": "XPTransaction",
+      "description": "Transparent ledger entry of an XP gain or penalty transaction.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "puzzleId": { "type": "string" },
+        "type": { "type": "string" },
+        "amount": { "type": "integer" },
+        "reason": { "type": "string" }
+      },
+      "required": ["userId", "date", "type", "amount", "reason"]
+    }
+  },
+  "firestore": {
+    "/play_users/{userId}": {
+      "schema": "User",
+      "description": "User profiles stored safely with unique Auth UID."
+    },
+    "/play_quizzes/{quizId}": {
+      "schema": "Quiz",
+      "description": "Chess quiz questions curated for daily access."
+    },
+    "/play_attempts/{attemptId}": {
+      "schema": "QuizAttempt",
+      "description": "Records of user daily quiz answers to prevent duplicate scoring."
+    },
+    "/play_guess_challenges/{challengeId}": {
+      "schema": "PlayerGuessChallenge",
+      "description": "Guess the superstar challenges."
+    },
+    "/play_guess_logs/{logId}": {
+      "schema": "PlayerGuessLog",
+      "description": "Records of user attempts guessing the superstar."
+    },
+    "/play_activities/{activityId}": {
+      "schema": "ActivityLog",
+      "description": "History logs displayed inside user dashboards."
+    },
+    "/play_tournaments/{tournamentId}": {
+      "schema": "Tournament",
+      "description": "Chess Arena tournaments."
+    },
+    "/play_tournament_games/{gameId}": {
+      "schema": "TournamentGame",
+      "description": "Chess Arena active and historical live games."
+    },
+    "/play_certificates/{certificateId}": {
+      "schema": "Certificate",
+      "description": "Premium E-Certificates automatically generated for tournament participants."
+    },
+    "/play_online_games/{gameId}": {
+      "schema": "OnlineGame",
+      "description": "Multiplayer live synchronized games."
+    },
+    "/daily_puzzle_bank/{puzzleId}": {
+      "schema": "DailyPuzzle",
+      "description": "Bank of verified chess puzzles."
+    },
+    "/daily_puzzle_sets/{dateStr}": {
+      "schema": "DailyPuzzleSet",
+      "description": "The daily 5-puzzle challenge set for a given calendar date."
+    },
+    "/daily_puzzle_attempts/{attemptId}": {
+      "schema": "DailyPuzzleAttempt",
+      "description": "Tracks puzzle completion per user and date."
+    },
+    "/daily_puzzle_stats/{userId}": {
+      "schema": "UserPuzzleStats",
+      "description": "Aggregated daily puzzle stats, streaks, and accuracy."
+    },
+    "/play_xp_transactions/{txId}": {
+      "schema": "XPTransaction",
+      "description": "Audit ledger for XP rewards and penalties."
+    }
+  }
+}

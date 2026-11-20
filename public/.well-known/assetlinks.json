@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.chessmed.twa",
+        "sha256_cert_fingerprints": ["68:EE:43:DD:56:39:A0:5D:47:38:7A:82:9B:38:80:7E:64:F6:31:C4:47:38:10:B4:AD:D9:07:CA:8A:37:E9:9A"]
+      }
+    }]

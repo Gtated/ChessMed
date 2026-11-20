@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /tournament-admin
+Disallow: /play-zone/admin
+Disallow: /api/
+
+Sitemap: https://chessmed.com/sitemap.xml

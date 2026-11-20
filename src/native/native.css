@@ -1,0 +1,270 @@
+/* App-only styles. Imported lazily by NativeApp, so the website never loads this file. */
+
+html.native-app {
+  --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  background: #090d16;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.native-app body {
+  background: #090d16;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.native-app input,
+html.native-app textarea,
+html.native-app [contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.native-root {
+  min-height: 100dvh;
+  background: #090d16;
+  color: #e8ecf4;
+  padding-top: var(--sat);
+  padding-bottom: calc(64px + var(--sab));
+}
+.native-root.no-nav { padding-bottom: var(--sab); }
+
+/*
+ * Existing website pages reserve space for the desktop navbar (pt-20..pt-40) and use min-h-screen.
+ * Inside the app there is no navbar, so tighten that. Scoped to .native-main => website untouched.
+ */
+.native-main > .min-h-screen,
+.native-main > div > .min-h-screen {
+  min-height: auto !important;
+  padding-top: 0.75rem !important;
+  padding-bottom: 1.5rem !important;
+}
+
+.native-nav {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 60;
+  padding-bottom: var(--sab);
+  background: rgba(9, 13, 22, 0.96);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.native-press { transition: transform .12s ease, opacity .12s ease; }
+.native-press:active { transform: scale(0.97); opacity: .9; }
+
+@keyframes native-shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.native-skeleton {
+  border-radius: 14px;
+  background: linear-gradient(90deg, rgba(148,163,184,.08) 25%, rgba(148,163,184,.18) 37%, rgba(148,163,184,.08) 63%);
+  background-size: 200% 100%;
+  animation: native-shimmer 1.4s ease-in-out infinite;
+}
+
+/* Phone game screens. This file is imported only by NativeApp. */
+@media (max-width: 640px) {
+  .native-main .native-arena-screen,
+  .native-main .native-puzzle-screen,
+  .native-main .native-storm-screen {
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+
+  .native-main .native-arena-screen > div,
+  .native-main .native-puzzle-screen > div,
+  .native-main .native-storm-screen > div {
+    width: 100%;
+  }
+
+  .native-arena-loading {
+    min-height: 60dvh !important;
+    padding: 24px 16px !important;
+  }
+  .native-arena-loading p,
+  .native-puzzle-loading p {
+    font-size: 13px;
+    letter-spacing: .12em;
+  }
+
+  .native-arena-screen > div:first-child {
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .native-arena-screen > div:first-child > div:first-child {
+    gap: 14px;
+    margin-bottom: 16px;
+    padding-bottom: 16px;
+  }
+  .native-arena-screen > div:first-child > div:first-child > div:first-child p {
+    line-height: 1.5;
+  }
+  .native-arena-screen > div:first-child > div:first-child > button {
+    min-height: 44px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .native-arena-game {
+    padding-bottom: 110px;
+  }
+  .native-arena-board-frame,
+  .native-puzzle-board,
+  .native-storm-board {
+    width: 100%;
+    max-width: none;
+    margin: 0 auto;
+  }
+  .native-arena-board-frame > div,
+  .native-puzzle-board > div,
+  .native-storm-board > div {
+    width: 100%;
+    max-width: none !important;
+  }
+  .native-arena-board-frame > div > div,
+  .native-puzzle-board > div > div,
+  .native-storm-board > div > div {
+    border-radius: 12px;
+  }
+  .native-arena-controls {
+    padding: 16px !important;
+    gap: 16px;
+  }
+  .native-arena-actions {
+    position: fixed;
+    z-index: 55;
+    left: 8px;
+    right: 8px;
+    bottom: calc(64px + var(--sab));
+    padding: 8px;
+    border: 1px solid rgba(148, 163, 184, .22);
+    border-radius: 20px;
+    background: rgba(9, 13, 22, .96);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .5);
+    backdrop-filter: blur(20px);
+  }
+  .native-arena-actions button,
+  .native-arena-controls button {
+    min-height: 50px;
+  }
+  .native-root.no-nav .native-arena-actions {
+    bottom: calc(10px + var(--sab));
+  }
+
+  .native-puzzle-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .native-puzzle-header > a:first-child {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .native-puzzle-header > div {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: space-between;
+  }
+  .native-puzzle-header > div button,
+  .native-puzzle-header > div a {
+    min-height: 42px;
+    padding: 0 12px;
+  }
+  .native-puzzle-header > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .native-puzzle-screen > div:first-of-type {
+    max-width: none;
+  }
+  .native-puzzle-board {
+    padding: 4px !important;
+  }
+  .native-puzzle-board.is-loading {
+    min-height: min(94vw, 460px);
+  }
+  .native-puzzle-loading {
+    border-radius: 14px;
+    background: rgba(2, 6, 23, .9);
+  }
+  .native-puzzle-actions {
+    position: fixed;
+    z-index: 55;
+    left: 8px;
+    right: 8px;
+    bottom: calc(64px + var(--sab));
+    width: auto;
+    max-width: none;
+    padding: 8px;
+    margin: 0;
+    gap: 8px;
+    border: 1px solid rgba(148, 163, 184, .22);
+    border-radius: 20px;
+    background: rgba(9, 13, 22, .96);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .5);
+    backdrop-filter: blur(20px);
+  }
+  .native-puzzle-actions button {
+    min-height: 50px;
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 10px;
+    letter-spacing: .04em;
+  }
+  .native-root.no-nav .native-puzzle-actions {
+    bottom: calc(10px + var(--sab));
+  }
+
+  .native-storm-header {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .native-storm-header > div:first-child,
+  .native-storm-header > div:last-child {
+    gap: 8px;
+  }
+  .native-storm-header a,
+  .native-storm-header button {
+    min-height: 44px;
+  }
+  .native-storm-header > div:last-child > div {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+  .native-storm-game {
+    gap: 16px;
+    padding-bottom: 110px;
+  }
+  .native-storm-actions {
+    position: fixed;
+    z-index: 55;
+    left: 8px;
+    right: 8px;
+    bottom: calc(64px + var(--sab));
+    padding: 8px;
+    border: 1px solid rgba(148, 163, 184, .22);
+    border-radius: 20px;
+    background: rgba(9, 13, 22, .96);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .5);
+    backdrop-filter: blur(20px);
+  }
+  .native-storm-actions button {
+    min-height: 50px;
+  }
+  .native-root.no-nav .native-storm-actions {
+    bottom: calc(10px + var(--sab));
+  }
+  .native-storm-screen .max-w-xl.py-12 {
+    padding-top: 20px;
+    padding-bottom: 28px;
+  }
+  .native-storm-screen .grid.grid-cols-3.gap-3.mb-10 > div {
+    min-width: 0;
+    padding: 12px 9px;
+  }
+  .native-storm-screen .grid.grid-cols-3.gap-3.mb-10 > div > div:last-child {
+    line-height: 1.35;
+  }
+}

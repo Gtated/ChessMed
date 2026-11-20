@@ -1,0 +1,113 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Browser } from '@capacitor/browser';
+import { Gift, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink } from 'lucide-react';
+import { usePlayAuth } from '../../context/PlayAuthContext';
+import PlayAuthModal from '../../components/PlayAuthModal';
+import { CHESS_BADGES } from '../../types/chessPlay';
+import { haptics } from '../../lib/haptics';
+import { PUBLIC_ORIGIN } from '../runtime';
+import { ScreenHeader, Skeleton } from '../ui';
+
+export default function ProfileScreen() {
+  const navigate = useNavigate();
+  const { user, userProfile, loading, logout } = usePlayAuth();
+  const [authOpen, setAuthOpen] = useState(false);
+
+  const open = (path: string) => { haptics.light(); navigate(path); };
+  const external = (path: string) => { haptics.light(); Browser.open({ url: PUBLIC_ORIGIN + path }).catch(() => {}); };
+
+  if (loading && !userProfile) {
+    return <div className="px-4 pt-6 space-y-3"><Skeleton className="h-24" /><Skeleton className="h-40" /></div>;
+  }
+
+  const p = userProfile;
+  const earned = CHESS_BADGES.filter((b) => p?.badges?.includes(b.id));
+
+  return (
+    <div className="pb-8">
+      <ScreenHeader title="Profile" />
+
+      <div className="mx-4 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+        {p && user ? (
+          <div className="flex items-center gap-4">
+            {p.photoURL ? <img src={p.photoURL} alt="" className="w-16 h-16 rounded-full border-2 border-amber-400/60 object-cover" /> : <div className="w-16 h-16 rounded-full bg-slate-800" />}
+            <div className="min-w-0 flex-1">
+              <p className="text-lg font-bold text-white truncate">{p.fullName || p.username}</p>
+              <p className="text-sm text-slate-400 truncate">{user.isAnonymous ? 'Guest account' : p.email}</p>
+              <p className="text-xs text-amber-400 mt-1">Rating {p.rating} · {p.points.toLocaleString()} XP · {p.streak}-day streak</p>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <p className="font-semibold text-white">You’re not signed in</p>
+            <button onClick={() => setAuthOpen(true)} className="native-press mt-3 w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-bold">Sign in</button>
+          </div>
+        )}
+      </div>
+
+      {p && (
+        <div className="mx-4 mt-3 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+          <h2 className="text-sm font-semibold text-slate-300 mb-2">Badges</h2>
+          {earned.length === 0 ? (
+            <p className="text-sm text-slate-500">Keep a daily streak to unlock your first badge.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {earned.map((b) => (
+                <span key={b.id} title={b.description} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30">{b.title}</span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <Group title="Your account">
+        <Row icon={<UserCog />} label="Prizes, address & details" onClick={() => open('/hub')} />
+        <Row icon={<Gift />} label="XP rewards shop" onClick={() => open('/shop')} />
+        <Row icon={<Award />} label="My certificates" onClick={() => open('/certificates')} />
+        <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/play-zone/verify')} />
+      </Group>
+
+      <Group title="ChessMed Academy">
+        <Row icon={<CalendarCheck />} label="Book a free trial class" external onClick={() => external('/book-free-trial')} />
+        <Row icon={<GraduationCap />} label="Coaching plans" external onClick={() => external('/pricing')} />
+        <Row icon={<Award />} label="Tournaments" external onClick={() => external('/tournament-registration')} />
+        <Row icon={<Mail />} label="Contact us" external onClick={() => external('/contact')} />
+        <Row icon={<HelpCircle />} label="FAQ" external onClick={() => external('/faq')} />
+      </Group>
+
+      {user && (
+        <button
+          onClick={async () => { haptics.medium(); await logout(); navigate('/', { replace: true }); }}
+          className="native-press mx-4 mt-5 w-[calc(100%-2rem)] flex items-center justify-center gap-2 py-3 rounded-xl border border-rose-500/40 text-rose-400 font-semibold"
+        >
+          <LogOut className="w-4 h-4" /> Sign out
+        </button>
+      )}
+
+      <p className="text-center text-xs text-slate-600 mt-6">ChessMed Academy</p>
+      <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+    </div>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-5">
+      <h2 className="px-5 mb-2 text-xs uppercase tracking-wider text-slate-500">{title}</h2>
+      <ul className="mx-4 rounded-2xl bg-slate-900/80 border border-slate-800 divide-y divide-slate-800">{children}</ul>
+    </section>
+  );
+}
+
+function Row({ icon, label, onClick, external }: { icon: React.ReactNode; label: string; onClick: () => void; external?: boolean }) {
+  return (
+    <li>
+      <button onClick={onClick} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
+        <span className="text-amber-400 [&>svg]:w-5 [&>svg]:h-5">{icon}</span>
+        <span className="flex-1 text-white">{label}</span>
+        {external ? <ExternalLink className="w-4 h-4 text-slate-500" /> : <ChevronRight className="w-4 h-4 text-slate-500" />}
+      </button>
+    </li>
+  );
+}
