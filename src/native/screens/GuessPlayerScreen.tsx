@@ -11,7 +11,7 @@ import { SEED_CHALLENGES } from '../../data/seedData';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
 import { gameDayStr } from '../time';
-import { GameHeader, SignInCard, NotEnoughXpCard, BottomSheet, FeeRules } from '../gameUi';
+import { GameHeader, SignInCard, BottomSheet, FeeRules } from '../gameUi';
 
 /**
  * App version of Guess the Player. Challenge selection, name matching and scoring are the SAME as the
@@ -212,9 +212,8 @@ export default function GuessPlayerScreen() {
 
   // ---- Entry: fee confirmation (no deduction here - see header comment) ----
   if (status === 'playing' && !started) {
-    if (userProfile && points < ENTRY_FEE) {
-      return <div className="pb-6">{header}<NotEnoughXpCard fee={ENTRY_FEE} points={points} /></div>;
-    }
+    // Low XP only warns (same as the website) - the player can still play.
+    const lowXp = !!userProfile && points < ENTRY_FEE;
     return (
       <div className="pb-6">
         {header}
@@ -231,7 +230,19 @@ export default function GuessPlayerScreen() {
               { label: 'Wrong after all 3 clues', value: `-${ENTRY_FEE} XP`, tone: 'text-rose-300' },
             ]} />
           </div>
-          <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. Wrong guesses before the 3rd clue cost nothing.</p>
+          {lowXp ? (
+            <div className="mt-3 rounded-xl p-3 bg-rose-500/10 border border-rose-500/25">
+              <p className="text-sm font-semibold text-rose-200">Low XP: you have {points.toLocaleString()} XP</p>
+              <p className="mt-1 text-xs text-slate-300">
+                You can still play. Failing after all 3 clues takes up to {ENTRY_FEE} XP (your XP never goes below 0). Free games like Chess Basics and the Arena earn XP back.
+              </p>
+              <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-2.5 rounded-lg border border-slate-600 text-slate-200 text-sm font-semibold">
+                Earn XP in free games
+              </button>
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. Wrong guesses before the 3rd clue cost nothing.</p>
+          )}
           <button onClick={() => { haptics.medium(); setStarted(true); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">
             Start · {ENTRY_FEE} XP entry
           </button>
