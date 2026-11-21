@@ -1,6 +1,7 @@
 import React from 'react';
 
-export function Skeleton({ className = '' }: { className?: string }) {
+// `key` is listed because this project's React types don't add it to function components automatically.
+export function Skeleton({ className = '' }: { className?: string; key?: React.Key }) {
   return <div className={`native-skeleton ${className}`} />;
 }
 

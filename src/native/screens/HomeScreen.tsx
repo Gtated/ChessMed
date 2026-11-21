@@ -1,12 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, ChevronRight, Sparkles, TrendingUp } from 'lucide-react';
+import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Medal, Trophy, Gift, HelpCircle } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
-import { getDailyQuizForDate, checkQuizAttemptToday, getUserActivities, getIstTodayStr } from '../../lib/chessFirebase';
-import type { ActivityLog, QuizQuestion } from '../../types/chessPlay';
+import { getDailyQuizForDate, checkQuizAttemptToday, getUserActivities, getGlobalRatingLeaderboard } from '../../lib/chessFirebase';
+import type { ActivityLog } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
+import { istCountdown, istDayKey, toDate, gameDayStr } from '../time';
+import { prizeProgress, nextStreakMilestone } from '../progress';
+
+const DAY_MS = 86400000;
+/** The streak resets when the gap between daily quizzes is more than ~36h (see submitQuizAnswer). */
+const STREAK_GRACE_HOURS = 36;
+
+type TaskId = 'quiz' | 'puzzle' | 'game';
+// XP shown here is display text only, taken from the existing rules (GAME_XP_FEES / updateUserGamesRating).
+const TASKS: { id: TaskId; title: string; xp: string; to: string; icon: typeof Swords }[] = [
+  { id: 'quiz', title: 'Daily quiz', xp: '+150 XP', to: '/play-zone/quiz', icon: HelpCircle },
+  { id: 'puzzle', title: 'Solve 1 puzzle', xp: '+80 XP', to: '/play-zone/tactics', icon: Puzzle },
+  { id: 'game', title: 'Play 1 game', xp: '+100 XP win', to: '/play-zone/arena', icon: Swords },
+];
+
+const GAME_TYPES = new Set(['game_win', 'game_loss', 'rating_update', 'tournament_rating_update']);
+const isPuzzle = (a: ActivityLog) => a.type === 'quiz_win' || (a.type === 'quiz_correct' && /puzzle/i.test(a.title || ''));
+const isGame = (a: ActivityLog) => GAME_TYPES.has(a.type);
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -14,7 +32,7 @@ function greeting(): string {
 }
 
 function timeAgo(ts: any): string {
-  const d: Date | null = ts?.toDate ? ts.toDate() : ts?.seconds ? new Date(ts.seconds * 1000) : null;
+  const d = toDate(ts);
   if (!d) return '';
   const mins = Math.max(1, Math.round((Date.now() - d.getTime()) / 60000));
   if (mins < 60) return `${mins}m ago`;
@@ -26,56 +44,103 @@ export default function HomeScreen() {
   const navigate = useNavigate();
   const { user, userProfile, loading } = usePlayAuth();
   const [authOpen, setAuthOpen] = useState(false);
-  const [quiz, setQuiz] = useState<QuizQuestion | null>(null);
   const [quizDone, setQuizDone] = useState(false);
-  const [quizLoading, setQuizLoading] = useState(true);
   const [activity, setActivity] = useState<ActivityLog[] | null>(null);
+  const [rank, setRank] = useState<number | null>(null);
+  const [clock, setClock] = useState(istCountdown());
 
   useEffect(() => {
+    const t = setInterval(() => setClock(istCountdown()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Has today's daily quiz been attempted?
+  useEffect(() => {
+    if (!user) { setQuizDone(false); return; }
     let alive = true;
     (async () => {
       try {
-        const q = await getDailyQuizForDate(getIstTodayStr());
-        if (!alive) return;
-        setQuiz(q);
-        if (q && user) {
-          const attempt = await checkQuizAttemptToday(user.uid, q.id).catch(() => null);
-          if (alive) setQuizDone(!!attempt);
-        }
-      } catch { /* offline: show the card without a status */ }
-      finally { if (alive) setQuizLoading(false); }
+        const q = await getDailyQuizForDate(gameDayStr()); // same key as QuizScreen
+        if (!q) return;
+        const attempt = await checkQuizAttemptToday(user.uid, q.id).catch(() => null);
+        if (alive) setQuizDone(!!attempt);
+      } catch { /* offline: fall back to the profile's lastQuizAttempt below */ }
     })();
     return () => { alive = false; };
   }, [user?.uid]);
 
+  // Recent activity (also used to tick off today's puzzle / game).
   useEffect(() => {
     if (!user || user.isAnonymous) { setActivity([]); return; }
     let alive = true;
-    getUserActivities(user.uid, 5).then((a) => alive && setActivity(a)).catch(() => alive && setActivity([]));
+    getUserActivities(user.uid, 30).then((a) => alive && setActivity(a)).catch(() => alive && setActivity([]));
+    return () => { alive = false; };
+  }, [user?.uid]);
+
+  // Leaderboard position (same list as the Ranks tab's "All-time" view).
+  useEffect(() => {
+    if (!user) { setRank(null); return; }
+    let alive = true;
+    getGlobalRatingLeaderboard()
+      .then((list) => { if (alive) { const i = (list || []).findIndex((p) => p.uid === user.uid); setRank(i >= 0 ? i + 1 : null); } })
+      .catch(() => alive && setRank(null));
     return () => { alive = false; };
   }, [user?.uid]);
 
   const go = (path: string) => { haptics.light(); navigate(path); };
-  const name = userProfile?.fullName?.split(' ')[0] || userProfile?.username || 'Player';
-  const signedIn = !!user && !!userProfile;
+  const signIn = () => { haptics.light(); setAuthOpen(true); };
+  const p = userProfile;
+  const signedIn = !!user && !!p;
 
-  if (loading && !userProfile) {
+  if (loading && !p) {
     return (
       <div className="px-4 pt-6 space-y-4" aria-busy="true">
         <Skeleton className="h-10 w-2/3" />
-        <Skeleton className="h-24" />
-        <div className="grid grid-cols-3 gap-3"><Skeleton className="h-20" /><Skeleton className="h-20" /><Skeleton className="h-20" /></div>
-        <Skeleton className="h-32" />
+        <Skeleton className="h-36" />
+        <Skeleton className="h-40" />
+        <Skeleton className="h-28" />
       </div>
     );
   }
 
-  const p = userProfile;
-  const total = (p?.wins ?? 0) + (p?.losses ?? 0) + (p?.draws ?? 0);
-  const winPct = total ? Math.round(((p?.wins ?? 0) / total) * 100) : 0;
+  // ---- Today ----
+  const now = new Date();
+  const todayKey = istDayKey(now);
+  const lastQuiz = toDate(p?.lastQuizAttempt);
+  const quizToday = quizDone || (!!lastQuiz && istDayKey(lastQuiz) === todayKey);
+  const todays = (activity || []).filter((a) => { const d = toDate(a.timestamp); return !!d && istDayKey(d) === todayKey; });
+  const done: Record<TaskId, boolean> = {
+    quiz: quizToday,
+    puzzle: todays.some(isPuzzle),
+    game: todays.some(isGame),
+  };
+  const doneCount = TASKS.filter((t) => done[t.id]).length;
+  const nextTask = TASKS.find((t) => !done[t.id]);
+
+  // ---- Streak ----
+  const hoursSince = lastQuiz ? (now.getTime() - lastQuiz.getTime()) / 3600000 : Infinity;
+  const streakAlive = (p?.streak ?? 0) > 0 && hoursSince <= STREAK_GRACE_HOURS;
+  const streak = streakAlive ? p!.streak : 0;
+  const hoursLeft = Math.max(0, Math.floor(STREAK_GRACE_HOURS - hoursSince));
+  const milestone = nextStreakMilestone(streak);
+  // Last 7 IST days, oldest first. A day is lit if it falls inside the current streak run.
+  const anchor = streakAlive && lastQuiz ? istDayKey(lastQuiz) : null;
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(now.getTime() - (6 - i) * DAY_MS);
+    const key = istDayKey(d);
+    let lit = false;
+    if (anchor && key <= anchor) {
+      const back = Math.round((Date.parse(anchor) - Date.parse(key)) / DAY_MS);
+      lit = back < streak;
+    }
+    const label = new Date(Date.parse(key)).toLocaleDateString(undefined, { weekday: 'narrow', timeZone: 'UTC' });
+    return { key, lit, today: key === todayKey, label };
+  });
+
+  const prog = prizeProgress(p?.points ?? 0);
 
   return (
-    <div className="px-4 pt-4 pb-6 space-y-5">
+    <div className="px-4 pt-4 pb-6 space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
         {p?.photoURL ? (
@@ -85,103 +150,174 @@ export default function HomeScreen() {
         )}
         <div className="min-w-0">
           <p className="text-xs text-slate-400">{greeting()}</p>
-          <h1 className="text-xl font-bold text-white truncate">{signedIn ? name : 'Welcome to ChessMed'}</h1>
+          <h1 className="text-xl font-bold text-white truncate">{signedIn ? (p!.fullName?.split(' ')[0] || p!.username || 'Player') : 'Welcome to ChessMed'}</h1>
         </div>
       </div>
 
-      {!signedIn && (
-        <div className="rounded-2xl p-4 bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30">
-          <p className="font-semibold text-white">Track your rating, XP and streak</p>
-          <p className="text-sm text-slate-400 mt-1">Sign in to save progress, climb the ranks and earn rewards.</p>
-          <button onClick={() => { haptics.light(); setAuthOpen(true); }} className="native-press mt-3 w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-bold">
-            Sign in / Play as guest
-          </button>
-        </div>
-      )}
-
-      {signedIn && p && (
+      {signedIn ? (
         <>
-          {/* Stat tiles */}
-          <div className="grid grid-cols-3 gap-3">
-            <Stat icon={<Star className="w-4 h-4" />} label="Rating" value={p.rating} tone="text-amber-400" />
-            <Stat icon={<Zap className="w-4 h-4" />} label="XP" value={p.points.toLocaleString()} tone="text-sky-400" />
-            <Stat icon={<Flame className="w-4 h-4" />} label="Streak" value={`${p.streak}d`} tone="text-orange-400" />
-          </div>
-
-          {/* Record */}
-          <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-slate-400 flex items-center gap-1.5"><TrendingUp className="w-4 h-4" /> Your record</span>
-              <span className="text-slate-300">{total} games · {winPct}% wins</span>
+          {/* Streak */}
+          <section className="rounded-2xl p-4 bg-gradient-to-br from-orange-500/15 to-slate-900 border border-orange-500/30">
+            <div className="flex items-center gap-3">
+              <Flame className={`w-10 h-10 ${streak ? 'text-orange-400' : 'text-slate-600'}`} />
+              <div className="flex-1 min-w-0">
+                <p className="text-2xl font-extrabold text-white leading-none">{streak} day{streak === 1 ? '' : 's'}</p>
+                <p className="text-xs text-slate-400 mt-1">Daily streak</p>
+              </div>
+              {milestone && (
+                <div className="text-right">
+                  <p className="text-xs text-slate-400">Day {milestone.day} bonus</p>
+                  <p className="text-sm font-bold text-amber-300">+{milestone.bonusXp.toLocaleString()} XP</p>
+                </div>
+              )}
             </div>
-            <div className="mt-3 flex h-2 rounded-full overflow-hidden bg-slate-800">
-              <div className="bg-emerald-500" style={{ width: `${total ? (p.wins / total) * 100 : 0}%` }} />
-              <div className="bg-slate-500" style={{ width: `${total ? (p.draws / total) * 100 : 0}%` }} />
-              <div className="bg-rose-500" style={{ width: `${total ? (p.losses / total) * 100 : 0}%` }} />
+
+            <div className="mt-4 grid grid-cols-7 gap-1.5">
+              {days.map((d) => (
+                <div key={d.key} className="flex flex-col items-center gap-1">
+                  <span className={`w-8 h-8 rounded-full flex items-center justify-center ${d.lit ? 'bg-orange-500 text-slate-950' : d.today ? 'border-2 border-dashed border-orange-400/60 text-orange-300' : 'bg-slate-800/80 text-slate-600'}`}>
+                    {d.lit ? <Flame className="w-4 h-4" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+                  </span>
+                  <span className={`text-[10px] ${d.today ? 'text-white font-bold' : 'text-slate-500'}`}>{d.label}</span>
+                </div>
+              ))}
             </div>
-            <div className="mt-2 flex justify-between text-xs text-slate-400">
-              <span>{p.wins} W</span><span>{p.draws} D</span><span>{p.losses} L</span>
+
+            <p className="mt-3 text-sm text-slate-300">
+              {quizToday && !streak
+                ? <>Today’s quiz is done. Answer correctly tomorrow to start a new streak.</>
+                : quizToday
+                ? <>Streak safe for today. {milestone ? <>{milestone.daysLeft} more day{milestone.daysLeft === 1 ? '' : 's'} to the day-{milestone.day} bonus.</> : 'You have reached every streak bonus!'}</>
+                : streakAlive
+                  ? <>Play today’s quiz to keep it — about <b className="text-white">{hoursLeft}h</b> left.</>
+                  : <>Answer today’s quiz to start a new streak.</>}
+            </p>
+          </section>
+
+          {/* Today's tasks */}
+          <section className="rounded-2xl bg-slate-900/80 border border-slate-800">
+            <div className="flex items-center justify-between px-4 pt-4 pb-2">
+              <h2 className="text-sm font-semibold text-slate-300">Today’s tasks</h2>
+              <span className="text-xs font-semibold text-slate-400">{doneCount}/{TASKS.length} done</span>
             </div>
-          </div>
-        </>
-      )}
+            <ul className="divide-y divide-slate-800">
+              {TASKS.map((t) => {
+                const ok = done[t.id];
+                return (
+                  <li key={t.id}>
+                    <button onClick={() => go(t.to)} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
+                      {ok ? <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" /> : <Circle className="w-6 h-6 text-slate-600 shrink-0" />}
+                      <span className={`flex-1 ${ok ? 'text-slate-400 line-through' : 'text-white'}`}>{t.title}</span>
+                      <span className={`text-xs font-bold ${ok ? 'text-emerald-400' : 'text-amber-300'}`}>{ok ? 'Done' : t.xp}</span>
+                      <ChevronRight className="w-4 h-4 text-slate-600" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
 
-      {/* Primary action */}
-      <button onClick={() => go('/play-zone/arena')} className="native-press w-full rounded-2xl p-4 flex items-center gap-3 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 text-left">
-        <Swords className="w-8 h-8" />
-        <span className="flex-1"><span className="block font-extrabold text-lg leading-tight">Play now</span><span className="text-sm font-medium opacity-80">Jump into the Arena</span></span>
-        <ChevronRight className="w-5 h-5" />
-      </button>
-
-      {/* Quick actions */}
-      <div className="grid grid-cols-2 gap-3">
-        <Quick icon={<Puzzle className="w-5 h-5" />} title="Puzzles" sub="Sharpen tactics" onClick={() => go('/play-zone/tactics')} />
-        <Quick icon={<Zap className="w-5 h-5" />} title="Storm" sub="Beat the clock" onClick={() => go('/play-zone/storm')} />
-      </div>
-
-      {/* Daily quiz */}
-      <section>
-        <h2 className="text-sm font-semibold text-slate-300 mb-2">Today</h2>
-        {quizLoading ? (
-          <Skeleton className="h-20" />
-        ) : quiz ? (
-          <button onClick={() => go('/play-zone/quiz')} className="native-press w-full rounded-2xl bg-slate-900/80 border border-slate-800 p-4 flex items-center gap-3 text-left">
-            <span className={`w-11 h-11 rounded-xl flex items-center justify-center ${quizDone ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-400/15 text-amber-400'}`}>
-              {quizDone ? <CheckCircle2 className="w-6 h-6" /> : <Sparkles className="w-6 h-6" />}
+          {/* The one strong yellow button on this screen */}
+          <button onClick={() => go(nextTask ? nextTask.to : '/play-zone')} className="native-press w-full rounded-2xl p-4 flex items-center gap-3 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 text-left">
+            {nextTask ? <nextTask.icon className="w-8 h-8" /> : <Swords className="w-8 h-8" />}
+            <span className="flex-1">
+              <span className="block font-extrabold text-lg leading-tight">{nextTask ? 'Continue' : 'Play now'}</span>
+              <span className="text-sm font-medium opacity-80">{nextTask ? `${nextTask.title} · ${nextTask.xp}` : 'All tasks done — keep earning XP'}</span>
             </span>
-            <span className="flex-1 min-w-0">
-              <span className="block font-semibold text-white">Daily quiz</span>
-              <span className="block text-sm text-slate-400">{quizDone ? 'Completed — come back tomorrow' : 'One question. Earn XP and keep your streak.'}</span>
-            </span>
-            <ChevronRight className="w-5 h-5 text-slate-500" />
+            <ChevronRight className="w-5 h-5" />
           </button>
-        ) : (
-          <div className="rounded-2xl border border-slate-800 p-4 text-sm text-slate-400">No daily quiz available right now.</div>
-        )}
-      </section>
 
-      {/* Recent activity */}
-      {signedIn && !user?.isAnonymous && (
-        <section>
-          <h2 className="text-sm font-semibold text-slate-300 mb-2">Recent activity</h2>
-          {activity === null ? (
-            <div className="space-y-2"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
-          ) : activity.length === 0 ? (
-            <p className="text-sm text-slate-500">Play a game or solve a puzzle to see your activity here.</p>
-          ) : (
-            <ul className="rounded-2xl bg-slate-900/80 border border-slate-800 divide-y divide-slate-800">
-              {activity.map((a, i) => (
-                <li key={a.id || i} className="flex items-center gap-3 px-4 py-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-white truncate">{a.title}</p>
-                    <p className="text-xs text-slate-500">{timeAgo(a.timestamp)}</p>
-                  </div>
-                  {!!a.points && <span className={`text-sm font-bold ${a.points > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{a.points > 0 ? '+' : ''}{a.points} XP</span>}
+          {/* XP, prize progress, rank, rating */}
+          <section className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+            <button onClick={() => go('/rewards')} className="native-press w-full text-left">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-sm text-slate-400"><Zap className="w-4 h-4 text-amber-400" /> Your XP</span>
+                <span className="flex items-center gap-1 text-xs text-slate-400"><Gift className="w-3.5 h-3.5" /> Rewards <ChevronRight className="w-3.5 h-3.5" /></span>
+              </div>
+              <p className="mt-1 text-2xl font-extrabold text-white">{p!.points.toLocaleString()}</p>
+              <div className="mt-2 h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-500" style={{ width: `${prog.pct}%` }} />
+              </div>
+              <p className="mt-1.5 text-xs text-slate-400">{prog.left.toLocaleString()} XP to the {(prog.next / 1000).toLocaleString()}k prize milestone</p>
+            </button>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <button onClick={() => go('/play-zone/leaderboard')} className="native-press rounded-xl bg-slate-950/50 p-3 text-left">
+                <span className="flex items-center gap-1 text-xs text-slate-400"><Trophy className="w-3.5 h-3.5 text-amber-400" /> Rank</span>
+                <span className="block mt-0.5 text-lg font-extrabold text-white">{rank ? `#${rank}` : '—'}</span>
+              </button>
+              <div className="rounded-xl bg-slate-950/50 p-3">
+                <span className="flex items-center gap-1 text-xs text-slate-400"><Star className="w-3.5 h-3.5 text-amber-400" /> Rating</span>
+                <span className="block mt-0.5 text-lg font-extrabold text-white">{p!.rating}</span>
+              </div>
+            </div>
+          </section>
+
+          <DailyChallenge clock={clock} onClick={() => go('/play-zone/leaderboard')} />
+
+          {/* Recent activity */}
+          {!user!.isAnonymous && (
+            <section>
+              <h2 className="text-sm font-semibold text-slate-300 mb-2">Recent activity</h2>
+              {activity === null ? (
+                <div className="space-y-2"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
+              ) : activity.length === 0 ? (
+                <p className="text-sm text-slate-500">Play a game or solve a puzzle to see your activity here.</p>
+              ) : (
+                <ul className="rounded-2xl bg-slate-900/80 border border-slate-800 divide-y divide-slate-800">
+                  {activity.slice(0, 5).map((a, i) => (
+                    <li key={a.id || i} className="flex items-center gap-3 px-4 py-3">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-white truncate">{a.title}</p>
+                        <p className="text-xs text-slate-500">{timeAgo(a.timestamp)}</p>
+                      </div>
+                      {!!a.points && <span className={`text-sm font-bold ${a.points > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{a.points > 0 ? '+' : ''}{a.points} XP</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </>
+      ) : (
+        <>
+          {/* Signed out: explain the daily loop, one strong button */}
+          <section className="rounded-2xl p-4 bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30">
+            <p className="font-semibold text-white">Play a little every day, win real prizes</p>
+            <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              <li className="flex items-center gap-2"><Flame className="w-4 h-4 text-orange-400" /> Build a daily streak — bonus XP at 7, 14, 21 and 28 days</li>
+              <li className="flex items-center gap-2"><Zap className="w-4 h-4 text-amber-400" /> Earn XP from quizzes, puzzles and games</li>
+              <li className="flex items-center gap-2"><Gift className="w-4 h-4 text-emerald-400" /> Redeem XP for medals, wristbands and chess sets</li>
+            </ul>
+            <button onClick={signIn} className="native-press mt-4 w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-bold">
+              Sign in / Play as guest
+            </button>
+          </section>
+
+          <section className="rounded-2xl bg-slate-900/80 border border-slate-800">
+            <h2 className="px-4 pt-4 pb-2 text-sm font-semibold text-slate-300">Today’s tasks</h2>
+            <ul className="divide-y divide-slate-800">
+              {TASKS.map((t) => (
+                <li key={t.id}>
+                  <button onClick={() => go(t.to)} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
+                    <t.icon className="w-5 h-5 text-slate-400 shrink-0" />
+                    <span className="flex-1 text-white">{t.title}</span>
+                    <span className="text-xs font-bold text-amber-300">{t.xp}</span>
+                    <ChevronRight className="w-4 h-4 text-slate-600" />
+                  </button>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+            <p className="px-4 pb-4 pt-1 text-xs text-slate-500">Sign in to save your progress and keep a streak.</p>
+          </section>
+
+          <button onClick={() => go('/play-zone')} className="native-press w-full rounded-2xl p-4 flex items-center gap-3 border border-amber-400/50 text-amber-300 text-left">
+            <Swords className="w-7 h-7" />
+            <span className="flex-1"><span className="block font-bold text-white">Play now</span><span className="text-sm text-slate-400">See every game</span></span>
+            <ChevronRight className="w-5 h-5" />
+          </button>
+
+          <DailyChallenge clock={clock} onClick={() => go('/play-zone/leaderboard')} />
+        </>
       )}
 
       <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
@@ -189,21 +325,14 @@ export default function HomeScreen() {
   );
 }
 
-function Stat({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: React.ReactNode; tone: string }) {
+function DailyChallenge({ clock, onClick }: { clock: string; onClick: () => void }) {
   return (
-    <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-3">
-      <div className={`flex items-center gap-1 text-xs ${tone}`}>{icon}<span className="text-slate-400">{label}</span></div>
-      <div className="mt-1 text-xl font-extrabold text-white">{value}</div>
-    </div>
-  );
-}
-
-function Quick({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="native-press rounded-2xl bg-slate-900/80 border border-slate-800 p-4 text-left">
-      <span className="w-10 h-10 rounded-xl bg-amber-400/15 text-amber-400 flex items-center justify-center">{icon}</span>
-      <span className="block mt-3 font-semibold text-white">{title}</span>
-      <span className="block text-xs text-slate-400">{sub}</span>
+    <button onClick={onClick} className="native-press w-full rounded-2xl p-4 bg-slate-900/80 border border-slate-800 text-left">
+      <span className="flex items-center justify-between">
+        <span className="flex items-center gap-1.5 text-sm font-bold text-amber-300"><Medal className="w-4 h-4" /> Daily Challenge</span>
+        <span className="flex items-center gap-1 text-xs text-slate-300"><Clock className="w-3.5 h-3.5" /> ends in {clock}</span>
+      </span>
+      <span className="block mt-1.5 text-sm text-slate-400">Top XP earner today wins a real medal. Ranks 2–5 get a 30% coupon.</span>
     </button>
   );
 }

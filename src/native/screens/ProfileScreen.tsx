@@ -94,7 +94,7 @@ export default function ProfileScreen() {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mt-5">
-      <h2 className="px-5 mb-2 text-xs uppercase tracking-wider text-slate-500">{title}</h2>
+      <h2 className="px-5 mb-2 text-xs font-semibold text-slate-500">{title}</h2>
       <ul className="mx-4 rounded-2xl bg-slate-900/80 border border-slate-800 divide-y divide-slate-800">{children}</ul>
     </section>
   );

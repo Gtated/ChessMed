@@ -21,6 +21,19 @@ html.native-app [contenteditable] {
   user-select: text;
 }
 
+/*
+ * The website's index.css styles every h1-h6 as uppercase + italic (in @layer base). Inside the app, headings
+ * should read normally. This rule joins the same `base` layer, so explicit Tailwind classes such as
+ * `uppercase`/`italic` on a heading still win - only the global default is undone.
+ */
+@layer base {
+  .native-root h1, .native-root h2, .native-root h3,
+  .native-root h4, .native-root h5, .native-root h6 {
+    text-transform: none;
+    font-style: normal;
+  }
+}
+
 .native-root {
   min-height: 100dvh;
   background: #090d16;
@@ -53,6 +66,10 @@ html.native-app [contenteditable] {
 
 .native-press { transition: transform .12s ease, opacity .12s ease; }
 .native-press:active { transform: scale(0.97); opacity: .9; }
+
+@keyframes native-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes native-shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
+.native-shake { animation: native-shake .35s ease-in-out; }
 
 @keyframes native-shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 .native-skeleton {

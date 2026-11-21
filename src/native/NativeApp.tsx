@@ -7,8 +7,8 @@ import './native.css';
 
 // New app-first screens
 const HomeScreen = lazy(() => import('./screens/HomeScreen'));
-const LearnScreen = lazy(() => import('./screens/LearnScreen'));
 const PlayHubScreen = lazy(() => import('./screens/PlayHubScreen'));
+const RewardsScreen = lazy(() => import('./screens/RewardsScreen'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 
 // Existing website screens, reused as-is (same Firebase + API + game logic)
@@ -18,9 +18,9 @@ const ArenaScreen = lazy(() => import('./screens/ArenaScreen'));
 const LichessPuzzleArena = lazy(() => import('../pages/PlayZone/LichessPuzzleArena'));
 const PuzzleStormArena = lazy(() => import('../pages/PlayZone/PuzzleStormArena'));
 const PuzzleTournamentPage = lazy(() => import('../pages/PlayZone/PuzzleTournamentPage'));
-const QuizSection = lazy(() => import('../pages/PlayZone/QuizSection'));
 const TriviaGameSection = lazy(() => import('../pages/PlayZone/TriviaGameSection'));
-const GuessPlayerSection = lazy(() => import('../pages/PlayZone/GuessPlayerSection'));
+const QuizScreen = lazy(() => import('./screens/QuizScreen'));
+const GuessPlayerScreen = lazy(() => import('./screens/GuessPlayerScreen'));
 const CoinRushGame = lazy(() => import('../pages/PlayZone/CoinRushGame'));
 const RanksScreen = lazy(() => import('./screens/RanksScreen'));
 const VerifyCertificate = lazy(() => import('../pages/PlayZone/VerifyCertificate'));
@@ -41,16 +41,14 @@ export default function NativeApp() {
           <Route element={<NativeShell />}>
             <Route index element={<HomeScreen />} />
 
-            {/* Learn */}
-            <Route path="learn" element={<LearnScreen />} />
-            <Route path="learn/basics" element={<ChessBasicsArena />} />
-            <Route path="play-zone/basics" element={<ChessBasicsArena />} />
-            <Route path="play-zone/quiz" element={<QuizSection />} />
-            <Route path="play-zone/trivia" element={<TriviaGameSection />} />
-            <Route path="play-zone/guess-player" element={<GuessPlayerSection />} />
-
-            {/* Play */}
+            {/* Play (the old Learn tab's games now live in the Play hub) */}
             <Route path="play-zone" element={<PlayHubScreen />} />
+            <Route path="learn" element={<Navigate to="/play-zone" replace />} />
+            <Route path="learn/basics" element={<Navigate to="/play-zone/basics" replace />} />
+            <Route path="play-zone/basics" element={<ChessBasicsArena />} />
+            <Route path="play-zone/quiz" element={<QuizScreen />} />
+            <Route path="play-zone/trivia" element={<TriviaGameSection />} />
+            <Route path="play-zone/guess-player" element={<GuessPlayerScreen />} />
             <Route path="play" element={<ArenaScreen />} />
             <Route path="play/:gameId" element={<ArenaScreen />} />
             <Route path="play-zone/arena" element={<ArenaScreen />} />
@@ -67,13 +65,15 @@ export default function NativeApp() {
             <Route path="play-zone/leaderboard" element={<RanksScreen />} />
             <Route path="ranks" element={<Navigate to="/play-zone/leaderboard" replace />} />
 
+            {/* Rewards (RewardsScreen is the tab; XPShopPage is the existing full shop / claim flow) */}
+            <Route path="rewards" element={<RewardsScreen />} />
+            <Route path="shop" element={<XPShopPage />} />
+            <Route path="play/shop" element={<XPShopPage />} />
+            <Route path="play-zone/shop" element={<XPShopPage />} />
+
             {/* Profile */}
             <Route path="me" element={<ProfileScreen />} />
             <Route path="hub" element={<PlayZoneHome />} />
-            <Route path="shop" element={<XPShopPage />} />
-            <Route path="rewards" element={<XPShopPage />} />
-            <Route path="play/shop" element={<XPShopPage />} />
-            <Route path="play-zone/shop" element={<XPShopPage />} />
             <Route path="certificates" element={<CertificatesPortal />} />
             <Route path="play-zone/verify" element={<VerifyCertificate />} />
 

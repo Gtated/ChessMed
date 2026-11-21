@@ -6,18 +6,10 @@ import { getGlobalRatingLeaderboard, getDailyXpLeaderboard } from '../../lib/che
 import type { UserProfile } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
+import { istCountdown } from '../time';
 
 type Tab = 'global' | 'daily';
 const PAGE = 30;
-
-/** Seconds left until midnight IST (when the daily challenge resets). */
-function istCountdown(): string {
-  const istMs = Date.now() + 5.5 * 3600 * 1000;
-  const left = Math.max(0, 86400 - Math.floor((istMs % 86400000) / 1000));
-  const h = Math.floor(left / 3600);
-  const m = Math.floor((left % 3600) / 60);
-  return `${h}h ${String(m).padStart(2, '0')}m`;
-}
 
 const nameOf = (p: UserProfile) => p.fullName || p.username || 'Player';
 const xpOf = (p: UserProfile, tab: Tab) => (tab === 'daily' ? p.dailyXpEarned || 0 : p.points || 0);
