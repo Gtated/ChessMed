@@ -1,0 +1,353 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Star, Lightbulb, RotateCcw, ChevronRight, Volume2, VolumeX, XCircle } from 'lucide-react';
+import { CHESS_BASICS_TOPICS, ChessBasicsStage, ChessBasicsTopic, UserBasicsProgress } from '../../data/chessBasicsData';
+import { usePlayAuth } from '../../context/PlayAuthContext';
+import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
+import { haptics } from '../../lib/haptics';
+import { GameHeader, BottomSheet, useLiveProfile } from '../gameUi';
+import '../arena.css';
+
+/**
+ * App version of Chess Basics. Lessons (CHESS_BASICS_TOPICS), move rules, star rating, fail rules, saved
+ * progress (localStorage 'chessmed_basics_progress') and XP (+10 XP per star on a first or better completion)
+ * are the SAME as the website's ChessBasicsArena - only the screen is rebuilt. Mirror logic fixes in both.
+ */
+const PROGRESS_KEY = 'chessmed_basics_progress';
+const PIECE_NAME: Record<string, string> = { r: 'Rook', b: 'Bishop', q: 'Queen', k: 'King', n: 'Knight', p: 'Pawn' };
+const TOPIC_ICON: Record<string, string> = { r: '♜', b: '♝', q: '♛', k: '♚', n: '♞', p: '♟', target: '🎯', swords: '⚔️' };
+
+const toCoord = (sq: string) => ({ r: 8 - parseInt(sq[1], 10), c: sq.charCodeAt(0) - 97 });
+const toSquare = (r: number, c: number) => `${String.fromCharCode(97 + c)}${8 - r}`;
+const pieceImg = (type: string, color: string) => `https://lichess1.org/assets/piece/cburnett/${color}${type.toUpperCase()}.svg`;
+
+/** Small tone player (same idea as the website's LearnAudioSynth). */
+let audioCtx: AudioContext | null = null;
+function tone(freq: number, dur = 0.12, vol = 0.08) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.connect(g); g.connect(audioCtx.destination);
+    o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch { /* audio blocked */ }
+}
+
+/** Same legal-move rules as ChessBasicsArena.legalDestinations. */
+function legalDestinations(stage: ChessBasicsStage, from: string): string[] {
+  const f = toCoord(from);
+  const dests: string[] = [];
+  const blocked = new Set(stage.obstacles || []);
+  const enemies = new Map((stage.enemyPieces || []).map((e) => [e.square, e.piece]));
+  const inside = (r: number, c: number) => r >= 0 && r < 8 && c >= 0 && c < 8;
+  const rays = (dirs: number[][]) => {
+    for (const [dr, dc] of dirs) {
+      let r = f.r + dr, c = f.c + dc;
+      while (inside(r, c)) {
+        const sq = toSquare(r, c);
+        if (blocked.has(sq)) break;
+        dests.push(sq);
+        if (enemies.has(sq)) break;
+        r += dr; c += dc;
+      }
+    }
+  };
+  const steps = (offs: number[][]) => {
+    for (const [dr, dc] of offs) {
+      const r = f.r + dr, c = f.c + dc;
+      if (inside(r, c) && !blocked.has(toSquare(r, c))) dests.push(toSquare(r, c));
+    }
+  };
+  switch (stage.pieceType) {
+    case 'r': rays([[-1, 0], [1, 0], [0, -1], [0, 1]]); break;
+    case 'b': rays([[-1, -1], [-1, 1], [1, -1], [1, 1]]); break;
+    case 'q': rays([[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [-1, 1], [1, -1], [1, 1]]); break;
+    case 'k': steps([[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]); break;
+    case 'n': steps([[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]); break;
+    case 'p': {
+      const dir = stage.pieceColor === 'w' ? -1 : 1;
+      const startRow = stage.pieceColor === 'w' ? 6 : 1;
+      const r1 = f.r + dir;
+      if (r1 >= 0 && r1 < 8) {
+        const s1 = toSquare(r1, f.c);
+        if (!blocked.has(s1) && !enemies.has(s1)) {
+          dests.push(s1);
+          if (f.r === startRow) {
+            const s2 = toSquare(f.r + dir * 2, f.c);
+            if (!blocked.has(s2) && !enemies.has(s2)) dests.push(s2);
+          }
+        }
+      }
+      for (const dc of [-1, 1]) {
+        const r = f.r + dir, c = f.c + dc;
+        if (inside(r, c)) {
+          const sq = toSquare(r, c);
+          if (enemies.has(sq) || stage.targets.includes(sq)) dests.push(sq);
+        }
+      }
+      break;
+    }
+  }
+  return dests;
+}
+
+export default function BasicsScreen() {
+  const navigate = useNavigate();
+  const { user } = usePlayAuth();
+  const { profileRef, remember } = useLiveProfile();
+  const [params, setParams] = useSearchParams();
+
+  const [progress, setProgress] = useState<UserBasicsProgress>(() => {
+    try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'); } catch { return {}; }
+  });
+  useEffect(() => { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch { /* ignore */ } }, [progress]);
+
+  const topic = useMemo<ChessBasicsTopic>(
+    () => CHESS_BASICS_TOPICS.find((t) => t.id === params.get('topic')) || CHESS_BASICS_TOPICS[0],
+    [params],
+  );
+  const [stageIdx, setStageIdx] = useState(0);
+  const stage = topic.stages[stageIdx] || topic.stages[0];
+
+  const [pos, setPos] = useState(stage.startSquare);
+  const [collected, setCollected] = useState<string[]>([]);
+  const [moves, setMoves] = useState(0);
+  const [selected, setSelected] = useState(false);
+  const [hint, setHint] = useState(false);
+  const [done, setDone] = useState<{ stars: number; xp: number | null } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [soundOn, setSoundOn] = useState(true);
+  const [shakeSq, setShakeSq] = useState<string | null>(null);
+  const topicsRef = useRef<HTMLDivElement>(null);
+
+  const resetStage = () => {
+    setPos(stage.startSquare); setCollected([]); setMoves(0); setSelected(false); setHint(false); setDone(null); setFailed(null);
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(resetStage, [stage]);
+
+  // Keep the active topic chip in view.
+  useEffect(() => {
+    topicsRef.current?.querySelector<HTMLElement>(`[data-topic="${topic.id}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [topic.id]);
+
+  const dests = useMemo(() => legalDestinations(stage, pos), [stage, pos]);
+  const totalStars = Object.values(progress).reduce((a: number, p: any) => a + (p?.stars || 0), 0);
+  const maxStars = CHESS_BASICS_TOPICS.reduce((a, t) => a + t.stages.length * 3, 0);
+  const topicCleared = (t: ChessBasicsTopic) => t.stages.filter((s) => progress[s.id]?.completed).length;
+  const sound = (f: number, d?: number) => { if (soundOn) tone(f, d); };
+
+  const selectTopic = (t: ChessBasicsTopic) => { haptics.selection(); setParams({ topic: t.id }, { replace: true }); setStageIdx(0); };
+
+  const nextStage = () => {
+    haptics.light();
+    setDone(null); setFailed(null);
+    if (stageIdx < topic.stages.length - 1) { setStageIdx((i) => i + 1); return; }
+    const ti = CHESS_BASICS_TOPICS.findIndex((t) => t.id === topic.id);
+    if (ti < CHESS_BASICS_TOPICS.length - 1) { setParams({ topic: CHESS_BASICS_TOPICS[ti + 1].id }, { replace: true }); }
+    setStageIdx(0);
+  };
+
+  const complete = async (moveCount: number) => {
+    // Same star rule as the website: optimal = 3, one extra move = 2, more = 1.
+    const stars = moveCount <= stage.optimalMoves ? 3 : moveCount === stage.optimalMoves + 1 ? 2 : 1;
+    sound(880, 0.25); haptics.success();
+    const prev = progress[stage.id];
+    setProgress({
+      ...progress,
+      [stage.id]: { completed: true, stars: Math.max(prev?.stars || 0, stars), movesTaken: moveCount, bestMoves: prev ? Math.min(prev.bestMoves, moveCount) : moveCount },
+    });
+    const earns = !!user && (!prev || stars > prev.stars);
+    setDone({ stars, xp: earns ? null : 0 });
+    const profile = profileRef.current;
+    if (!earns || !user || !profile) return;
+    try {
+      const bonus = stars * 10;
+      await addActivityLog({
+        userId: user.uid, type: 'quiz_daily', title: `Mastered ${stage.title}! ♟️`,
+        description: `Earned ${stars} ⭐ in Chess Basics (${topic.title}) with ${moveCount} moves!`, points: bonus, timestamp: new Date(),
+      });
+      const points = (profile.points || 0) + bonus;
+      await updateUserProfile(user.uid, { points });
+      remember({ ...profile, points });
+      setDone({ stars, xp: bonus });
+    } catch (e) {
+      console.error('Basics XP not saved:', e);
+      setDone({ stars, xp: 0 });
+    }
+  };
+
+  const tap = (sq: string) => {
+    if (done || failed) return;
+    if (sq === pos) { setSelected((s) => { if (!s) { sound(520, 0.06); haptics.selection(); } return !s; }); return; }
+    if (!selected) {
+      // Tapping elsewhere first: pick the piece up for the player (common on phones).
+      if (dests.includes(sq)) { /* fall through and move */ } else return;
+    }
+    if (!dests.includes(sq)) {
+      sound(160, 0.15); haptics.error();
+      setShakeSq(sq); setTimeout(() => setShakeSq(null), 350);
+      return;
+    }
+    sound(330, 0.08); haptics.light();
+    const n = moves + 1;
+    setMoves(n); setPos(sq); setSelected(false);
+    let got = collected;
+    if (stage.targets.includes(sq) && !collected.includes(sq)) { got = [...collected, sq]; setCollected(got); sound(660, 0.12); }
+    if (stage.targets.every((t) => got.includes(t))) { complete(n); return; }
+
+    // Same fail rules as the website.
+    const left = stage.targets.filter((t) => !got.includes(t));
+    const at = toCoord(sq);
+    let reason: string | null = null;
+    if (stage.pieceType === 'p' && left.length > 0) {
+      const dir = stage.pieceColor === 'w' ? -1 : 1;
+      const reachable = left.some((t) => { const tc = toCoord(t); const rd = (tc.r - at.r) * dir; return rd > 0 && Math.abs(tc.c - at.c) <= rd; });
+      if (!reachable) reason = 'Pawns only move forward, so the last star can’t be reached any more.';
+    }
+    if (!reason && topic.id === 'checkmate') reason = 'That move isn’t checkmate. Try another attacking move.';
+    if (reason) { setFailed(reason); sound(140, 0.3); haptics.error(); }
+  };
+
+  return (
+    <div className="pb-36">
+      <GameHeader
+        title="Chess Basics"
+        subtitle={`${totalStars} / ${maxStars} stars · free`}
+        right={
+          <button aria-label={soundOn ? 'Mute' : 'Sound on'} onClick={() => { haptics.selection(); setSoundOn((s) => !s); }} className="native-press w-11 h-11 mr-1 rounded-full flex items-center justify-center text-slate-300">
+            {soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+          </button>
+        }
+      />
+
+      {/* Topics */}
+      <div ref={topicsRef} className="arena-scroll flex gap-2 overflow-x-auto px-4 pb-3" style={{ scrollbarWidth: 'none' }}>
+        {CHESS_BASICS_TOPICS.map((t) => {
+          const active = t.id === topic.id;
+          const cleared = topicCleared(t);
+          return (
+            <button key={t.id} data-topic={t.id} onClick={() => selectTopic(t)}
+              className={`native-press shrink-0 flex items-center gap-2 pl-2 pr-3 py-2 rounded-2xl border ${active ? 'bg-emerald-500/15 border-emerald-400/60' : 'bg-slate-900/70 border-slate-800'}`}>
+              <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-lg ${active ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-200'}`}>{TOPIC_ICON[t.iconPiece] || '♟'}</span>
+              <span className="text-left">
+                <span className={`block text-sm font-semibold leading-tight ${active ? 'text-white' : 'text-slate-300'}`}>{t.title.replace(/^The /, '')}</span>
+                <span className="block text-[11px] text-slate-500">{cleared === t.stages.length ? <span className="text-emerald-300">Done</span> : `${cleared}/${t.stages.length}`}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Lesson */}
+      <div className="mx-4 mb-3">
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-slate-400">Lesson {stageIdx + 1} of {topic.stages.length}</p>
+          <div className="flex gap-1.5">
+            {topic.stages.map((s, i) => (
+              <button key={s.id} aria-label={`Lesson ${i + 1}`} onClick={() => { haptics.selection(); setStageIdx(i); }}
+                className={`h-2 rounded-full ${i === stageIdx ? 'w-6 bg-emerald-400' : progress[s.id]?.completed ? 'w-2 bg-emerald-700' : 'w-2 bg-slate-700'}`} />
+            ))}
+          </div>
+        </div>
+        <p className="mt-1 text-lg font-bold text-white">{stage.title}</p>
+        <p className="mt-0.5 text-sm text-slate-300 leading-relaxed">{stage.instructions}</p>
+        {hint && stage.hint && (
+          <p className="mt-2 flex items-start gap-2 rounded-xl p-2.5 bg-amber-400/10 border border-amber-400/25 text-sm text-amber-100">
+            <Lightbulb className="w-4 h-4 mt-0.5 shrink-0 text-amber-300" /> {stage.hint}
+          </p>
+        )}
+      </div>
+
+      {/* Board */}
+      <div className="grid grid-cols-8 aspect-square w-full select-none" style={{ touchAction: 'manipulation' }}>
+        {Array.from({ length: 64 }).map((_, i) => {
+          const r = Math.floor(i / 8), c = i % 8;
+          const sq = toSquare(r, c);
+          const dark = (r + c) % 2 === 1;
+          const here = pos === sq;
+          const legal = selected && dests.includes(sq);
+          const target = stage.targets.includes(sq) && !collected.includes(sq);
+          const obstacle = (stage.obstacles || []).includes(sq);
+          const enemy = (stage.enemyPieces || []).find((e) => e.square === sq && !collected.includes(sq));
+          const friend = (stage.extraFriendlyPieces || []).find((f) => f.square === sq && f.square !== pos);
+          return (
+            <button key={sq} onClick={() => tap(sq)} aria-label={sq}
+              className={`relative flex items-center justify-center ${dark ? 'bg-[#b58863]' : 'bg-[#f0d9b5]'} ${shakeSq === sq ? 'native-shake' : ''}`}>
+              {here && selected && <span className="absolute inset-0 bg-[rgba(20,85,30,0.5)]" />}
+              {legal && !target && !enemy && <span className="w-[28%] h-[28%] rounded-full bg-[rgba(20,85,30,0.5)]" />}
+              {legal && (target || enemy) && <span className="absolute inset-[6%] rounded-full border-[5px] border-[rgba(20,85,30,0.55)]" />}
+              {target && <span className="absolute w-[62%] h-[62%] rounded-full bg-amber-400 flex items-center justify-center shadow-md shadow-amber-600/50"><Star className="w-1/2 h-1/2 fill-slate-950 text-slate-950" /></span>}
+              {obstacle && <span className="w-[70%] h-[70%] rounded-lg bg-slate-700 border-2 border-slate-600 flex items-center justify-center text-sm">🪨</span>}
+              {enemy && <img src={pieceImg(enemy.piece[1].toLowerCase(), enemy.piece[0])} alt={enemy.piece} className="absolute w-[88%] h-[88%] pointer-events-none" />}
+              {friend && <img src={pieceImg(friend.piece[1].toLowerCase(), friend.piece[0])} alt={friend.piece} className="absolute w-[88%] h-[88%] pointer-events-none" />}
+              {here && <img src={pieceImg(stage.pieceType, stage.pieceColor)} alt={PIECE_NAME[stage.pieceType]} className={`absolute w-[90%] h-[90%] pointer-events-none transition-transform ${selected ? 'scale-110 -translate-y-[4%]' : ''}`} />}
+              {r === 7 && <span className={`absolute bottom-0 right-0.5 text-[10px] font-bold pointer-events-none ${dark ? 'text-[#f0d9b5]' : 'text-[#b58863]'}`}>{String.fromCharCode(97 + c)}</span>}
+              {c === 0 && <span className={`absolute top-0 left-0.5 text-[10px] font-bold pointer-events-none ${dark ? 'text-[#f0d9b5]' : 'text-[#b58863]'}`}>{8 - r}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="mx-4 mt-3 text-sm text-slate-400">
+        {selected ? 'Tap a highlighted square to move.' : `Tap the ${PIECE_NAME[stage.pieceType].toLowerCase()} to see where it can go.`}
+      </p>
+
+      {/* Actions above the tab bar */}
+      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #090d16 75%, rgba(9,13,22,0))' }}>
+        <div className="flex items-center gap-2 pb-2">
+          <div className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-900 border border-slate-800">
+            <p className="text-[11px] text-slate-500 leading-tight">Moves</p>
+            <p className="font-bold text-white leading-tight">{moves} <span className="text-slate-500 font-normal">/ best {stage.optimalMoves}</span></p>
+          </div>
+          <button onClick={() => { haptics.selection(); setHint((h) => !h); }} disabled={!stage.hint} className="native-press px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center gap-1.5 disabled:opacity-40">
+            <Lightbulb className="w-4 h-4 text-amber-300" /> Hint
+          </button>
+          <button onClick={() => { haptics.light(); resetStage(); }} className="native-press px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center gap-1.5">
+            <RotateCcw className="w-4 h-4" /> Reset
+          </button>
+        </div>
+      </div>
+
+      {/* Lesson complete */}
+      <BottomSheet open={!!done} onClose={() => setDone(null)}>
+        {done && (
+          <div className="text-center">
+            <div className="flex justify-center gap-1">
+              {[1, 2, 3].map((n) => <Star key={n} className={`w-11 h-11 ${n <= done.stars ? 'fill-amber-400 text-amber-400' : 'text-slate-700'}`} />)}
+            </div>
+            <p className="mt-2 text-2xl font-extrabold text-white">Lesson complete!</p>
+            <p className="mt-1 text-sm text-slate-400">
+              {done.stars === 3 ? `Perfect: ${moves} move${moves === 1 ? '' : 's'}.` : `${moves} moves. The best is ${stage.optimalMoves}. Replay for 3 stars.`}
+            </p>
+            {user ? (
+              <p className="mt-3 text-sm font-semibold text-emerald-300">
+                {done.xp === null ? 'Saving XP…' : done.xp > 0 ? `+${done.xp} XP` : 'No new XP (you already had these stars).'}
+              </p>
+            ) : (
+              <p className="mt-3 text-sm text-slate-500">Sign in to earn XP for your stars.</p>
+            )}
+            <button onClick={nextStage} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+              Next lesson <ChevronRight className="w-4 h-4" />
+            </button>
+            <button onClick={() => { haptics.light(); resetStage(); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Replay</button>
+          </div>
+        )}
+      </BottomSheet>
+
+      {/* Lesson failed */}
+      <BottomSheet open={!!failed} onClose={() => resetStage()}>
+        <div className="text-center">
+          <XCircle className="w-14 h-14 mx-auto text-rose-400" />
+          <p className="mt-2 text-2xl font-extrabold text-white">Not this time</p>
+          <p className="mt-1 text-sm text-slate-300">{failed}</p>
+          <button onClick={() => { haptics.light(); resetStage(); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Try again</button>
+          <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Back to games</button>
+        </div>
+      </BottomSheet>
+    </div>
+  );
+}

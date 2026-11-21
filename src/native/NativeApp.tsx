@@ -13,15 +13,15 @@ const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 
 // Existing website screens, reused as-is (same Firebase + API + game logic)
 const PlayZoneHome = lazy(() => import('../pages/PlayZone/PlayZoneHome'));
-const ChessBasicsArena = lazy(() => import('../pages/PlayZone/ChessBasicsArena'));
+const BasicsScreen = lazy(() => import('./screens/BasicsScreen'));
 const ArenaScreen = lazy(() => import('./screens/ArenaScreen'));
-const LichessPuzzleArena = lazy(() => import('../pages/PlayZone/LichessPuzzleArena'));
-const PuzzleStormArena = lazy(() => import('../pages/PlayZone/PuzzleStormArena'));
+const PuzzlesScreen = lazy(() => import('./screens/PuzzlesScreen'));
+const StormScreen = lazy(() => import('./screens/StormScreen'));
 const PuzzleTournamentPage = lazy(() => import('../pages/PlayZone/PuzzleTournamentPage'));
-const TriviaGameSection = lazy(() => import('../pages/PlayZone/TriviaGameSection'));
+const TriviaScreen = lazy(() => import('./screens/TriviaScreen'));
 const QuizScreen = lazy(() => import('./screens/QuizScreen'));
 const GuessPlayerScreen = lazy(() => import('./screens/GuessPlayerScreen'));
-const CoinRushGame = lazy(() => import('../pages/PlayZone/CoinRushGame'));
+const CoinRushScreen = lazy(() => import('./screens/CoinRushScreen'));
 const RanksScreen = lazy(() => import('./screens/RanksScreen'));
 const VerifyCertificate = lazy(() => import('../pages/PlayZone/VerifyCertificate'));
 const XPShopPage = lazy(() => import('../pages/PlayZone/XPShopPage'));
@@ -45,21 +45,21 @@ export default function NativeApp() {
             <Route path="play-zone" element={<PlayHubScreen />} />
             <Route path="learn" element={<Navigate to="/play-zone" replace />} />
             <Route path="learn/basics" element={<Navigate to="/play-zone/basics" replace />} />
-            <Route path="play-zone/basics" element={<ChessBasicsArena />} />
+            <Route path="play-zone/basics" element={<BasicsScreen />} />
             <Route path="play-zone/quiz" element={<QuizScreen />} />
-            <Route path="play-zone/trivia" element={<TriviaGameSection />} />
+            <Route path="play-zone/trivia" element={<TriviaScreen />} />
             <Route path="play-zone/guess-player" element={<GuessPlayerScreen />} />
             <Route path="play" element={<ArenaScreen />} />
             <Route path="play/:gameId" element={<ArenaScreen />} />
             <Route path="play-zone/arena" element={<ArenaScreen />} />
             <Route path="play-zone/play/:gameId" element={<ArenaScreen />} />
-            <Route path="play-zone/puzzles" element={<LichessPuzzleArena />} />
-            <Route path="play-zone/tactics" element={<LichessPuzzleArena />} />
-            <Route path="play-zone/storm" element={<PuzzleStormArena />} />
-            <Route path="storm" element={<PuzzleStormArena />} />
+            <Route path="play-zone/puzzles" element={<PuzzlesScreen />} />
+            <Route path="play-zone/tactics" element={<PuzzlesScreen />} />
+            <Route path="play-zone/storm" element={<StormScreen />} />
+            <Route path="storm" element={<StormScreen />} />
             <Route path="play-zone/puzzle-tournament" element={<PuzzleTournamentPage />} />
             <Route path="puzzle-tournament" element={<PuzzleTournamentPage />} />
-            <Route path="play-zone/coin-rush" element={<CoinRushGame />} />
+            <Route path="play-zone/coin-rush" element={<CoinRushScreen />} />
 
             {/* Ranks */}
             <Route path="play-zone/leaderboard" element={<RanksScreen />} />

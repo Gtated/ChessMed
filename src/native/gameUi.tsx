@@ -1,8 +1,11 @@
 /** Shared building blocks for the app-first game screens (QuizScreen, GuessPlayerScreen). */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lock, Zap, ChevronRight } from 'lucide-react';
 import PlayAuthModal from '../components/PlayAuthModal';
+import { usePlayAuth } from '../context/PlayAuthContext';
+import { deductUserEntryFee } from '../lib/chessFirebase';
+import type { UserProfile } from '../types/chessPlay';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
 
@@ -81,6 +84,34 @@ export function BottomSheet({ open, onClose, children }: { open: boolean; onClos
       </div>
     </div>
   );
+}
+
+/**
+ * Latest known profile + entry-fee payment for app game screens. After paying a fee (or any XP write) the
+ * next XP call must start from the NEW balance even before the auth context refreshes, otherwise that write
+ * would put the fee back. Use `profileRef.current` (not `userProfile`) when calling the XP functions.
+ */
+export function useLiveProfile() {
+  const { user, userProfile, refreshProfile } = usePlayAuth();
+  const profileRef = useRef<UserProfile | null>(userProfile);
+  useEffect(() => { if (userProfile) profileRef.current = userProfile; }, [userProfile]);
+
+  /** Same deduction as the website's GameEntryConfirmationModal (deductUserEntryFee). */
+  const payFee = async (fee: number, gameTitle: string): Promise<'ok' | 'low' | 'error'> => {
+    if (!user || !profileRef.current) return 'error';
+    try {
+      const r = await deductUserEntryFee(user.uid, profileRef.current, fee, gameTitle);
+      if (!r.success) return 'low';
+      profileRef.current = r.updatedProfile;
+      refreshProfile().catch(() => {});
+      return 'ok';
+    } catch (e) {
+      console.error('Entry fee failed:', e);
+      return 'error';
+    }
+  };
+  const remember = (p: UserProfile | null | undefined) => { if (p) profileRef.current = p; refreshProfile().catch(() => {}); };
+  return { profileRef, payFee, remember };
 }
 
 /** Rules line for an entry-fee game, e.g. "100 XP entry · Correct +150 XP · Wrong -100 XP". */

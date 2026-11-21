@@ -19,7 +19,7 @@ interface Game {
   tone: string;
 }
 
-// Arena reward text mirrors updateUserGamesRating (win +100 XP, draw +15 XP); Basics mirrors awardFreePracticeReward.
+// Arena reward text mirrors updateUserGamesRating (win +100 XP, draw +15 XP); Basics mirrors ChessBasicsArena (+10 XP per star).
 const ARENA: Game = { to: '/play-zone/arena', icon: Swords, title: 'Arena', sub: 'Rated games vs animal bots', reward: 'Win +100 XP · Draw +15 XP', tone: '' };
 
 const GROUPS: { title: string; games: Game[] }[] = [
@@ -35,7 +35,7 @@ const GROUPS: { title: string; games: Game[] }[] = [
     games: [
       { to: '/play-zone/tactics', icon: Puzzle, title: 'Puzzles', sub: 'Train your tactics', feeKey: 'puzzles', tone: 'text-sky-300 bg-sky-400/10' },
       { to: '/play-zone/storm', icon: Zap, title: 'Storm', sub: '3 minutes, as many puzzles as you can', feeKey: 'storm', tone: 'text-purple-300 bg-purple-400/10' },
-      { to: '/play-zone/basics', icon: BookOpen, title: 'Chess Basics', sub: 'Interactive lessons from the first move', reward: '+40 XP practice reward', tone: 'text-emerald-300 bg-emerald-400/10' },
+      { to: '/play-zone/basics', icon: BookOpen, title: 'Chess Basics', sub: 'Interactive lessons from the first move', reward: '+10 XP per star (up to 30 per lesson)', tone: 'text-emerald-300 bg-emerald-400/10' },
     ],
   },
   {

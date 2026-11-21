@@ -29,7 +29,7 @@ import {
 import GameEntryConfirmationModal, { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
 
 // Define the shape of level targets / enemies / state
-interface Enemy {
+export interface Enemy {
   type: 'rook' | 'bishop';
   r: number;
   c: number;
@@ -41,7 +41,7 @@ interface Enemy {
   name: string;
 }
 
-interface LevelConfig {
+export interface LevelConfig {
   number: number;
   name: string;
   rows: number;
@@ -59,7 +59,7 @@ interface LevelConfig {
   tips: string;
 }
 
-const RUSH_LEVELS: LevelConfig[] = [
+export const RUSH_LEVELS: LevelConfig[] = [
   {
     number: 1,
     name: "Knight's Training Academy",
