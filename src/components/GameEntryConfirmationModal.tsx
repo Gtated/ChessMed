@@ -11,9 +11,25 @@ import {
   ArrowRight,
   ShieldCheck
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { usePlayAuth } from '../context/PlayAuthContext';
 import { deductUserEntryFee } from '../lib/chessFirebase';
+import { isNativePlatform } from '../lib/devicePlatform';
 import XpTopUpModal from './XpTopUpModal';
+
+/** Android app only (never rendered on the website): replaces "Top Up XP" with a link to the free games. */
+function NativeEarnXpButton({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      onClick={() => { onClose(); navigate('/play-zone'); }}
+      className="w-full py-3 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5"
+    >
+      Earn XP in free games
+    </button>
+  );
+}
 
 export interface GameEntryFeeConfig {
   gameId: string;
@@ -277,6 +293,10 @@ export default function GameEntryConfirmationModal({
                   >
                     No, Go Back
                   </button>
+                  {isNativePlatform() ? (
+                    // Android app: buying XP is not offered (XpTopUpModal renders nothing there), so point to free games.
+                    <NativeEarnXpButton onClose={onClose} />
+                  ) : (
                   <button
                     type="button"
                     onClick={() => setShowTopUpModal(true)}
@@ -284,6 +304,7 @@ export default function GameEntryConfirmationModal({
                   >
                     <Zap className="w-3.5 h-3.5 fill-current" /> Top Up XP
                   </button>
+                  )}
                 </div>
               </div>
             )}
