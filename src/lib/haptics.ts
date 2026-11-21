@@ -6,11 +6,19 @@ import { isNativePlatform } from './devicePlatform';
  * Provides tactile physical sensations for piece moves, correct/incorrect solves,
  * and button interactions on native Android (Capacitor) and supported mobile browsers.
  */
+/** App-only setting (Profile > Vibration). The website ignores it, so its behaviour is unchanged. */
+export const HAPTICS_OFF_KEY = 'chessmed_haptics_off';
+function appHapticsOff(): boolean {
+  if (!isNativePlatform()) return false;
+  try { return localStorage.getItem(HAPTICS_OFF_KEY) === '1'; } catch { return false; }
+}
+
 class HapticFeedbackService {
   private hasVibrateSupport = typeof window !== 'undefined' && 'vibrate' in navigator;
 
   /** Subtle tap feedback for picking up pieces or tapping controls */
   public async light(): Promise<void> {
+    if (appHapticsOff()) return;
     try {
       if (isNativePlatform()) {
         await Haptics.impact({ style: ImpactStyle.Light });
@@ -24,6 +32,7 @@ class HapticFeedbackService {
 
   /** Satisfying solid thump when placing or capturing a chess piece */
   public async medium(): Promise<void> {
+    if (appHapticsOff()) return;
     try {
       if (isNativePlatform()) {
         await Haptics.impact({ style: ImpactStyle.Medium });
@@ -37,6 +46,7 @@ class HapticFeedbackService {
 
   /** Heavy impact for checkmate or major board alerts */
   public async heavy(): Promise<void> {
+    if (appHapticsOff()) return;
     try {
       if (isNativePlatform()) {
         await Haptics.impact({ style: ImpactStyle.Heavy });
@@ -50,6 +60,7 @@ class HapticFeedbackService {
 
   /** Crisp double-tap celebration pulse for correct moves, puzzle clears, and XP rewards */
   public async success(): Promise<void> {
+    if (appHapticsOff()) return;
     try {
       if (isNativePlatform()) {
         await Haptics.notification({ type: NotificationType.Success });
@@ -63,6 +74,7 @@ class HapticFeedbackService {
 
   /** Double buzz warning for invalid or blunder moves */
   public async error(): Promise<void> {
+    if (appHapticsOff()) return;
     try {
       if (isNativePlatform()) {
         await Haptics.notification({ type: NotificationType.Error });
@@ -76,6 +88,7 @@ class HapticFeedbackService {
 
   /** Micro-click for dropdown selection, tab change, or superstar pick */
   public async selection(): Promise<void> {
+    if (appHapticsOff()) return;
     try {
       if (isNativePlatform()) {
         await Haptics.selectionStart();

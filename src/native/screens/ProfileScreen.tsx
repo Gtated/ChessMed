@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Browser } from '@capacitor/browser';
-import { Gift, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink } from 'lucide-react';
+import { Gift, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink, Vibrate } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { CHESS_BADGES } from '../../types/chessPlay';
-import { haptics } from '../../lib/haptics';
+import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
 import { PUBLIC_ORIGIN } from '../runtime';
 import { ScreenHeader, Skeleton } from '../ui';
 
@@ -13,6 +13,13 @@ export default function ProfileScreen() {
   const navigate = useNavigate();
   const { user, userProfile, loading, logout } = usePlayAuth();
   const [authOpen, setAuthOpen] = useState(false);
+  const [vibration, setVibration] = useState(() => { try { return localStorage.getItem(HAPTICS_OFF_KEY) !== '1'; } catch { return true; } });
+  const toggleVibration = () => {
+    const on = !vibration;
+    try { localStorage.setItem(HAPTICS_OFF_KEY, on ? '0' : '1'); } catch {}
+    setVibration(on);
+    if (on) haptics.medium(); // a short buzz so the player feels it is back on
+  };
 
   const open = (path: string) => { haptics.light(); navigate(path); };
   const external = (path: string) => { haptics.light(); Browser.open({ url: PUBLIC_ORIGIN + path }).catch(() => {}); };
@@ -62,10 +69,25 @@ export default function ProfileScreen() {
       )}
 
       <Group title="Your account">
-        <Row icon={<UserCog />} label="Prizes, address & details" onClick={() => open('/hub')} />
-        <Row icon={<Gift />} label="XP rewards shop" onClick={() => open('/shop')} />
-        <Row icon={<Award />} label="My certificates" onClick={() => open('/certificates')} />
-        <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/play-zone/verify')} />
+        <Row icon={<UserCog />} label="Prizes, address & details" hint={p && user && (!p.phone || !p.shippingAddress) ? 'Add your address so we can send prizes' : undefined} onClick={() => open('/me/details')} />
+        <Row icon={<Gift />} label="XP rewards" onClick={() => open('/rewards')} />
+        <Row icon={<Award />} label="My certificates" onClick={() => open('/me/certificates')} />
+        <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/me/verify')} />
+      </Group>
+
+      <Group title="Settings">
+        <li>
+          <button role="switch" aria-checked={vibration} onClick={toggleVibration} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
+            <span className="text-amber-400"><Vibrate className="w-5 h-5" /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-white">Vibration</span>
+              <span className="block text-xs text-slate-500">Buzz on taps, moves and results</span>
+            </span>
+            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${vibration ? 'bg-amber-400' : 'bg-slate-700'}`}>
+              <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${vibration ? 'left-6' : 'left-1'}`} />
+            </span>
+          </button>
+        </li>
       </Group>
 
       <Group title="More from ChessMed">
@@ -100,12 +122,15 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Row({ icon, label, onClick, external }: { icon: React.ReactNode; label: string; onClick: () => void; external?: boolean }) {
+function Row({ icon, label, hint, onClick, external }: { icon: React.ReactNode; label: string; hint?: string; onClick: () => void; external?: boolean }) {
   return (
     <li>
       <button onClick={onClick} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
         <span className="text-amber-400 [&>svg]:w-5 [&>svg]:h-5">{icon}</span>
-        <span className="flex-1 text-white">{label}</span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-white">{label}</span>
+          {hint && <span className="block text-xs text-amber-300/90">{hint}</span>}
+        </span>
         {external ? <ExternalLink className="w-4 h-4 text-slate-500" /> : <ChevronRight className="w-4 h-4 text-slate-500" />}
       </button>
     </li>

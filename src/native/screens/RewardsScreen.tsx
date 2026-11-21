@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Zap, Gift, Lock, CheckCircle2, ChevronRight, Package, Truck, Medal, Watch, Crown } from 'lucide-react';
+import { Zap, Gift, Lock, CheckCircle2, ChevronRight, Package, Truck, Medal, Watch, Crown, Info } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import ClaimPrizeModal from '../../components/shop/ClaimPrizeModal';
 import { PHYSICAL_SHOP_ITEMS, ShopItem, ShopOrder } from '../../data/xpShopData';
 import { haptics } from '../../lib/haptics';
 import { ScreenHeader, Skeleton } from '../ui';
+import { BottomSheet } from '../gameUi';
 import { prizeProgress } from '../progress';
 
 const ITEM_ICON: Record<ShopItem['imageType'], { icon: typeof Gift; tone: string }> = {
@@ -28,11 +28,11 @@ const STATUS: Record<ShopOrder['status'], { label: string; tone: string; icon: t
  * There is intentionally no way to buy XP here.
  */
 export default function RewardsScreen() {
-  const navigate = useNavigate();
   const { user, userProfile, loading, refreshProfile } = usePlayAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [claimItem, setClaimItem] = useState<ShopItem | null>(null);
   const [orders, setOrders] = useState<ShopOrder[] | null>(null);
+  const [info, setInfo] = useState<ShopItem | 'how' | null>(null);
 
   // Same source as XPShopPage: the server's order list, filtered to this user.
   useEffect(() => {
@@ -115,11 +115,11 @@ export default function RewardsScreen() {
             <li key={item.id} className={`rounded-2xl border p-4 bg-slate-900/80 ${unlocked ? 'border-amber-400/40' : 'border-slate-800'}`}>
               <div className="flex items-start gap-3">
                 <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center ${tone}`}><Icon className="w-6 h-6" /></span>
-                <div className="flex-1 min-w-0">
+                <button onClick={() => { haptics.light(); setInfo(item); }} className="flex-1 min-w-0 text-left">
                   <p className="font-semibold text-white leading-snug">{item.title}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{item.shortDesc}</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{item.shortDesc} <span className="text-amber-300/90 font-medium whitespace-nowrap">Details</span></p>
                   <p className="mt-1.5 text-sm font-bold text-amber-300">{item.xpCost.toLocaleString()} XP</p>
-                </div>
+                </button>
                 {unlocked
                   ? <span className="shrink-0 px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300">Unlocked</span>
                   : <Lock className="shrink-0 w-4 h-4 text-slate-500 mt-1" aria-label="Locked" />}
@@ -141,9 +141,9 @@ export default function RewardsScreen() {
         })}
       </ul>
 
-      <button onClick={() => { haptics.light(); navigate('/shop'); }} className="native-press mx-4 mt-3 w-[calc(100%-2rem)] flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-left">
-        <Gift className="w-5 h-5 text-amber-400" />
-        <span className="flex-1 text-white">Prize details & how delivery works</span>
+      <button onClick={() => { haptics.light(); setInfo('how'); }} className="native-press mx-4 mt-3 w-[calc(100%-2rem)] flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-left">
+        <Info className="w-5 h-5 text-amber-400" />
+        <span className="flex-1 text-white">How claiming and delivery work</span>
         <ChevronRight className="w-4 h-4 text-slate-500" />
       </button>
 
@@ -177,6 +177,57 @@ export default function RewardsScreen() {
           )}
         </section>
       )}
+
+      <BottomSheet open={!!info} onClose={() => setInfo(null)}>
+        <div className="max-h-[72vh] overflow-y-auto -mx-5 px-5">
+          {info === 'how' ? (
+            <>
+              <p className="text-lg font-bold text-white">How it works</p>
+              <ol className="mt-3 space-y-3">
+                {[
+                  ['Earn XP', 'Play daily puzzles, quizzes and games. Correct answers and daily streaks add XP to your balance.'],
+                  ['Claim your prize', 'When you have enough XP, tap Claim and enter your delivery address. The XP is taken when you submit.'],
+                  ['Delivered to your door', 'ChessMed sends your medal, chess set or wristband by courier, with tracking shown under Your orders.'],
+                ].map(([t, d], i) => (
+                  <li key={t} className="flex gap-3">
+                    <span className="w-7 h-7 shrink-0 rounded-full bg-amber-400 text-slate-950 text-sm font-bold flex items-center justify-center">{i + 1}</span>
+                    <div><p className="font-semibold text-white">{t}</p><p className="text-sm text-slate-400">{d}</p></div>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-5 text-sm font-semibold text-slate-300">Delivery times</p>
+              <ul className="mt-2 rounded-2xl bg-slate-950/50 border border-slate-800 divide-y divide-slate-800">
+                {items.map((it) => (
+                  <li key={it.id} className="flex justify-between gap-3 px-4 py-2.5 text-sm">
+                    <span className="text-slate-300 min-w-0 truncate">{it.title.replace(/^ChessMed /, '')}</span>
+                    <span className="text-white font-medium shrink-0">{it.deliveryTimeDays}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : info ? (
+            <>
+              <p className="text-xs font-semibold text-amber-300">{info.badge}</p>
+              <p className="mt-0.5 text-lg font-bold text-white leading-snug">{info.title}</p>
+              <p className="mt-1 text-sm font-bold text-amber-300">{info.xpCost.toLocaleString()} XP · Delivery {info.deliveryTimeDays}</p>
+              <p className="mt-3 text-sm text-slate-300 leading-relaxed">{info.fullDesc}</p>
+              <ul className="mt-3 space-y-1.5">
+                {info.features.map((f) => (
+                  <li key={f} className="flex gap-2 text-sm text-slate-300"><CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />{f}</li>
+                ))}
+              </ul>
+              <ul className="mt-3 rounded-2xl bg-slate-950/50 border border-slate-800 divide-y divide-slate-800">
+                {info.specs.map((sp) => <li key={sp} className="px-4 py-2.5 text-sm text-slate-400">{sp}</li>)}
+              </ul>
+              {signedIn && points >= info.xpCost && info.inStock ? (
+                <button onClick={() => { const it = info; setInfo(null); claim(it); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Claim this prize</button>
+              ) : (
+                <p className="mt-4 text-sm text-slate-500 text-center">{!info.inStock ? 'Out of stock right now' : signedIn ? `${(info.xpCost - points).toLocaleString()} XP more to unlock` : 'Sign in to claim prizes'}</p>
+              )}
+            </>
+          ) : null}
+        </div>
+      </BottomSheet>
 
       <ClaimPrizeModal
         item={claimItem}

@@ -11,8 +11,11 @@ const PlayHubScreen = lazy(() => import('./screens/PlayHubScreen'));
 const RewardsScreen = lazy(() => import('./screens/RewardsScreen'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 
+const DetailsScreen = lazy(() => import('./screens/DetailsScreen'));
+const CertificatesScreen = lazy(() => import('./screens/CertificatesScreen'));
+const VerifyScreen = lazy(() => import('./screens/VerifyScreen'));
+
 // Existing website screens, reused as-is (same Firebase + API + game logic)
-const PlayZoneHome = lazy(() => import('../pages/PlayZone/PlayZoneHome'));
 const BasicsScreen = lazy(() => import('./screens/BasicsScreen'));
 const ArenaScreen = lazy(() => import('./screens/ArenaScreen'));
 const PuzzlesScreen = lazy(() => import('./screens/PuzzlesScreen'));
@@ -23,9 +26,6 @@ const QuizScreen = lazy(() => import('./screens/QuizScreen'));
 const GuessPlayerScreen = lazy(() => import('./screens/GuessPlayerScreen'));
 const CoinRushScreen = lazy(() => import('./screens/CoinRushScreen'));
 const RanksScreen = lazy(() => import('./screens/RanksScreen'));
-const VerifyCertificate = lazy(() => import('../pages/PlayZone/VerifyCertificate'));
-const XPShopPage = lazy(() => import('../pages/PlayZone/XPShopPage'));
-const CertificatesPortal = lazy(() => import('../pages/CertificatesPortal'));
 
 /**
  * The Android app's router. Existing screens keep their original URLs, so every internal navigate('/play-zone/...')
@@ -65,17 +65,21 @@ export default function NativeApp() {
             <Route path="play-zone/leaderboard" element={<RanksScreen />} />
             <Route path="ranks" element={<Navigate to="/play-zone/leaderboard" replace />} />
 
-            {/* Rewards (RewardsScreen is the tab; XPShopPage is the existing full shop / claim flow) */}
+            {/* Rewards (the app's own prize screen; the website's shop URLs open it too) */}
             <Route path="rewards" element={<RewardsScreen />} />
-            <Route path="shop" element={<XPShopPage />} />
-            <Route path="play/shop" element={<XPShopPage />} />
-            <Route path="play-zone/shop" element={<XPShopPage />} />
+            <Route path="shop" element={<Navigate to="/rewards" replace />} />
+            <Route path="play/shop" element={<Navigate to="/rewards" replace />} />
+            <Route path="play-zone/shop" element={<Navigate to="/rewards" replace />} />
 
             {/* Profile */}
             <Route path="me" element={<ProfileScreen />} />
-            <Route path="hub" element={<PlayZoneHome />} />
-            <Route path="certificates" element={<CertificatesPortal />} />
-            <Route path="play-zone/verify" element={<VerifyCertificate />} />
+            <Route path="me/details" element={<DetailsScreen />} />
+            <Route path="me/certificates" element={<CertificatesScreen />} />
+            <Route path="me/verify" element={<VerifyScreen />} />
+            {/* Old website URLs (links, notifications) open the app screens */}
+            <Route path="hub" element={<Navigate to="/me/details" replace />} />
+            <Route path="certificates" element={<CertificatesScreen />} />
+            <Route path="play-zone/verify" element={<VerifyScreen />} />
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
