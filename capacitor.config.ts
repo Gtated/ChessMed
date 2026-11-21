@@ -8,7 +8,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  */
 const config: CapacitorConfig = {
   appId: 'com.chessmed.twa',
-  appName: 'ChessMed Academy',
+  appName: 'ChessMed',
   webDir: 'dist',
   backgroundColor: '#090d16',
   server: {

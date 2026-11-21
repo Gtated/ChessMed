@@ -85,7 +85,7 @@ export default function ProfileScreen() {
         </button>
       )}
 
-      <p className="text-center text-xs text-slate-600 mt-6">ChessMed Academy</p>
+      <p className="text-center text-xs text-slate-600 mt-6">ChessMed</p>
       <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   );
