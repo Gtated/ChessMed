@@ -2,7 +2,7 @@
 //  - notification + network permissions in AndroidManifest.xml
 //  - versionCode / versionName in android/app/build.gradle
 // Usage: ANDROID_VERSION_CODE=101 ANDROID_VERSION_NAME=1.0.1 node scripts/android-postsetup.mjs
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 
 const manifest = 'android/app/src/main/AndroidManifest.xml';
 const gradle = 'android/app/build.gradle';
@@ -41,6 +41,25 @@ if (existsSync(`${pub}/index.html`)) {
   let html = readFileSync(`${pub}/index.html`, 'utf8');
   html = html.replace(/<script[^>]*src="\/registerSW\.js"[^>]*><\/script>/g, '');
   html = html.replace(/<link rel="manifest"[^>]*>/g, '');
+  // External scripts without `async` block the first paint until they load. With a slow or no connection
+  // the app showed a blank screen for up to a minute. The app never needs Razorpay at startup.
+  html = html.replace(/<script src="(https:\/\/checkout\.razorpay\.com\/[^"]+)"><\/script>/g, '<script async src="$1"></script>');
+
+  // The site CSS starts with @import url(https://fonts.googleapis.com/...). That blocks the whole stylesheet,
+  // and with it the app's JS, until Google Fonts answers (or times out offline). In the APP's copy, move the
+  // font to a non-blocking <link> (same font when online; system fallback font when offline).
+  const fontUrls = new Set();
+  for (const f of readdirSync(`${pub}/assets`).filter((n) => n.endsWith('.css'))) {
+    const p = `${pub}/assets/${f}`;
+    const css = readFileSync(p, 'utf8');
+    // Matches both @import url(https://fonts...) and the minified @import"https://fonts...";
+    const out = css.replace(/@import\s*(?:url\()?\s*["']?(https:\/\/fonts\.googleapis\.com\/[^"')]+)["']?\s*\)?\s*;?/g, (_m, url) => { fontUrls.add(url); return ''; });
+    if (out !== css) writeFileSync(p, out);
+  }
+  if (fontUrls.size && !html.includes('data-app-fonts')) {
+    const links = [...fontUrls].map((u) => `<link data-app-fonts rel="stylesheet" href="${u.replace(/&amp;/g, '&').replace(/&/g, '&amp;')}" media="print" onload="this.media='all'">`).join('');
+    html = html.replace('</head>', `${links}</head>`);
+  }
   writeFileSync(`${pub}/index.html`, html);
   writeFileSync(`${pub}/registerSW.js`, '/* disabled in the Android app */\n');
   writeFileSync(`${pub}/sw.js`, [
