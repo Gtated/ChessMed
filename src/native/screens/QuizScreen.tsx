@@ -8,7 +8,7 @@ import { SEED_QUIZZES } from '../../data/seedData';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
 import { gameDayStr, istCountdown } from '../time';
-import { GameHeader, SignInCard, NotEnoughXpCard, BottomSheet, FeeRules } from '../gameUi';
+import { GameHeader, SignInCard, BottomSheet, FeeRules } from '../gameUi';
 
 /**
  * App version of the Daily Quiz. Data + XP come from the SAME functions as the website's QuizSection
@@ -149,9 +149,8 @@ export default function QuizScreen() {
 
   // ---- Entry: fee confirmation (no deduction here - see header comment) ----
   if (!started && !answered) {
-    if (userProfile && points < ENTRY_FEE) {
-      return <div className="pb-6">{header}<NotEnoughXpCard fee={ENTRY_FEE} points={points} /></div>;
-    }
+    // Low XP only warns (same as the website) so everyone can still keep their daily streak.
+    const lowXp = !!userProfile && points < ENTRY_FEE;
     return (
       <div className="pb-6">
         {header}
@@ -166,7 +165,19 @@ export default function QuizScreen() {
               { label: 'Wrong answer', value: `-${ENTRY_FEE} XP`, tone: 'text-rose-300' },
             ]} />
           </div>
-          <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. A correct answer also grows your streak.</p>
+          {lowXp ? (
+            <div className="mt-3 rounded-xl p-3 bg-rose-500/10 border border-rose-500/25">
+              <p className="text-sm font-semibold text-rose-200">Low XP: you have {points.toLocaleString()} XP</p>
+              <p className="mt-1 text-xs text-slate-300">
+                You can still play. A wrong answer takes up to {ENTRY_FEE} XP (your XP never goes below 0). Free games like Chess Basics and the Arena earn XP back.
+              </p>
+              <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-2.5 rounded-lg border border-slate-600 text-slate-200 text-sm font-semibold">
+                Earn XP in free games
+              </button>
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. A correct answer also grows your streak.</p>
+          )}
           <button onClick={() => { haptics.medium(); setStarted(true); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">
             Start · {ENTRY_FEE} XP entry
           </button>
