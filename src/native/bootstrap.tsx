@@ -9,6 +9,11 @@ export async function bootNative(root: Root): Promise<void> {
   installNativeFetch();
   document.documentElement.classList.add('native-app');
 
+  // The website's PWA service worker must never control the app (it would serve old cached bundles).
+  navigator.serviceWorker?.getRegistrations?.()
+    .then((regs) => regs.forEach((r) => r.unregister()))
+    .catch(() => {});
+
   try {
     await StatusBar.setStyle({ style: Style.Dark });
     await StatusBar.setBackgroundColor({ color: '#090d16' });

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { usePlayAuth } from '../context/PlayAuthContext';
-import { isMobileOrAppEnvironment } from '../lib/devicePlatform';
+import { isMobileOrAppEnvironment, isNativePlatform } from '../lib/devicePlatform';
 import { 
   LogIn, 
   UserPlus, 
@@ -23,7 +23,22 @@ interface PlayAuthModalProps {
   onClose?: () => void;
 }
 
-export default function PlayAuthModal({ isOpen, onClose }: PlayAuthModalProps) {
+// Android app only: its own full-screen sign-in (lazy, so the website never downloads it).
+const NativeAuthSheet = React.lazy(() => import('../native/NativeAuthSheet'));
+
+export default function PlayAuthModal(props: PlayAuthModalProps) {
+  if (isNativePlatform()) {
+    if (!props.isOpen) return null;
+    return (
+      <React.Suspense fallback={null}>
+        <NativeAuthSheet isOpen={props.isOpen} onClose={props.onClose} />
+      </React.Suspense>
+    );
+  }
+  return <WebPlayAuthModal {...props} />;
+}
+
+function WebPlayAuthModal({ isOpen, onClose }: PlayAuthModalProps) {
   const { 
     loginWithGoogle, 
     registerWithEmail, 
