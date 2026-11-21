@@ -1,0 +1,223 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Crown, Clock, Medal, Search, RefreshCw, X, WifiOff } from 'lucide-react';
+import { usePlayAuth } from '../../context/PlayAuthContext';
+import PlayAuthModal from '../../components/PlayAuthModal';
+import { getGlobalRatingLeaderboard, getDailyXpLeaderboard } from '../../lib/chessFirebase';
+import type { UserProfile } from '../../types/chessPlay';
+import { haptics } from '../../lib/haptics';
+import { Skeleton } from '../ui';
+
+type Tab = 'global' | 'daily';
+const PAGE = 30;
+
+/** Seconds left until midnight IST (when the daily challenge resets). */
+function istCountdown(): string {
+  const istMs = Date.now() + 5.5 * 3600 * 1000;
+  const left = Math.max(0, 86400 - Math.floor((istMs % 86400000) / 1000));
+  const h = Math.floor(left / 3600);
+  const m = Math.floor((left % 3600) / 60);
+  return `${h}h ${String(m).padStart(2, '0')}m`;
+}
+
+const nameOf = (p: UserProfile) => p.fullName || p.username || 'Player';
+const xpOf = (p: UserProfile, tab: Tab) => (tab === 'daily' ? p.dailyXpEarned || 0 : p.points || 0);
+
+function Avatar({ p, size = 40, ring = '' }: { p: UserProfile; size?: number; ring?: string }) {
+  const style = { width: size, height: size };
+  return p.photoURL ? (
+    <img src={p.photoURL} alt="" style={style} className={`rounded-full object-cover bg-slate-800 ${ring}`} loading="lazy" />
+  ) : (
+    <div style={{ ...style, fontSize: size * 0.4 }} className={`rounded-full bg-slate-800 text-amber-300 font-bold flex items-center justify-center ${ring}`}>
+      {nameOf(p).charAt(0).toUpperCase()}
+    </div>
+  );
+}
+
+export default function RanksScreen() {
+  const { user, userProfile } = usePlayAuth();
+  const [tab, setTab] = useState<Tab>('global');
+  const [data, setData] = useState<Partial<Record<Tab, UserProfile[]>>>({});
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [shown, setShown] = useState(PAGE);
+  const [clock, setClock] = useState(istCountdown());
+  const [authOpen, setAuthOpen] = useState(false);
+
+  const load = useCallback(async (which: Tab, force = false) => {
+    if (!force && data[which]) { setLoading(false); return; }
+    setLoading(true); setFailed(false);
+    try {
+      const list = which === 'daily' ? await getDailyXpLeaderboard() : await getGlobalRatingLeaderboard();
+      setData((d) => ({ ...d, [which]: list || [] }));
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [data]);
+
+  useEffect(() => { load(tab); /* eslint-disable-next-line */ }, [tab]);
+  useEffect(() => {
+    if (tab !== 'daily') return;
+    const t = setInterval(() => setClock(istCountdown()), 20000);
+    return () => clearInterval(t);
+  }, [tab]);
+
+  const list = data[tab] ?? [];
+  const q = query.trim().toLowerCase();
+  // Search matches name/username only — never e-mail or other private details.
+  const filtered = useMemo(
+    () => (q ? list.filter((p) => nameOf(p).toLowerCase().includes(q) || (p.username || '').toLowerCase().includes(q)) : list),
+    [list, q],
+  );
+
+  const myIndex = user ? list.findIndex((p) => p.uid === user.uid) : -1;
+  const podium = !q && list.length >= 3 ? [list[1], list[0], list[2]] : [];
+  const rest = q ? filtered : list.slice(podium.length ? 3 : 0);
+  const restOffset = q ? 0 : podium.length ? 3 : 0;
+
+  const prize = (rank: number) =>
+    tab !== 'daily' ? null : rank === 1 ? 'Medal' : rank >= 2 && rank <= 5 ? '30% off' : null;
+
+  const switchTab = (t: Tab) => { if (t !== tab) { haptics.selection(); setShown(PAGE); setQuery(''); setSearching(false); setTab(t); } };
+
+  return (
+    <div className="px-4 pt-4 pb-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight text-white">Ranks</h1>
+        <div className="flex gap-2">
+          <button aria-label="Search players" onClick={() => { haptics.light(); setSearching((s) => !s); setQuery(''); }} className="native-press w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300">
+            {searching ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
+          </button>
+          <button aria-label="Refresh" onClick={() => { haptics.light(); load(tab, true); }} className="native-press w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300">
+            <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {searching && (
+        <input
+          autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search players"
+          className="mt-3 w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder:text-slate-500 outline-none focus:border-amber-400/60"
+        />
+      )}
+
+      {/* Segmented control */}
+      <div className="mt-4 p-1 rounded-2xl bg-slate-900 border border-slate-800 grid grid-cols-2 gap-1" role="tablist">
+        {([['global', 'All-time XP'], ['daily', "Today's XP"]] as [Tab, string][]).map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => switchTab(id)}
+            className={`native-press py-2.5 rounded-xl text-sm font-bold transition-colors ${tab === id ? 'bg-amber-400 text-slate-950' : 'text-slate-400'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Daily challenge banner */}
+      {tab === 'daily' && (
+        <div className="mt-3 rounded-2xl p-4 bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-amber-300 font-bold text-sm"><Medal className="w-4 h-4" /> Daily Challenge</span>
+            <span className="flex items-center gap-1 text-xs text-slate-300"><Clock className="w-3.5 h-3.5" /> resets in {clock}</span>
+          </div>
+          <p className="mt-2 text-sm text-slate-300">Earn the most XP today. <b className="text-white">#1</b> wins a real medal, <b className="text-white">#2–5</b> get a 30% course coupon.</p>
+        </div>
+      )}
+
+      {/* Your rank */}
+      <div className="mt-3">
+        {!user || !userProfile ? (
+          <button onClick={() => { haptics.light(); setAuthOpen(true); }} className="native-press w-full text-left rounded-2xl p-4 bg-slate-900/80 border border-slate-800">
+            <span className="block font-semibold text-white">See where you stand</span>
+            <span className="block text-sm text-slate-400">Sign in to join the leaderboard.</span>
+          </button>
+        ) : (
+          <div className="rounded-2xl p-4 bg-slate-900/80 border border-amber-400/30 flex items-center gap-3">
+            <Avatar p={userProfile} size={44} ring="ring-2 ring-amber-400/70" />
+            <div className="flex-1 min-w-0">
+              <p className="text-xs text-slate-400">Your rank</p>
+              <p className="font-bold text-white truncate">{nameOf(userProfile)}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-xl font-extrabold text-amber-400">{myIndex >= 0 ? `#${myIndex + 1}` : '—'}</p>
+              <p className="text-xs text-slate-400">{xpOf(userProfile, tab).toLocaleString()} XP</p>
+            </div>
+          </div>
+        )}
+        {user && userProfile && myIndex < 0 && !loading && !failed && (
+          <p className="mt-1.5 px-1 text-xs text-slate-500">{tab === 'daily' ? 'Only the top 5 are listed today. Earn more XP to get in!' : 'Play a game or solve a puzzle to get ranked.'}</p>
+        )}
+      </div>
+
+      {/* Content */}
+      {loading && !list.length ? (
+        <div className="mt-5 space-y-3" aria-busy="true">
+          <div className="flex items-end justify-center gap-3"><Skeleton className="h-28 w-24" /><Skeleton className="h-36 w-24" /><Skeleton className="h-24 w-24" /></div>
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-14" />)}
+        </div>
+      ) : failed && !list.length ? (
+        <div className="mt-8 text-center">
+          <WifiOff className="w-10 h-10 mx-auto text-slate-600" />
+          <p className="mt-3 text-slate-300 font-semibold">Couldn’t load the rankings</p>
+          <p className="text-sm text-slate-500">Check your connection and try again.</p>
+          <button onClick={() => load(tab, true)} className="native-press mt-4 px-6 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Retry</button>
+        </div>
+      ) : !list.length ? (
+        <p className="mt-10 text-center text-slate-500">{tab === 'daily' ? 'No one has earned XP yet today. Be the first!' : 'No players yet.'}</p>
+      ) : (
+        <>
+          {/* Podium */}
+          {podium.length === 3 && (
+            <div className="mt-6 grid grid-cols-3 gap-2 items-end">
+              {podium.map((p) => {
+                const rank = list.indexOf(p) + 1;
+                const gold = rank === 1;
+                const tone = rank === 1 ? 'text-amber-400 border-amber-400/50' : rank === 2 ? 'text-slate-200 border-slate-400/40' : 'text-orange-400 border-orange-500/40';
+                return (
+                  <div key={p.uid} className={`rounded-2xl border bg-slate-900/80 px-2 pb-3 pt-3 text-center ${tone} ${gold ? 'pb-5 -translate-y-2' : ''} ${p.uid === user?.uid ? 'ring-2 ring-amber-400/60' : ''}`}>
+                    {gold ? <Crown className="w-5 h-5 mx-auto mb-1 text-amber-400" /> : <span className="block text-sm font-extrabold mb-1">#{rank}</span>}
+                    <div className="flex justify-center"><Avatar p={p} size={gold ? 56 : 48} /></div>
+                    <p className="mt-2 text-xs font-semibold text-white truncate">{nameOf(p)}</p>
+                    <p className="text-sm font-extrabold">{xpOf(p, tab).toLocaleString()}<span className="text-[10px] font-semibold text-slate-400"> XP</span></p>
+                    {prize(rank) && <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/15 text-amber-300">{prize(rank)}</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* List */}
+          {rest.length > 0 && (
+            <ul className="mt-5 rounded-2xl bg-slate-900/80 border border-slate-800 divide-y divide-slate-800 overflow-hidden">
+              {rest.slice(0, shown).map((p, i) => {
+                const rank = q ? list.indexOf(p) + 1 : restOffset + i + 1;
+                const me = p.uid === user?.uid;
+                return (
+                  <li key={p.uid} className={`flex items-center gap-3 px-3 py-3 ${me ? 'bg-amber-400/10' : ''}`}>
+                    <span className="w-8 text-center text-sm font-bold text-slate-400">{rank}</span>
+                    <Avatar p={p} size={38} />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">{nameOf(p)}{me && <span className="ml-1.5 text-[10px] text-amber-300 font-bold">YOU</span>}</p>
+                      <p className="text-xs text-slate-500">{p.gamesPlayed || 0} games{prize(rank) ? ` · ${prize(rank)}` : ''}</p>
+                    </div>
+                    <span className="text-sm font-extrabold text-white">{xpOf(p, tab).toLocaleString()}<span className="text-[10px] text-slate-500 font-semibold"> XP</span></span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {q && rest.length === 0 && <p className="mt-8 text-center text-slate-500">No players match “{query}”.</p>}
+          {rest.length > shown && (
+            <button onClick={() => { haptics.light(); setShown((s) => s + PAGE); }} className="native-press mt-3 w-full py-3 rounded-xl border border-slate-700 text-slate-300 font-semibold">
+              Show more
+            </button>
+          )}
+        </>
+      )}
+
+      <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+    </div>
+  );
+}

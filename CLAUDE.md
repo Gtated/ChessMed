@@ -1,0 +1,49 @@
+# ChessMed - project guide for Claude Code
+
+ChessMed Academy: a chess coaching + play website (chessmed.com) and its Android app.
+Stack: Vite + React 19 + Tailwind, Express `server.ts` (one Cloud Run service serves `/api` and the site),
+Firebase (Auth: Google/email/guest; Firestore), Capacitor Android app (appId `com.chessmed.twa`).
+The user works on Windows (cmd/PowerShell), Android Studio for running the app. Explain things simply.
+
+## GOLDEN RULES
+1. The WEBSITE MUST NOT CHANGE. App-only code lives in `src/native/**` or sits behind `isNativePlatform()`
+   (`src/lib/devicePlatform.ts`). Before finishing any task, run `/check-website`.
+2. Never run `git push`, deploy, `gcloud`, or `firebase deploy`. Local commits are fine (small, clear messages).
+3. Do NOT edit `server.ts` or `firestore.rules` without asking first. Never read or print secrets (.env, keystores).
+4. Do not add npm packages without asking. Do not change money/prize/XP-economy logic without asking (see Compliance).
+5. Work in small steps. After changes: `npm run build` must pass. End each task with a short summary of changed files.
+6. Earlier edits were made by several tools (Claude chat, Gemini). Read the current file and `git diff` before editing.
+
+## How the app is wired
+- `src/main.tsx`: web renders `<App/>`; inside the Android app it lazy-loads `src/native/bootstrap.tsx` -> `NativeApp.tsx`.
+- `src/native/NativeApp.tsx`: the app's router (same URLs as the website, so existing screens keep working).
+- `src/native/tabs.ts` + `BottomNav.tsx` + `NativeShell.tsx`: bottom tabs, safe areas, back button (`backButton.ts`), push (`push.ts`).
+- `src/native/runtime.ts`: patches `fetch('/api/...')` to call https://chessmed.com (the app origin is https://localhost).
+- `src/components/ChessBoard.tsx`: Chessground board; Lichess-style skin in the app only (`src/native/board.css`).
+- `src/native/screens/*`: Home, Play hub, Ranks, Profile, Arena (app-first versions). `ArenaScreen` copies the logic of
+  `src/pages/PlayZone/PlayChessGamePage.tsx` - if game logic is fixed in one, mirror it in the other.
+- Native Google sign-in: `src/native/nativeAuth.ts` feeds `PlayAuthContext.loginWithGoogleCredential`.
+- Design: dark navy `#090d16`, amber-400 accent, Tailwind, lucide icons, `haptics` from `src/lib/haptics`,
+  safe-area CSS vars `--sat/--sab`, skeleton loaders (`src/native/ui.tsx`), `.native-press` for tap feedback.
+
+## Commands
+- Web build check: `npm run build`
+- Sync to Android: `npm run android:sync`; debug APK: `npm run android:apk` (APK in `android/app/build/outputs/apk/debug/`)
+- Install on a connected phone/emulator: `adb install -r <apk>`
+- Slash commands: `/android-build`, `/check-website`
+
+## Business rules (from the code - keep consistent)
+- Users: Firestore `play_users/{uid}` (`points` = XP, `streak`, `dailyXpEarned`, `lastXpDate`, `badges`, `rating`...).
+- Streak: kept by the daily quiz (more than ~36h gap resets). Bonus XP at 7/14/21/28 days = 500/1200/2000/3500
+  (`calculateStreakMilestones` in `src/lib/chessFirebase.ts`; badges `streak_7` etc.).
+- Physical prize milestones every 25,000 XP (see `PlayZoneHome.tsx`). Every new user starts with 3,000 XP.
+- XP shop items cost 1,200-7,500 XP (`src/data/xpShopData.ts`); orders via `createShopOrder`.
+- Games charge XP entry fees (`GAME_XP_FEES` in `src/components/GameEntryConfirmationModal.tsx`).
+- Daily Challenge: top XP earner of the IST day wins a medal, ranks 2-5 a 30% coupon; resets at midnight IST.
+- Core product idea: users return DAILY, build streaks, earn XP, and redeem XP for real prizes.
+
+## Compliance (Google Play / India) - flag, don't decide
+- In-app XP purchase is hidden in the app (`XpTopUpModal` returns null when native). Keep it that way.
+- The paid Puzzle Tournament (INR entry, physical medal) is excluded from the app's Play hub by default.
+- XP that can be bought (on the website), staked as entry fees and redeemed for real prizes may be treated as
+  real-money gaming by Google Play policy / Indian law. If a task touches this, STOP and tell the user to get advice.

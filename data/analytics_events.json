@@ -45,5 +45,20 @@
     "timezone": "Asia/Calcutta",
     "eventType": "pageview",
     "eventData": null
+  },
+  {
+    "id": "evt_1795158728523_iq2qn",
+    "timestamp": "2026-11-20T07:12:08.523Z",
+    "path": "/play-zone",
+    "title": "Chess Play Zone | Daily Tactical Quiz, Trivia & Global Leaderboard | ChessMed Academy",
+    "referrer": "",
+    "sessionId": "s_1795158728435_9mauz99",
+    "visitorId": "v_1795158728434_v6f8q71",
+    "ipHash": "1bc6282547c7",
+    "isMobile": false,
+    "deviceType": "desktop",
+    "timezone": "Asia/Calcutta",
+    "eventType": "pageview",
+    "eventData": null
   }
 ]

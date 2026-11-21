@@ -1,0 +1,102 @@
+/*
+ * Lichess-style board for the Android app (classic "brown" board, cburnett pieces, in-square coordinates,
+ * Lichess highlight colours). Loaded only inside the app; every rule is scoped to .lichess-board.
+ * Specificity (.cg-wrap.lichess-board) deliberately beats the website's !important board rules.
+ */
+
+.lichess-board-frame {
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 6px 22px -8px rgba(0, 0, 0, 0.65);
+}
+
+.cg-wrap.lichess-board {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+  touch-action: none; /* dragging a piece must never scroll the page */
+}
+
+/* Squares: Lichess classic brown */
+.cg-wrap.lichess-board cg-board {
+  background-color: #f0d9b5 !important;
+  background-image: conic-gradient(#b58863 25%, #f0d9b5 0 50%, #b58863 0 75%, #f0d9b5 0) !important;
+  background-size: 25% 25% !important;
+  box-shadow: none;
+}
+
+/* Pieces: slight lift while dragging, like Lichess */
+.cg-wrap.lichess-board piece { cursor: pointer; will-change: transform; }
+.cg-wrap.lichess-board piece.dragging { cursor: grabbing; z-index: 11 !important; }
+
+/* Highlights (Lichess defaults) */
+.cg-wrap.lichess-board square.last-move {
+  background-color: rgba(155, 199, 0, 0.41) !important;
+  box-shadow: none !important;
+}
+.cg-wrap.lichess-board square.selected {
+  background-color: rgba(20, 85, 30, 0.5) !important;
+}
+.cg-wrap.lichess-board square.check {
+  background: radial-gradient(ellipse at center, rgba(255, 0, 0, 1) 0%, rgba(231, 0, 0, 1) 25%, rgba(169, 0, 0, 0) 89%, rgba(158, 0, 0, 0) 100%) !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+.cg-wrap.lichess-board square.move-dest {
+  background: radial-gradient(rgba(20, 85, 30, 0.5) 19%, rgba(0, 0, 0, 0) 20%) !important;
+  cursor: pointer;
+}
+.cg-wrap.lichess-board square.move-dest.oc {
+  background: radial-gradient(transparent 0%, transparent 79%, rgba(20, 85, 30, 0.3) 80%) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+.cg-wrap.lichess-board square.move-dest:hover {
+  background: rgba(20, 85, 30, 0.3) !important;
+}
+.cg-wrap.lichess-board square.premove-dest { background: radial-gradient(rgba(20, 30, 85, 0.5) 19%, rgba(0, 0, 0, 0) 20%) !important; }
+
+/* Coordinates: drawn inside the squares, coloured opposite to the square (as on Lichess).
+   Ranks sit top-right of the right-hand column, files bottom-left of the bottom row. */
+.cg-wrap.lichess-board coords {
+  display: flex !important;
+  position: absolute;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  opacity: 1;
+  pointer-events: none;
+  user-select: none;
+}
+.cg-wrap.lichess-board coords coord { flex: 1 1 0; display: flex; padding: 1px 3px; line-height: 1; }
+
+.cg-wrap.lichess-board coords.ranks {
+  top: 0; right: 0; left: auto; bottom: auto;
+  width: 1.4em; height: 100%;
+  flex-flow: column-reverse;
+}
+.cg-wrap.lichess-board coords.ranks.black { flex-flow: column; }
+.cg-wrap.lichess-board coords.ranks coord { justify-content: flex-end; align-items: flex-start; }
+
+.cg-wrap.lichess-board coords.files {
+  left: 0; bottom: 0; right: auto; top: auto;
+  width: 100%; height: 1.4em;
+  flex-flow: row;
+  text-transform: lowercase;
+}
+.cg-wrap.lichess-board coords.files.black { flex-flow: row-reverse; }
+.cg-wrap.lichess-board coords.files coord { justify-content: flex-start; align-items: flex-end; }
+
+/* alternate colours so every label contrasts with its square */
+.cg-wrap.lichess-board coords.ranks coord:nth-child(odd)  { color: #b58863; }
+.cg-wrap.lichess-board coords.ranks coord:nth-child(even) { color: #f0d9b5; }
+.cg-wrap.lichess-board coords.ranks.black coord:nth-child(odd)  { color: #f0d9b5; }
+.cg-wrap.lichess-board coords.ranks.black coord:nth-child(even) { color: #b58863; }
+.cg-wrap.lichess-board coords.files coord:nth-child(odd)  { color: #f0d9b5; }
+.cg-wrap.lichess-board coords.files coord:nth-child(even) { color: #b58863; }
+.cg-wrap.lichess-board coords.files.black coord:nth-child(odd)  { color: #b58863; }
+.cg-wrap.lichess-board coords.files.black coord:nth-child(even) { color: #f0d9b5; }

@@ -1,0 +1,450 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Chess, Square } from 'chess.js';
+import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX } from 'lucide-react';
+import { usePlayAuth } from '../../context/PlayAuthContext';
+import ChessBoard from '../../components/ChessBoard';
+import PlayAuthModal from '../../components/PlayAuthModal';
+import { updateUserGamesRating } from '../../lib/chessFirebase';
+import { ChessAiLevel, CHESS_AI_LEVELS, getBestAIMove } from '../../lib/chessEngineAi';
+import { haptics } from '../../lib/haptics';
+import { registerBackInterceptor } from '../backButton';
+import { ScreenHeader, Skeleton } from '../ui';
+import '../arena.css';
+
+/**
+ * App version of the Arena. The game rules, bot engine (getBestAIMove), clocks, draw/resign handling and
+ * Elo settlement (updateUserGamesRating) are the SAME as the website's PlayChessGamePage - only the
+ * interface is rebuilt for the phone. The website page itself is untouched.
+ */
+
+const PIECE_VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+const GLYPH: Record<string, string> = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
+
+const TIME_CONTROLS = [
+  { id: 'bullet', label: 'Bullet', sub: '1 + 0', timeLimit: 60, increment: 0 },
+  { id: 'blitz', label: 'Blitz', sub: '3 + 2', timeLimit: 180, increment: 2 },
+  { id: 'rapid', label: 'Rapid', sub: '10 + 5', timeLimit: 600, increment: 5 },
+  { id: 'casual', label: 'Casual', sub: 'No clock', timeLimit: 0, increment: 0 },
+] as const;
+
+const safeCloneChess = (src: Chess): Chess => {
+  const cloned = new Chess();
+  try {
+    for (const mv of src.history()) cloned.move(mv);
+  } catch {
+    try { cloned.load(src.fen()); } catch { /* ignore */ }
+  }
+  return cloned;
+};
+
+const fmt = (secs: number) => `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+
+function playAudioNote(type: 'move' | 'check' | 'gameover' | 'start') {
+  try {
+    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    const cfg = { move: [320, 0.08, 0.12], check: [640, 0.12, 0.22], gameover: [240, 0.15, 0.45], start: [440, 0.12, 0.35] }[type];
+    osc.frequency.setValueAtTime(cfg[0], ctx.currentTime);
+    gain.gain.setValueAtTime(cfg[1], ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + cfg[2]);
+    osc.start(); osc.stop(ctx.currentTime + cfg[2]);
+  } catch { /* audio blocked */ }
+}
+
+export default function ArenaScreen() {
+  const { user, userProfile, loading: authLoading } = usePlayAuth();
+
+  const [aiLevel, setAiLevel] = useState<ChessAiLevel>(1);
+  const [tc, setTc] = useState<(typeof TIME_CONTROLS)[number]>(TIME_CONTROLS[1]);
+  const [preferredColor, setPreferredColor] = useState<'white' | 'black' | 'random'>('white');
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [chess, setChess] = useState(() => new Chess());
+  const [fen, setFen] = useState(chess.fen());
+  const [orientation, setOrientation] = useState<'white' | 'black'>('white');
+  const [gameResult, setGameResult] = useState<{ winner: string; reason: string } | null>(null);
+  const [whiteTime, setWhiteTime] = useState(180);
+  const [blackTime, setBlackTime] = useState(180);
+  const [activePlayer, setActivePlayer] = useState<'w' | 'b'>('w');
+  const [botChat, setBotChat] = useState<string | null>(null);
+  const [soundOn, setSoundOn] = useState(true);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [pgnCopied, setPgnCopied] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+
+  const timerInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+  const processedRatingsRef = useRef<Record<string, boolean>>({});
+  const chessRef = useRef(chess);
+  const soundRef = useRef(soundOn);
+  useEffect(() => { chessRef.current = chess; }, [chess]);
+  useEffect(() => { soundRef.current = soundOn; }, [soundOn]);
+
+  const bot = CHESS_AI_LEVELS[aiLevel] || CHESS_AI_LEVELS[1];
+  const playerName = userProfile?.fullName || userProfile?.username || 'You';
+  const isGameActive = isPlaying || !!gameResult;
+  const sound = (t: Parameters<typeof playAudioNote>[0]) => { if (soundRef.current) playAudioNote(t); };
+
+  // Hide the tab bar while a match is running (full-screen board)
+  useEffect(() => {
+    document.documentElement.classList.toggle('arena-live', isPlaying);
+    return () => document.documentElement.classList.remove('arena-live');
+  }, [isPlaying]);
+
+  // Android back button during a live game: ask before leaving
+  useEffect(() => {
+    if (!isPlaying) return;
+    return registerBackInterceptor(() => { setConfirmLeave(true); return true; });
+  }, [isPlaying]);
+
+  // Elo settlement when a game ends (same call as the website)
+  useEffect(() => {
+    if (!gameResult || !userProfile) return;
+    const matchId = `animal_bot_${aiLevel}_${chess.history().length}_${Date.now()}`;
+    if (processedRatingsRef.current[matchId]) return;
+    processedRatingsRef.current[matchId] = true;
+    let outcome: 'win' | 'loss' | 'draw' = 'draw';
+    if (orientation === 'white') outcome = gameResult.winner === 'white' ? 'win' : gameResult.winner === 'black' ? 'loss' : 'draw';
+    else outcome = gameResult.winner === 'black' ? 'win' : gameResult.winner === 'white' ? 'loss' : 'draw';
+    updateUserGamesRating(userProfile.uid, outcome, false, chess.history().length).catch((e) =>
+      console.error('Failed to settle ChessMed rating:', e));
+  }, [gameResult, aiLevel, orientation, userProfile, chess]);
+
+  const handleGameOver = (winner: string, reason: string) => {
+    setGameResult({ winner, reason });
+    setIsPlaying(false);
+    if (timerInterval.current) clearInterval(timerInterval.current);
+    sound('gameover');
+    haptics.success();
+  };
+
+  // Clocks
+  useEffect(() => {
+    if (!isPlaying || gameResult) { if (timerInterval.current) clearInterval(timerInterval.current); return; }
+    if (tc.timeLimit === 0) return;
+    timerInterval.current = setInterval(() => {
+      if (activePlayer === 'w') {
+        setWhiteTime((p) => { if (p <= 1) { handleGameOver('black', 'Flags down - White ran out of time'); return 0; } return p - 1; });
+      } else {
+        setBlackTime((p) => { if (p <= 1) { handleGameOver('white', 'Flags down - Black ran out of time'); return 0; } return p - 1; });
+      }
+    }, 1000);
+    return () => { if (timerInterval.current) clearInterval(timerInterval.current); };
+  }, [isPlaying, activePlayer, gameResult, tc.timeLimit]);
+
+  // Bot replies
+  useEffect(() => {
+    const isAiTurn = (orientation === 'white' && activePlayer === 'b') || (orientation === 'black' && activePlayer === 'w');
+    if (isAiTurn && isPlaying && !gameResult) {
+      const t = setTimeout(makeAIMove, 120);
+      return () => clearTimeout(t);
+    }
+  }, [activePlayer, aiLevel, isPlaying, gameResult, fen, orientation]);
+
+  const finishIfOver = (next: Chess, mover: 'w' | 'b', byBot: boolean) => {
+    if (next.isCheckmate()) {
+      const winner = mover === 'w' ? 'white' : 'black';
+      const reason = byBot
+        ? `Checkmate! ${bot.emoji} ${bot.name} wins.`
+        : `Checkmate! You beat ${bot.emoji} ${bot.name}!`;
+      // for bot mates the player is the loser; the winner colour is the bot's, handled by `winner`
+      handleGameOver(winner, reason);
+    } else if (next.isDraw()) {
+      let state = 'Draw';
+      if (next.isStalemate()) state = 'Stalemate';
+      else if (next.isThreefoldRepetition()) state = 'Draw by threefold repetition';
+      else if (next.isInsufficientMaterial()) state = 'Draw by insufficient material';
+      handleGameOver('draw', state);
+    }
+  };
+
+  const makeAIMove = () => {
+    const cur = chessRef.current;
+    if (cur.isGameOver()) return;
+    const selected = getBestAIMove(cur, aiLevel || 1);
+    if (!selected) return;
+    try {
+      const turnBef = cur.turn();
+      const res = cur.move({ from: selected.from, to: selected.to, promotion: 'q' });
+      if (!res) return;
+      const next = safeCloneChess(cur);
+      if (turnBef === 'w') setWhiteTime((p) => p + tc.increment); else setBlackTime((p) => p + tc.increment);
+      sound(next.isCheck() ? 'check' : 'move');
+      if (next.isCheck()) haptics.medium();
+      setChess(next); chessRef.current = next; setFen(next.fen()); setActivePlayer(next.turn());
+      finishIfOver(next, turnBef, true);
+    } catch (err) {
+      console.error('[AI Move Error]', err);
+    }
+  };
+
+  const handleBoardMove = (from: Square, to: Square) => {
+    if (!isPlaying || gameResult) return;
+    const cur = chessRef.current;
+    const isAiTurn = (orientation === 'white' && cur.turn() === 'b') || (orientation === 'black' && cur.turn() === 'w');
+    if (isAiTurn) return;
+    try {
+      const turnBef = cur.turn();
+      const mv = cur.move({ from, to, promotion: 'q' });
+      if (!mv) return;
+      const next = safeCloneChess(cur);
+      if (turnBef === 'w') setWhiteTime((p) => p + tc.increment); else setBlackTime((p) => p + tc.increment);
+      sound(next.isCheck() ? 'check' : 'move');
+      if (mv.captured) haptics.medium(); else haptics.light();
+      setChess(next); chessRef.current = next; setFen(next.fen()); setActivePlayer(next.turn());
+      finishIfOver(next, turnBef, false);
+    } catch (err) {
+      console.warn('Illegal move blocked:', err);
+    }
+  };
+
+  const startMatch = () => {
+    haptics.medium();
+    const fresh = new Chess();
+    setChess(fresh); chessRef.current = fresh; setFen(fresh.fen()); setActivePlayer('w');
+    const side = preferredColor === 'random' ? (Math.random() > 0.5 ? 'white' : 'black') : preferredColor;
+    setOrientation(side);
+    const t = tc.timeLimit || 180;
+    setWhiteTime(t); setBlackTime(t);
+    setGameResult(null); setBotChat(null); setConfirmLeave(false);
+    setIsPlaying(true);
+    sound('start');
+  };
+
+  const resign = () => {
+    setConfirmLeave(false);
+    handleGameOver(orientation === 'white' ? 'black' : 'white', `${playerName} resigned.`);
+  };
+
+  const captured = useMemo(() => {
+    const initial = { w: { p: 8, n: 2, b: 2, r: 2, q: 1 }, b: { p: 8, n: 2, b: 2, r: 2, q: 1 } } as Record<'w' | 'b', Record<string, number>>;
+    for (const row of chess.board()) for (const sq of row) if (sq) initial[sq.color][sq.type]--;
+    const build = (side: 'w' | 'b') => {
+      const out: string[] = []; let score = 0;
+      for (const t of ['q', 'r', 'b', 'n', 'p']) for (let i = 0; i < Math.max(0, initial[side][t] || 0); i++) { out.push(t); score += PIECE_VALUES[t]; }
+      return { pieces: out, score };
+    };
+    const byWhite = build('b'); // black pieces missing = captured by white
+    const byBlack = build('w');
+    return { byWhite, byBlack, advantage: byWhite.score - byBlack.score };
+  }, [fen]);
+
+  const offerDraw = () => {
+    haptics.light();
+    const botAdv = orientation === 'white' ? -captured.advantage : captured.advantage;
+    if (botAdv <= 1) {
+      setBotChat(`${bot.emoji} ${bot.name}: “A noble standoff! I accept.”`);
+      setTimeout(() => handleGameOver('draw', `Draw agreed with ${bot.emoji} ${bot.name}.`), 800);
+    } else {
+      setBotChat(`${bot.emoji} ${bot.name}: “I decline - I’m doing too well!”`);
+      setTimeout(() => setBotChat(null), 3000);
+    }
+  };
+
+  const copyPgn = () => {
+    navigator.clipboard?.writeText(chess.pgn() || fen).catch(() => {});
+    haptics.light();
+    setPgnCopied(true); setTimeout(() => setPgnCopied(false), 1800);
+  };
+
+  const movableColor: 'white' | 'black' | 'none' = !isPlaying || gameResult ? 'none' : orientation;
+  const moves = chess.history();
+  const moveStripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { moveStripRef.current?.scrollTo({ left: moveStripRef.current.scrollWidth, behavior: 'smooth' }); }, [moves.length]);
+
+  if (authLoading) {
+    return <div className="px-4 pt-6 space-y-3" aria-busy="true"><Skeleton className="h-10 w-1/2" /><Skeleton className="h-28" /><Skeleton className="h-40" /></div>;
+  }
+
+  /* ---------------------------------------------------------------- SETUP */
+  if (!isGameActive) {
+    return (
+      <div className="pb-40">
+        <ScreenHeader title="Arena" subtitle="Pick an opponent and play" />
+
+        {!user && (
+          <button onClick={() => { haptics.light(); setAuthOpen(true); }} className="native-press mx-4 mb-3 w-[calc(100%-2rem)] text-left rounded-xl px-4 py-3 bg-amber-400/10 border border-amber-400/30">
+            <span className="block text-sm font-semibold text-amber-300">Sign in to save your rating</span>
+            <span className="block text-xs text-slate-400">Guests can play, but results aren’t recorded.</span>
+          </button>
+        )}
+
+        {/* Opponent carousel */}
+        <h2 className="px-4 text-xs uppercase tracking-wider text-slate-500 mb-2">Opponent</h2>
+        <div className="arena-scroll flex gap-3 overflow-x-auto px-4 pb-1">
+          {([1, 2, 3, 4, 5] as ChessAiLevel[]).map((lvl) => {
+            const b = CHESS_AI_LEVELS[lvl];
+            const on = lvl === aiLevel;
+            return (
+              <button key={lvl} onClick={() => { haptics.selection(); setAiLevel(lvl); }}
+                className={`arena-snap native-press shrink-0 w-[92px] rounded-2xl py-3 text-center border transition-all ${on ? `${b.colorScheme.activeBg} ring-2 ring-amber-400/50` : 'bg-slate-900/70 border-slate-800 text-slate-400'}`}>
+                <span className="block text-4xl leading-none">{b.emoji}</span>
+                <span className="block mt-2 text-sm font-bold">{b.animal}</span>
+                <span className="block text-[11px] opacity-80">{b.rating} Elo</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected opponent */}
+        <div className="mx-4 mt-3 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+          <div className="flex items-center gap-3">
+            <span className="text-4xl">{bot.emoji}</span>
+            <div className="flex-1 min-w-0">
+              <p className="font-bold text-white leading-tight">{bot.name}</p>
+              <p className="text-xs text-slate-400">{bot.title} · {bot.tag}</p>
+            </div>
+          </div>
+          <p className="mt-3 text-sm text-slate-300">{bot.description}</p>
+          <p className="mt-2 text-sm italic text-slate-400">“{bot.quote}”</p>
+          <div className="mt-3 flex items-center gap-1.5">
+            <span className="text-[11px] text-slate-500 mr-1">Difficulty</span>
+            {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= aiLevel ? bot.colorScheme.dot : 'bg-slate-800'}`} />)}
+          </div>
+        </div>
+
+        {/* Time control */}
+        <h2 className="px-4 mt-5 text-xs uppercase tracking-wider text-slate-500 mb-2">Time</h2>
+        <div className="px-4 grid grid-cols-4 gap-2">
+          {TIME_CONTROLS.map((t) => (
+            <button key={t.id} onClick={() => { haptics.selection(); setTc(t); }}
+              className={`native-press rounded-xl py-2.5 text-center border ${tc.id === t.id ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-900/70 border-slate-800 text-slate-300'}`}>
+              <span className="block text-sm font-bold leading-tight">{t.label}</span>
+              <span className={`block text-[11px] ${tc.id === t.id ? 'text-slate-800' : 'text-slate-500'}`}>{t.sub}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Colour */}
+        <h2 className="px-4 mt-5 text-xs uppercase tracking-wider text-slate-500 mb-2">Play as</h2>
+        <div className="px-4 grid grid-cols-3 gap-2">
+          {([['white', '♔', 'White'], ['random', '🎲', 'Random'], ['black', '♚', 'Black']] as const).map(([id, icon, label]) => (
+            <button key={id} onClick={() => { haptics.selection(); setPreferredColor(id); }}
+              className={`native-press rounded-xl py-3 text-center border ${preferredColor === id ? 'bg-slate-100 text-slate-950 border-slate-100' : 'bg-slate-900/70 border-slate-800 text-slate-300'}`}>
+              <span className="block text-2xl leading-none">{icon}</span>
+              <span className="block mt-1 text-xs font-bold">{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Sticky start button above the tab bar */}
+        <div className="fixed left-0 right-0 z-50 px-4 pt-2" style={{ bottom: 'calc(60px + var(--sab, 0px))', background: 'linear-gradient(to top, #090d16 70%, rgba(9,13,22,0))' }}>
+          <button onClick={startMatch} className="native-press w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
+            <Play className="w-5 h-5 fill-slate-950" /> Play {bot.emoji} {bot.animal}
+          </button>
+        </div>
+        <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+      </div>
+    );
+  }
+
+  /* ----------------------------------------------------------------- GAME */
+  const playerIsWhite = orientation === 'white';
+  const playerTime = playerIsWhite ? whiteTime : blackTime;
+  const botTime = playerIsWhite ? blackTime : whiteTime;
+  const playerTurn = (activePlayer === 'w') === playerIsWhite;
+  const playerCaps = playerIsWhite ? captured.byWhite : captured.byBlack;
+  const botCaps = playerIsWhite ? captured.byBlack : captured.byWhite;
+  const playerAdv = playerIsWhite ? captured.advantage : -captured.advantage;
+
+  const renderBar = ({ emoji, name, sub, time, active, caps, adv }: { emoji: string; name: string; sub: string; time: number; active: boolean; caps: { pieces: string[] }; adv: number }) => (
+    <div className="flex items-center gap-3 px-3 py-2">
+      <span className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-2xl">{emoji}</span>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-bold text-white truncate">{name} <span className="text-xs font-normal text-slate-500">{sub}</span></p>
+        <p className="text-sm leading-tight text-slate-300 h-5 truncate">
+          {caps.pieces.map((t, i) => <span key={i}>{GLYPH[t]}</span>)}
+          {adv > 0 && <span className="ml-1 text-xs text-slate-400">+{adv}</span>}
+        </p>
+      </div>
+      <div className={`min-w-[84px] text-center rounded-lg px-3 py-1.5 font-mono text-xl font-bold ${active ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'} ${tc.timeLimit > 0 && time <= 10 && active ? 'arena-clock-low !bg-rose-950' : ''}`}>
+        {tc.timeLimit === 0 ? '∞' : fmt(time)}
+      </div>
+    </div>
+  );
+
+  const sheetResult = gameResult
+    ? gameResult.winner === 'draw' ? { icon: '🤝', title: 'Draw', tone: 'text-slate-200' }
+      : gameResult.winner === orientation ? { icon: '🏆', title: 'Victory!', tone: 'text-amber-400' }
+      : { icon: '💔', title: 'Defeat', tone: 'text-rose-400' }
+    : null;
+
+  return (
+    <div className="flex flex-col min-h-[calc(100dvh-var(--sat,0px)-var(--sab,0px))]">
+      {/* Top: opponent */}
+      {renderBar({ emoji: bot.emoji, name: bot.name, sub: `${bot.rating}`, time: botTime, active: !playerTurn && isPlaying, caps: botCaps, adv: -playerAdv > 0 ? -playerAdv : 0 })}
+
+      {/* Board, edge to edge */}
+      <div className="relative">
+        <ChessBoard chess={chess} orientation={orientation} interactive={isPlaying && !gameResult} onMove={handleBoardMove} movableColor={movableColor} />
+        {chess.isCheck() && isPlaying && (
+          <span className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold tracking-wide">CHECK</span>
+        )}
+      </div>
+
+      {/* Bottom: you */}
+      {renderBar({ emoji: '🧑', name: playerName, sub: userProfile ? `${userProfile.rating}` : 'Guest', time: playerTime, active: playerTurn && isPlaying, caps: playerCaps, adv: playerAdv > 0 ? playerAdv : 0 })}
+
+      {/* Bot chat bubble */}
+      {botChat && <div className="mx-3 mb-1 px-3 py-2 rounded-xl bg-slate-800 text-slate-100 text-sm">{botChat}</div>}
+
+      {/* Move strip */}
+      <div ref={moveStripRef} className="arena-scroll flex gap-3 overflow-x-auto px-3 py-2 text-sm text-slate-300 border-y border-slate-800/80 whitespace-nowrap">
+        {moves.length === 0 ? <span className="text-slate-500">Your move…</span> : moves.map((m, i) => (
+          <span key={i} className={i === moves.length - 1 ? 'text-amber-300 font-bold' : ''}>
+            {i % 2 === 0 && <span className="text-slate-500 mr-1">{i / 2 + 1}.</span>}{m}
+          </span>
+        ))}
+      </div>
+
+      {/* Actions */}
+      <div className="mt-auto grid grid-cols-4 gap-2 px-3 pt-3" style={{ paddingBottom: 'calc(12px + var(--sab, 0px))' }}>
+        <ActionBtn icon={<Flag className="w-5 h-5" />} label="Resign" onClick={() => { haptics.light(); setConfirmLeave(true); }} disabled={!isPlaying} />
+        <ActionBtn icon={<Handshake className="w-5 h-5" />} label="Draw" onClick={offerDraw} disabled={!isPlaying} />
+        <ActionBtn icon={pgnCopied ? <Check className="w-5 h-5 text-emerald-400" /> : <Copy className="w-5 h-5" />} label={pgnCopied ? 'Copied' : 'PGN'} onClick={copyPgn} />
+        <ActionBtn icon={soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />} label={soundOn ? 'Sound' : 'Muted'} onClick={() => { haptics.selection(); setSoundOn((s) => !s); }} />
+      </div>
+
+      {/* Resign / leave confirmation */}
+      {confirmLeave && isPlaying && (
+        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end" onClick={() => setConfirmLeave(false)}>
+          <div className="arena-sheet w-full rounded-t-3xl bg-slate-900 border-t border-slate-700 p-5" style={{ paddingBottom: 'calc(20px + var(--sab, 0px))' }} onClick={(e) => e.stopPropagation()}>
+            <p className="text-lg font-bold text-white">Resign this game?</p>
+            <p className="text-sm text-slate-400 mt-1">You’ll lose the game against {bot.emoji} {bot.name}.</p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <button onClick={() => setConfirmLeave(false)} className="native-press py-3 rounded-xl bg-slate-800 text-white font-semibold">Keep playing</button>
+              <button onClick={resign} className="native-press py-3 rounded-xl bg-rose-600 text-white font-bold">Resign</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Game over sheet */}
+      {gameResult && sheetResult && (
+        <div className="fixed inset-0 z-[80] bg-black/60 flex items-end">
+          <div className="arena-sheet w-full rounded-t-3xl bg-slate-900 border-t border-slate-700 p-5 text-center" style={{ paddingBottom: 'calc(20px + var(--sab, 0px))' }}>
+            <div className="arena-pop text-6xl">{sheetResult.icon}</div>
+            <p className={`mt-2 text-3xl font-extrabold ${sheetResult.tone}`}>{sheetResult.title}</p>
+            <p className="mt-1 text-sm text-slate-400">{gameResult.reason}</p>
+            {!user && <button onClick={() => setAuthOpen(true)} className="mt-3 text-sm text-amber-300 underline">Sign in to save results</button>}
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <button onClick={startMatch} className="native-press py-3.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">Rematch</button>
+              <button onClick={() => { haptics.light(); setGameResult(null); setIsPlaying(false); }} className="native-press py-3.5 rounded-xl bg-slate-800 text-white font-semibold">New opponent</button>
+            </div>
+            <button onClick={copyPgn} className="native-press mt-3 w-full py-2.5 text-sm text-slate-400">{pgnCopied ? 'PGN copied' : 'Copy game (PGN)'}</button>
+          </div>
+          <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ActionBtn({ icon, label, onClick, disabled }: { icon: React.ReactNode; label: string; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button onClick={onClick} disabled={disabled} className="native-press flex flex-col items-center justify-center gap-1 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 disabled:opacity-40">
+      {icon}<span className="text-[11px] font-semibold">{label}</span>
+    </button>
+  );
+}

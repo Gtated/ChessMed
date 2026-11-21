@@ -2,6 +2,13 @@ import React, { useEffect, useRef, useMemo } from 'react';
 import { Chess, Square } from 'chess.js';
 import { Chessground } from 'chessground';
 import { Api } from 'chessground/api';
+import { isNativePlatform } from '../lib/devicePlatform';
+
+// Lichess-style board skin: loaded ONLY inside the Android app. Every rule is scoped to .lichess-board,
+// so the website never uses it.
+if (isNativePlatform()) {
+  import('../native/board.css');
+}
 
 /**
  * Maps chess.js legal moves to Chessground movable destinations structure
@@ -42,6 +49,7 @@ export default function ChessBoard({
 }: ChessBoardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cgRef = useRef<Api | null>(null);
+  const lichess = isNativePlatform(); // app: Lichess-style board; website: unchanged
 
   // Track onMove callback in a Ref to prevent Chessground stale closures
   const onMoveRef = useRef(onMove);
@@ -95,7 +103,7 @@ export default function ChessBoard({
         orientation: orientation,
         turnColor: currentTurnColor,
         check: checkSquare,
-        coordinates: false,
+        coordinates: lichess,
         animation: {
           enabled: true,
           duration: 220
@@ -155,6 +163,16 @@ export default function ChessBoard({
       ? ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a']
       : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
   }, [orientation]);
+
+  if (lichess) {
+    return (
+      <div className="w-full mx-auto select-none">
+        <div className="lichess-board-frame">
+          <div ref={containerRef} id="chessground-board-arena" className="cg-wrap lichess-board" />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-[460px] sm:max-w-[500px] lg:max-w-[540px] mx-auto select-none">

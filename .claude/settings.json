@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install)",
+      "Bash(npm run build)",
+      "Bash(npm run android:*)",
+      "Bash(npx tsc --noEmit*)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(adb devices*)",
+      "Bash(adb install *)",
+      "Bash(adb logcat *)"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git reset --hard*)",
+      "Bash(rm -rf *)",
+      "Bash(gcloud *)",
+      "Bash(firebase deploy*)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.production)",
+      "Read(**/*.jks)",
+      "Read(**/*.keystore)",
+      "Edit(./server.ts)",
+      "Edit(./firestore.rules)"
+    ]
+  }
+}
