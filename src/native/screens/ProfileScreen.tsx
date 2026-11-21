@@ -68,7 +68,7 @@ export default function ProfileScreen() {
         <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/play-zone/verify')} />
       </Group>
 
-      <Group title="ChessMed Academy">
+      <Group title="More from ChessMed">
         <Row icon={<CalendarCheck />} label="Book a free trial class" external onClick={() => external('/book-free-trial')} />
         <Row icon={<GraduationCap />} label="Coaching plans" external onClick={() => external('/pricing')} />
         <Row icon={<Award />} label="Tournaments" external onClick={() => external('/tournament-registration')} />
