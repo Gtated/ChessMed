@@ -12,6 +12,8 @@ interface Game {
   sub: string;
   /** Key in GAME_XP_FEES; games without one are free to enter. */
   feeKey?: string;
+  /** Overrides the fee chip text (e.g. Guess the Player charges once per run in the app). */
+  feeLabel?: string;
   /** Reward text for games that are not in GAME_XP_FEES. */
   reward?: string;
   tone: string;
@@ -25,7 +27,7 @@ const GROUPS: { title: string; games: Game[] }[] = [
     title: 'Daily',
     games: [
       { to: '/play-zone/quiz', icon: HelpCircle, title: 'Daily Quiz', sub: 'One question a day keeps your streak alive', feeKey: 'quiz', tone: 'text-amber-300 bg-amber-400/10' },
-      { to: '/play-zone/guess-player', icon: UserSearch, title: 'Guess the Player', sub: 'Name the legend from the clues', feeKey: 'guess-player', tone: 'text-fuchsia-300 bg-fuchsia-400/10' },
+      { to: '/play-zone/guess-player', icon: UserSearch, title: 'Guess the Player', sub: 'Name the legend from the clues', feeKey: 'guess-player', feeLabel: '150 XP per run', reward: 'Up to +150 XP per legend, until you miss', tone: 'text-fuchsia-300 bg-fuchsia-400/10' },
     ],
   },
   {
@@ -47,7 +49,8 @@ const GROUPS: { title: string; games: Game[] }[] = [
 
 function feeOf(g: Game) {
   const cfg = g.feeKey ? GAME_XP_FEES[g.feeKey] : undefined;
-  return { fee: cfg?.entryFee ?? 0, reward: g.reward ?? cfg?.rewardsSummary ?? '' };
+  const fee = cfg?.entryFee ?? 0;
+  return { fee, feeText: g.feeLabel ?? (fee ? `${fee} XP entry` : 'Free'), reward: g.reward ?? cfg?.rewardsSummary ?? '' };
 }
 
 /** The app's Play hub: every game in one place. (The paid Puzzle Tournament is intentionally not listed.) */
@@ -81,7 +84,7 @@ export default function PlayHubScreen() {
           <h2 className="px-4 mb-2 text-sm font-semibold text-slate-300">{group.title}</h2>
           <ul className="px-4 space-y-3">
             {group.games.map((g) => {
-              const { fee, reward } = feeOf(g);
+              const { fee, feeText, reward } = feeOf(g);
               const Icon = g.icon;
               return (
                 <li key={g.to}>
@@ -91,7 +94,7 @@ export default function PlayHubScreen() {
                       <span className="block font-bold text-white">{g.title}</span>
                       <span className="block text-sm text-slate-400">{g.sub}</span>
                       <span className="mt-2 flex flex-wrap gap-1.5">
-                        <Chip className={fee ? 'bg-slate-800 text-slate-200' : 'bg-emerald-500/15 text-emerald-300'}>{fee ? `${fee} XP entry` : 'Free'}</Chip>
+                        <Chip className={fee ? 'bg-slate-800 text-slate-200' : 'bg-emerald-500/15 text-emerald-300'}>{feeText}</Chip>
                         {reward && <Chip className="bg-amber-400/10 text-amber-300">{reward}</Chip>}
                       </span>
                     </span>

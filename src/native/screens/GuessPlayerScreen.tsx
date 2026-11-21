@@ -1,29 +1,33 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, XCircle, Zap, UserSearch, ChevronRight, ChevronLeft, Lock, Eye, Trophy } from 'lucide-react';
+import { CheckCircle2, XCircle, Zap, UserSearch, ChevronRight, Lock, Eye, Trophy, Flame } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import {
   getDailyPlayerChallenge, checkPlayerGuessLogToday, submitPlayerGuess, getOrCreateUserProfile,
-  getSuperstarKey, isSuperstarCompletedByUser, getAllCompletedSuperstars,
+  getSuperstarKey, isSuperstarCompletedByUser, getAllCompletedSuperstars, deductUserEntryFee,
 } from '../../lib/chessFirebase';
-import type { PlayerGuessChallenge } from '../../types/chessPlay';
+import type { PlayerGuessChallenge, UserProfile } from '../../types/chessPlay';
 import { SEED_CHALLENGES } from '../../data/seedData';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
 import { gameDayStr } from '../time';
-import { GameHeader, SignInCard, BottomSheet, FeeRules } from '../gameUi';
+import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard } from '../gameUi';
 
 /**
- * App version of Guess the Player. Challenge selection, name matching and scoring are the SAME as the
- * website's GuessPlayerSection; XP is applied only by submitPlayerGuess (150/100/75 XP by clues used,
- * -150 XP when the final guess fails). This screen never deducts XP itself. Mirror fixes in both files.
+ * App version of Guess the Player, played as a RUN (app only - the website still charges per superstar):
+ *  - Pay the 150 XP entry fee ONCE (deductUserEntryFee) to start a run.
+ *  - Keep guessing superstars. Each solve pays +150 / +100 / +75 XP by clues used (submitPlayerGuess, unchanged).
+ *  - The run ends when a superstar is missed after all 3 clues. No extra XP is taken at that point
+ *    (a miss is not sent to submitPlayerGuess, which would charge another 150 XP).
+ * Challenge selection and name matching are the SAME as the website's GuessPlayerSection.
  */
-const ENTRY_FEE = 150; // = submitPlayerGuess's entry fee
+const ENTRY_FEE = 150; // = GAME_XP_FEES['guess-player'].entryFee
 const CLUE_XP = [150, 100, 75]; // = submitPlayerGuess's reward for 1 / 2 / 3 clues
 const BLUR = [24, 12, 4];
 
 type Status = 'playing' | 'won' | 'lost' | 'done';
 type Result = { correct: boolean; xpDelta: number; alreadyCompleted: boolean };
+type Run = { solved: number; xp: number };
 
 /** Combining accent marks U+0300-U+036F (what NFD splits off "é" etc.) - same range as the website. */
 const ACCENTS = new RegExp(`[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36f)}]`, 'g');
@@ -44,6 +48,15 @@ function isCorrectGuess(challenge: PlayerGuessChallenge, guess: string): boolean
   return false;
 }
 
+/** The paid run survives leaving the screen or closing the app (kept on this phone only). */
+const runKey = (uid: string) => `chessmed_guess_run_${uid}`;
+function loadRun(uid: string): Run | null {
+  try { const r = JSON.parse(localStorage.getItem(runKey(uid)) || 'null'); return r && typeof r.solved === 'number' ? r : null; } catch { return null; }
+}
+function saveRun(uid: string, run: Run | null) {
+  try { if (run) localStorage.setItem(runKey(uid), JSON.stringify(run)); else localStorage.removeItem(runKey(uid)); } catch { /* ignore */ }
+}
+
 export default function GuessPlayerScreen() {
   const navigate = useNavigate();
   const { user, userProfile, loading: authLoading, refreshProfile } = usePlayAuth();
@@ -56,30 +69,49 @@ export default function GuessPlayerScreen() {
   const [wrong, setWrong] = useState<string[]>([]);
   const [shake, setShake] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [started, setStarted] = useState(false);
+  const [run, setRunState] = useState<Run | null>(null);
   const [completedKeys, setCompletedKeys] = useState<string[]>([]);
   const [allCompleted, setAllCompleted] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [ended, setEnded] = useState<Run | null>(null); // summary of the run that just ended
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  // Same selection steps as GuessPlayerSection.loadChallenge.
-  const load = useCallback(async (indexToLoad?: number) => {
+  // Latest known profile. After paying the fee we must score against the NEW balance, even before the
+  // context has refreshed - otherwise the next write would put the fee back.
+  const profileRef = useRef<UserProfile | null>(userProfile);
+  useEffect(() => { if (userProfile) profileRef.current = userProfile; }, [userProfile]);
+
+  const setRun = (r: Run | null) => { setRunState(r); if (user) saveRun(user.uid, r); };
+  useEffect(() => { if (user) setRunState(loadRun(user.uid)); }, [user?.uid]);
+
+  /** Loads the next superstar to play: today's one, or the next one not solved yet. */
+  const load = useCallback(async (after?: number) => {
     if (!user) { setLoading(false); return; }
-    setLoading(true); setError(null); setWrong([]); setGuess(''); setResult(null); setSheetOpen(false);
+    setLoading(true); setError(null); setWrong([]); setGuess(''); setResult(null); setSheetOpen(false); setClues(1);
     try {
       const today = gameDayStr();
-      const solved = getAllCompletedSuperstars(user.uid, userProfile);
+      const solved = getAllCompletedSuperstars(user.uid, profileRef.current);
       setCompletedKeys(solved);
       const allSolved = SEED_CHALLENGES.length > 0 && SEED_CHALLENGES.every((c) => solved.includes(getSuperstarKey(c.name)));
       setAllCompleted(allSolved);
 
       let ch: PlayerGuessChallenge;
       let idx = 0;
-      if (indexToLoad !== undefined) {
-        idx = (indexToLoad + SEED_CHALLENGES.length) % SEED_CHALLENGES.length;
+      const unsolvedFrom = (start: number) => {
+        for (let s = 0; s < SEED_CHALLENGES.length; s++) {
+          const i = (start + s) % SEED_CHALLENGES.length;
+          if (!solved.includes(getSuperstarKey(SEED_CHALLENGES[i].name))) return i;
+        }
+        return -1;
+      };
+      if (after !== undefined) {
+        const next = unsolvedFrom(after + 1);
+        idx = next === -1 ? (after + 1) % SEED_CHALLENGES.length : next;
         ch = { id: `seed_challenge_${idx}`, ...SEED_CHALLENGES[idx], date: today };
       } else {
+        // Same first pick as GuessPlayerSection.loadChallenge.
         const daily = await getDailyPlayerChallenge(today);
         if (!daily) {
           idx = new Date().getDate() % SEED_CHALLENGES.length;
@@ -89,9 +121,9 @@ export default function GuessPlayerScreen() {
           const found = SEED_CHALLENGES.findIndex((c) => c.name.toLowerCase() === daily.name.toLowerCase());
           idx = found !== -1 ? found : 0;
         }
-        const done = isSuperstarCompletedByUser(userProfile, user.uid, ch.name, ch.id) || solved.includes(getSuperstarKey(ch.name));
+        const done = isSuperstarCompletedByUser(profileRef.current, user.uid, ch.name, ch.id) || solved.includes(getSuperstarKey(ch.name));
         if (done && !allSolved) {
-          const next = SEED_CHALLENGES.findIndex((c) => !solved.includes(getSuperstarKey(c.name)));
+          const next = unsolvedFrom(0);
           if (next !== -1) { idx = next; ch = { id: `seed_challenge_${next}`, ...SEED_CHALLENGES[next], date: today }; }
         }
       }
@@ -99,13 +131,13 @@ export default function GuessPlayerScreen() {
       setIndex(idx);
 
       const key = getSuperstarKey(ch.name);
-      if (isSuperstarCompletedByUser(userProfile, user.uid, key, ch.id) || solved.includes(key)) {
+      if (isSuperstarCompletedByUser(profileRef.current, user.uid, key, ch.id) || solved.includes(key)) {
         setStatus('done'); setClues(3);
       } else {
+        // An earlier miss does not lock a superstar in the app: a new run can try it again.
         const log = await checkPlayerGuessLogToday(user.uid, ch.id, ch.name);
         if (log && log.isCorrect) { setStatus('done'); setClues(3); setCompletedKeys((p) => (p.includes(key) ? p : [...p, key])); }
-        else if (log && !log.isCorrect) { setStatus('lost'); setClues(log.cluesRevealedCount || 3); }
-        else { setStatus('playing'); setClues(1); }
+        else setStatus('playing');
       }
     } catch (e) {
       console.error('Guess the Player load failed:', e);
@@ -113,53 +145,85 @@ export default function GuessPlayerScreen() {
     } finally {
       setLoading(false);
     }
-  }, [user?.uid, userProfile]);
+  }, [user?.uid]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [user?.uid]);
 
-  const nextUnsolvedIndex = () => {
-    for (let s = 1; s <= SEED_CHALLENGES.length; s++) {
-      const i = (index + s) % SEED_CHALLENGES.length;
-      if (!completedKeys.includes(getSuperstarKey(SEED_CHALLENGES[i].name))) return i;
-    }
-    return (index + 1) % SEED_CHALLENGES.length;
+  const ensureProfile = async (): Promise<UserProfile | null> => {
+    if (profileRef.current || !user) return profileRef.current;
+    try {
+      const p = await getOrCreateUserProfile({ uid: user.uid, email: user.email || '', displayName: user.displayName, photoURL: user.photoURL });
+      profileRef.current = p;
+      refreshProfile().catch(() => {});
+      return p;
+    } catch { return null; }
   };
 
-  const record = async (correct: boolean) => {
-    if (!challenge || !user) return;
-    let profile = userProfile;
-    if (!profile) {
-      try {
-        profile = await getOrCreateUserProfile({ uid: user.uid, email: user.email || '', displayName: user.displayName, photoURL: user.photoURL });
-        await refreshProfile();
-      } catch { /* handled below */ }
+  /** Pays the entry fee once and starts a run. */
+  const startRun = async () => {
+    if (!user || paying) return;
+    setPaying(true); setError(null);
+    try {
+      const profile = await ensureProfile();
+      if (!profile) { setError('Your profile is still syncing. Please try again in a moment.'); return; }
+      const r = await deductUserEntryFee(user.uid, profile, ENTRY_FEE, 'Guess the Player');
+      if (!r.success) { haptics.error(); setError(`You need ${ENTRY_FEE} XP to start a run.`); return; }
+      haptics.medium();
+      profileRef.current = r.updatedProfile;
+      setEnded(null);
+      setRun({ solved: 0, xp: 0 });
+      if (status !== 'playing') await load(index);
+      refreshProfile().catch(() => {});
+    } catch (e) {
+      console.error(e);
+      setError('Could not start the run. Please try again.');
+    } finally {
+      setPaying(false);
     }
+  };
+
+  const recordSolve = async () => {
+    if (!challenge || !user) return;
+    const profile = await ensureProfile();
     if (!profile) { setError('Your profile is still syncing. Please try again in a moment.'); return; }
-    const r = await submitPlayerGuess(user.uid, profile, challenge, clues, correct);
+    const r = await submitPlayerGuess(user.uid, profile, challenge, clues, true);
+    profileRef.current = r.updatedProfile;
     const key = getSuperstarKey(challenge.name);
-    if (correct) setCompletedKeys((p) => (p.includes(key) ? p : [...p, key]));
-    setResult({ correct, xpDelta: r.alreadyCompleted ? 0 : (r.log?.pointsAwarded ?? 0), alreadyCompleted: !!r.alreadyCompleted });
-    setStatus(correct ? 'won' : 'lost');
+    setCompletedKeys((p) => (p.includes(key) ? p : [...p, key]));
+    const xp = r.alreadyCompleted ? 0 : (r.log?.pointsAwarded ?? 0);
+    const current = run || { solved: 0, xp: 0 };
+    setRun({ solved: current.solved + 1, xp: current.xp + xp });
+    setResult({ correct: true, xpDelta: xp, alreadyCompleted: !!r.alreadyCompleted });
+    setStatus('won');
     setSheetOpen(true);
     refreshProfile().catch(() => {});
   };
 
+  /** Missed after all 3 clues: the run is over. Nothing more is charged. */
+  const endRun = () => {
+    setEnded(run || { solved: 0, xp: 0 });
+    setRun(null);
+    setResult({ correct: false, xpDelta: 0, alreadyCompleted: false });
+    setStatus('lost');
+    setSheetOpen(true);
+  };
+
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
-    if (!guess.trim() || !challenge || status !== 'playing' || submitting) return;
+    if (!guess.trim() || !challenge || status !== 'playing' || submitting || !run) return;
     setSubmitting(true); setError(null);
     try {
       if (isCorrectGuess(challenge, guess)) {
         haptics.success();
-        await record(true);
+        await recordSolve();
       } else {
         haptics.error();
         setShake(true); setTimeout(() => setShake(false), 400);
         const g = guess.trim();
         setWrong((w) => (w.includes(g) ? w : [...w, g]));
         setGuess('');
-        if (clues === 3) await record(false); // final clue used: this was the last try (same as the website)
+        if (clues === 3) endRun();
         else setError('Not quite. Unlock another clue for a bigger hint.');
       }
     } catch (err) {
@@ -174,15 +238,16 @@ export default function GuessPlayerScreen() {
     if (clues < 3 && status === 'playing') { haptics.selection(); setClues((c) => c + 1); setError(null); }
   };
 
+  const nextSuperstar = () => { haptics.light(); load(index); };
+
   const header = (
     <GameHeader
       title="Guess the Player"
       subtitle={`${completedKeys.length} / ${SEED_CHALLENGES.length} superstars solved`}
-      right={challenge && !loading ? (
-        <div className="flex">
-          <button aria-label="Previous superstar" disabled={index <= 0} onClick={() => { haptics.light(); setStarted(false); load(index - 1); }} className="native-press w-10 h-10 rounded-full flex items-center justify-center text-slate-300 disabled:opacity-30"><ChevronLeft className="w-5 h-5" /></button>
-          <button aria-label="Next superstar" disabled={index >= SEED_CHALLENGES.length - 1} onClick={() => { haptics.light(); setStarted(false); load(index + 1); }} className="native-press w-10 h-10 rounded-full flex items-center justify-center text-slate-300 disabled:opacity-30"><ChevronRight className="w-5 h-5" /></button>
-        </div>
+      right={run ? (
+        <span className="mr-2 px-3 py-1.5 rounded-full bg-fuchsia-400/10 border border-fuchsia-400/30 text-xs font-bold text-fuchsia-200 flex items-center gap-1">
+          <Flame className="w-3.5 h-3.5" /> Run {run.solved}
+        </span>
       ) : undefined}
     />
   );
@@ -199,7 +264,7 @@ export default function GuessPlayerScreen() {
   }
 
   if (!user) {
-    return <div className="pb-6">{header}<SignInCard game="Guess the Player" blurb="Name the chess legend from the clues and earn up to 150 XP." /></div>;
+    return <div className="pb-6">{header}<SignInCard game="Guess the Player" blurb="Pay 150 XP once, then name chess legends until you miss one." /></div>;
   }
 
   if (!challenge) {
@@ -210,43 +275,47 @@ export default function GuessPlayerScreen() {
   const revealed = status !== 'playing';
   const blur = revealed ? 0 : BLUR[clues - 1];
 
-  // ---- Entry: fee confirmation (no deduction here - see header comment) ----
-  if (status === 'playing' && !started) {
-    // Low XP only warns (same as the website) - the player can still play.
+  // ---- No run yet: entry card (the fee is paid here, once per run) ----
+  if (!run && !sheetOpen) {
     const lowXp = !!userProfile && points < ENTRY_FEE;
     return (
       <div className="pb-6">
         {header}
-        <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
-          <span className="w-12 h-12 rounded-xl bg-fuchsia-400/10 text-fuchsia-300 flex items-center justify-center"><UserSearch className="w-6 h-6" /></span>
-          <p className="mt-3 text-lg font-bold text-white">Who is this chess legend?</p>
-          <p className="mt-1 text-sm text-slate-400">Read the clues, unlock more if you’re stuck, then type the name.</p>
-          <div className="mt-4">
-            <FeeRules rows={[
-              { label: 'Entry fee', value: `${ENTRY_FEE} XP`, tone: 'text-slate-100' },
-              { label: 'Solve with 1 clue', value: `+${CLUE_XP[0]} XP`, tone: 'text-emerald-300' },
-              { label: 'Solve with 2 clues', value: `+${CLUE_XP[1]} XP`, tone: 'text-emerald-300' },
-              { label: 'Solve with 3 clues', value: `+${CLUE_XP[2]} XP`, tone: 'text-emerald-300' },
-              { label: 'Wrong after all 3 clues', value: `-${ENTRY_FEE} XP`, tone: 'text-rose-300' },
-            ]} />
+        {ended && (
+          <div className="mx-4 mb-3 rounded-2xl p-4 bg-slate-900/80 border border-slate-800">
+            <p className="text-sm text-slate-400">Last run</p>
+            <p className="mt-0.5 text-lg font-bold text-white">{ended.solved} solved · <span className="text-emerald-300">+{ended.xp} XP</span></p>
           </div>
-          {lowXp ? (
-            <div className="mt-3 rounded-xl p-3 bg-rose-500/10 border border-rose-500/25">
-              <p className="text-sm font-semibold text-rose-200">Low XP: you have {points.toLocaleString()} XP</p>
-              <p className="mt-1 text-xs text-slate-300">
-                You can still play. Failing after all 3 clues takes up to {ENTRY_FEE} XP (your XP never goes below 0). Free games like Chess Basics and the Arena earn XP back.
-              </p>
-              <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-2.5 rounded-lg border border-slate-600 text-slate-200 text-sm font-semibold">
-                Earn XP in free games
-              </button>
+        )}
+        {allCompleted ? (
+          <div className="mx-4 rounded-2xl p-5 bg-amber-400/10 border border-amber-400/30 text-center">
+            <Trophy className="w-10 h-10 mx-auto text-amber-300" />
+            <p className="mt-2 text-lg font-bold text-white">You’ve solved every superstar</p>
+            <p className="mt-1 text-sm text-slate-300">No more XP to collect here. New legends are added over time.</p>
+          </div>
+        ) : lowXp ? (
+          <NotEnoughXpCard fee={ENTRY_FEE} points={points} />
+        ) : (
+          <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
+            <span className="w-12 h-12 rounded-xl bg-fuchsia-400/10 text-fuchsia-300 flex items-center justify-center"><UserSearch className="w-6 h-6" /></span>
+            <p className="mt-3 text-lg font-bold text-white">Pay once, play until you miss</p>
+            <p className="mt-1 text-sm text-slate-400">Name as many chess legends in a row as you can. Unlock clues if you’re stuck.</p>
+            <div className="mt-4">
+              <FeeRules rows={[
+                { label: 'Entry fee (once per run)', value: `${ENTRY_FEE} XP`, tone: 'text-slate-100' },
+                { label: 'Solve with 1 clue', value: `+${CLUE_XP[0]} XP`, tone: 'text-emerald-300' },
+                { label: 'Solve with 2 clues', value: `+${CLUE_XP[1]} XP`, tone: 'text-emerald-300' },
+                { label: 'Solve with 3 clues', value: `+${CLUE_XP[2]} XP`, tone: 'text-emerald-300' },
+                { label: 'Miss after 3 clues', value: 'Run ends', tone: 'text-rose-300' },
+              ]} />
             </div>
-          ) : (
-            <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. Wrong guesses before the 3rd clue cost nothing.</p>
-          )}
-          <button onClick={() => { haptics.medium(); setStarted(true); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">
-            Start · {ENTRY_FEE} XP entry
-          </button>
-        </div>
+            <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. Wrong guesses before the 3rd clue are free.</p>
+            {error && <p className="mt-2 text-sm text-rose-300">{error}</p>}
+            <button onClick={startRun} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold disabled:opacity-60">
+              {paying ? 'Starting…' : `Start run · ${ENTRY_FEE} XP`}
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -254,12 +323,6 @@ export default function GuessPlayerScreen() {
   return (
     <div className="pb-36">
       {header}
-
-      {allCompleted && (
-        <div className="mx-4 mb-3 rounded-2xl p-3 bg-amber-400/10 border border-amber-400/30 flex items-center gap-2 text-sm text-amber-200">
-          <Trophy className="w-4 h-4 shrink-0" /> You’ve mastered every superstar. No more XP to collect here.
-        </div>
-      )}
 
       {/* Photo */}
       <div className="mx-4 relative rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 aspect-square max-h-[46vh] w-[calc(100%-2rem)]">
@@ -301,7 +364,7 @@ export default function GuessPlayerScreen() {
 
       {status === 'done' && (
         <p className="mx-4 mt-4 rounded-2xl p-3 bg-emerald-500/10 border border-emerald-500/20 text-sm text-emerald-200">
-          You’ve already solved {challenge.name}. Solved superstars can’t be replayed for XP.
+          You’ve already solved {challenge.name}. Tap Next superstar to keep your run going.
         </p>
       )}
 
@@ -324,30 +387,43 @@ export default function GuessPlayerScreen() {
                 <Eye className="w-4 h-4" /> Unlock clue {clues + 1} (reward drops to +{CLUE_XP[clues]} XP)
               </button>
             ) : (
-              <p className="mt-2 text-center text-xs text-rose-300">Last clue: a wrong guess now costs {ENTRY_FEE} XP.</p>
+              <p className="mt-2 text-center text-xs text-rose-300">Last clue: a wrong guess now ends your run.</p>
             )}
           </form>
-        ) : (
-          <button onClick={() => { haptics.light(); setStarted(false); load(nextUnsolvedIndex()); }} className="native-press w-full py-4 rounded-2xl border border-slate-700 bg-slate-900 text-white font-bold flex items-center justify-center gap-1">
+        ) : status === 'done' && run ? (
+          <button onClick={nextSuperstar} className="native-press w-full py-4 rounded-2xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
             Next superstar <ChevronRight className="w-4 h-4" />
           </button>
-        )}
+        ) : null}
       </div>
 
-      <BottomSheet open={sheetOpen && !!result} onClose={() => setSheetOpen(false)}>
+      <BottomSheet open={sheetOpen && !!result} onClose={() => { setSheetOpen(false); if (result?.correct) nextSuperstar(); }}>
         {result && (
           <div className="text-center">
             {result.correct ? <CheckCircle2 className="w-14 h-14 mx-auto text-emerald-400" /> : <XCircle className="w-14 h-14 mx-auto text-rose-400" />}
-            <p className="mt-2 text-2xl font-extrabold text-white">{result.correct ? 'You got it!' : 'Out of clues'}</p>
+            <p className="mt-2 text-2xl font-extrabold text-white">{result.correct ? 'You got it!' : 'Run over'}</p>
             <p className="mt-1 text-slate-300">It was <b className="text-white">{challenge.name}</b>.</p>
-            <div className="mt-4 rounded-2xl bg-slate-900 border border-slate-800 p-3">
-              <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-amber-400" /> XP</p>
-              <p className={`text-2xl font-extrabold ${result.xpDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{result.xpDelta >= 0 ? '+' : ''}{result.xpDelta}</p>
-              {result.alreadyCompleted && <p className="text-xs text-slate-500 mt-1">Already solved before - no duplicate XP.</p>}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
+                <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-amber-400" /> {result.correct ? 'This one' : 'Run XP'}</p>
+                <p className="text-2xl font-extrabold text-emerald-300">+{result.correct ? result.xpDelta : (ended?.xp ?? 0)}</p>
+              </div>
+              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
+                <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Flame className="w-3.5 h-3.5 text-fuchsia-300" /> Solved in run</p>
+                <p className="text-2xl font-extrabold text-white">{result.correct ? (run?.solved ?? 0) : (ended?.solved ?? 0)}</p>
+              </div>
             </div>
-            <button onClick={() => { haptics.light(); setStarted(false); load(nextUnsolvedIndex()); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
-              Next superstar <ChevronRight className="w-4 h-4" />
-            </button>
+            {result.alreadyCompleted && <p className="text-xs text-slate-500 mt-2">Already solved before - no duplicate XP.</p>}
+            {!result.correct && <p className="mt-3 text-sm text-slate-400">No extra XP was taken. Start a new run to keep playing.</p>}
+            {result.correct ? (
+              <button onClick={nextSuperstar} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+                Next superstar <ChevronRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button onClick={() => { haptics.light(); setSheetOpen(false); load(index); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">
+                OK
+              </button>
+            )}
             <button onClick={() => { haptics.light(); setSheetOpen(false); navigate('/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">
               Back to games
             </button>
