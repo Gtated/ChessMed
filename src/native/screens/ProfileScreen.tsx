@@ -126,7 +126,6 @@ export default function ProfileScreen() {
       <Group title="More from ChessMed">
         <Row icon={<CalendarCheck />} label="Book a free trial class" external onClick={() => external('/book-free-trial')} />
         <Row icon={<GraduationCap />} label="Coaching plans" external onClick={() => external('/pricing')} />
-        <Row icon={<Award />} label="Tournaments" external onClick={() => external('/tournament-registration')} />
         <Row icon={<Mail />} label="Contact us" external onClick={() => external('/contact')} />
         <Row icon={<HelpCircle />} label="FAQ" external onClick={() => external('/faq')} />
       </Group>

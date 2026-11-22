@@ -17,7 +17,7 @@ export async function initPush(uid: string, onOpenRoute: (route: string) => void
       await PushNotifications.createChannel({
         id: 'default',
         name: 'ChessMed updates',
-        description: 'Daily puzzles, tournaments and rewards',
+        description: 'Daily puzzles, streaks and rewards',
         importance: 4,
       }).catch(() => {});
 
