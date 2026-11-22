@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Package, Award, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
-import { CHESS_BADGES } from '../../types/chessPlay';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
 import { Avatar, ScreenHeader, Skeleton } from '../ui';
 import { shareAchievement } from '../share';
-import { getReferralState } from '../referral';
+import { getReferralState, ReferralState } from '../referral';
+import { ALL_BADGES, AppBadge, BadgeEmblem, badgeEmoji, earnedBadgeIds } from '../badges';
+import { BottomSheet } from '../gameUi';
 import { useMyOrders } from '../orders';
 
 export default function ProfileScreen() {
@@ -22,14 +23,16 @@ export default function ProfileScreen() {
     if (on) haptics.medium(); // a short buzz so the player feels it is back on
   };
 
-  // Refer & Earn row only shows when the server has the feature switched on.
-  const [referOn, setReferOn] = useState(false);
+  // Refer & Earn: the row only shows when the server has the feature on; the counts also unlock referral badges.
+  const [referral, setReferral] = useState<ReferralState | null>(null);
   useEffect(() => {
-    if (!user || user.isAnonymous) { setReferOn(false); return; }
+    if (!user || user.isAnonymous) { setReferral(null); return; }
     let alive = true;
-    getReferralState().then((s) => { if (alive) setReferOn(s.enabled); });
+    getReferralState().then((s) => { if (alive) setReferral(s); });
     return () => { alive = false; };
   }, [user]);
+  const referOn = !!referral?.enabled;
+  const [badgeOpen, setBadgeOpen] = useState<AppBadge | null>(null);
 
   // "Your orders" row: show how many claimed prizes are still on their way.
   const [orders] = useMyOrders();
@@ -43,15 +46,18 @@ export default function ProfileScreen() {
   }
 
   const p = userProfile;
-  const earned = CHESS_BADGES.filter((b) => p?.badges?.includes(b.id));
+  const earnedIds = earnedBadgeIds(p, referral);
+  // Collected badges first (in list order), then the locked ones.
+  const badgeList = [...ALL_BADGES.filter((b) => earnedIds.has(b.id)), ...ALL_BADGES.filter((b) => !earnedIds.has(b.id))];
+  const collected = ALL_BADGES.filter((b) => earnedIds.has(b.id)).length;
   const myName = p ? p.fullName || p.username || 'ChessMed player' : '';
   const shareStreak = () => p && shareAchievement({
     emoji: '🔥', big: `${p.streak} day${p.streak === 1 ? '' : 's'}`, label: 'daily chess streak', name: myName,
     message: `🔥 I'm on a ${p.streak}-day chess streak on ChessMed! Join me and earn XP for real prizes.`,
   });
-  const shareBadge = (b: (typeof CHESS_BADGES)[number]) => shareAchievement({
-    emoji: '🏅', big: b.title, label: b.description.replace(/\s*\(.*?\)\s*/g, ' ').trim(), name: myName,
-    message: `🏅 I just earned the "${b.title}" badge on ChessMed!`,
+  const shareBadge = (b: AppBadge) => shareAchievement({
+    emoji: badgeEmoji(b), big: b.title, label: b.description.replace(/\s*\(.*?\)\s*/g, ' ').trim(), name: myName,
+    message: `${badgeEmoji(b)} I just earned the "${b.title}" badge on ChessMed!`,
   });
 
   return (
@@ -88,28 +94,60 @@ export default function ProfileScreen() {
       </button>
 
       {p && (
-        <div className="mx-4 mt-3 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
-          <h2 className="text-sm font-semibold text-slate-300 mb-2">Badges</h2>
-          {earned.length === 0 ? (
-            <p className="text-sm text-slate-500">Keep a daily streak to unlock your first badge.</p>
-          ) : (
-            <>
-            <div className="flex flex-wrap gap-2">
-              {earned.map((b) => (
-                <button key={b.id} title={b.description} onClick={() => shareBadge(b)} className="native-press px-3 py-1.5 rounded-full text-xs font-semibold bg-green-500/15 text-green-400 border border-green-500/30 flex items-center gap-1.5">
-                  {b.title} <Share2 className="w-3 h-3" />
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-slate-500">Tap a badge to share it.</p>
-            </>
-          )}
-        </div>
+        <section className="mx-4 mt-3 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-base font-bold text-white">Badges</h2>
+            <span className="text-xs font-semibold text-green-400">{collected} of {ALL_BADGES.length} collected</span>
+          </div>
+          <div className="mt-2 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-300" style={{ width: `${(collected / ALL_BADGES.length) * 100}%` }} />
+          </div>
+          <ul className="mt-4 grid grid-cols-3 gap-x-2 gap-y-4">
+            {badgeList.map((b) => {
+              const has = earnedIds.has(b.id);
+              return (
+                <li key={b.id}>
+                  <button onClick={() => { haptics.light(); setBadgeOpen(b); }} className="native-press w-full flex flex-col items-center text-center">
+                    <BadgeEmblem badge={b} size={64} locked={!has} />
+                    <span className={`mt-1.5 text-[11px] font-semibold leading-tight line-clamp-2 ${has ? 'text-white' : 'text-slate-500'}`}>{b.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 text-xs text-slate-500 text-center">Tap a badge to see how to earn it{collected > 0 ? ' or share it' : ''}.</p>
+        </section>
       )}
+
+      <BottomSheet open={!!badgeOpen} onClose={() => setBadgeOpen(null)}>
+        {badgeOpen && (() => {
+          const b = badgeOpen;
+          const has = earnedIds.has(b.id);
+          const isReferral = b.id.startsWith('ref_');
+          return (
+            <div className="text-center">
+              <div className="flex justify-center"><BadgeEmblem badge={b} size={120} locked={!has} /></div>
+              <p className="mt-3 text-xl font-extrabold text-white">{b.title}</p>
+              <p className={`mt-1 text-xs font-bold tracking-wider ${has ? 'text-green-400' : 'text-slate-500'}`}>{has ? 'COLLECTED' : 'LOCKED'}</p>
+              <p className="mt-2 text-sm text-slate-300">{has ? b.description : `How to earn it: ${b.description}`}</p>
+              {has ? (
+                <button onClick={() => shareBadge(b)} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
+                  <Share2 className="w-4 h-4" /> Share this badge
+                </button>
+              ) : isReferral && referOn && b.id !== 'ref_joined' ? (
+                <button onClick={() => { setBadgeOpen(null); open('/me/refer'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
+                  <Users className="w-4 h-4" /> Invite friends
+                </button>
+              ) : null}
+              <button onClick={() => setBadgeOpen(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
+            </div>
+          );
+        })()}
+      </BottomSheet>
 
       <Group title="Your account">
         <Row icon={<UserCog />} label="Prizes, address & details" hint={p && user && (!p.phone || !p.shippingAddress) ? 'Add your address so we can send prizes' : undefined} onClick={() => open('/me/details')} />
-        {referOn && <Row icon={<Users />} label="Refer & Earn" hint="Invite a friend, you both get 1,000 XP" onClick={() => open('/me/refer')} />}
+        {referOn && <Row icon={<Users />} label="Refer & Earn" hint="Invite friends and unlock badges" onClick={() => open('/me/refer')} />}
         <Row icon={<Package />} label="Your orders" hint={orderHint} onClick={() => open('/me/orders')} />
         <Row icon={<Award />} label="My certificates" onClick={() => open('/me/certificates')} />
         <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/me/verify')} />

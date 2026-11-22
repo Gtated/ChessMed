@@ -53,8 +53,8 @@ export default function NativeShell() {
     return () => { cancelled = true; stop?.(); };
   }, [signedIn]);
 
-  // Refer & Earn: when a referred friend leaves a game screen, ask the server to pay the bonus (it checks the
-  // activity itself). Not during a game, so the bonus can't be overwritten by the game's own XP write.
+  // Refer & Earn: when a referred friend leaves a game screen, ask the server to count the referral (it checks the
+  // activity itself). The friend unlocks the "Invited Player" badge; no XP is given.
   const lastReferralCheck = useRef(0);
   useEffect(() => {
     if (!user || user.isAnonymous || !userProfile || HIDE_NAV.test(pathname)) return;
@@ -64,7 +64,7 @@ export default function NativeShell() {
     import('./referral').then(({ completeReferral }) => completeReferral()).then((r) => {
       if (!r.rewarded) return;
       refreshProfile().catch(() => {});
-      showToast(`+${(r.xp ?? 1000).toLocaleString()} XP referral bonus!`);
+      showToast("🏅 New badge: Invited Player!");
     }).catch(() => {});
   }, [user, userProfile, pathname, refreshProfile, showToast]);
 

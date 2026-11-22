@@ -679,17 +679,17 @@ async function startServer() {
   app.use(express.json());
 
   // ---------------------------------------------------------------------------------------------------------------
-  // Refer & Earn. Both the inviter and the new friend get REFERRAL_XP, paid ONLY here on the server (the phone
-  // cannot write another user's XP), and only after the friend has done a real activity (a Daily Quiz attempt or
-  // an XP-earning game). Referral XP does not count toward the Daily Challenge (dailyXpEarned is not touched).
+  // Refer & Earn (badges only, no XP). A referral counts ONLY here on the server, and only after the friend has
+  // done a real activity (a Daily Quiz attempt or an XP-earning game). play_referral_codes.rewarded = how many
+  // friends joined and played; the app turns that into the referral badges.
   // Data (server-only; firestore.rules' default-deny blocks all client access):
   //   play_referral_codes/{CODE} = { uid, createdAt, invited, rewarded }
   //   play_referrals/{friendUid}  = { referrerUid, code, status: 'pending' | 'rewarded', claimedAt, rewardedAt }
-  // COMPLIANCE: XP can be redeemed for real prizes - get advice before switching this on.
+  // No XP or prizes are given for referrals, so this does not touch the XP-for-prizes economy.
   // ---------------------------------------------------------------------------------------------------------------
-  const REFERRALS_ENABLED = false; // master switch: set to true (and deploy) to turn Refer & Earn on
-  const REFERRAL_XP = 1000;
-  const REFERRAL_MAX_PER_USER = 25; // max friends one person can be paid for
+  // Rewards are BADGES only (no XP), so referrals can't be farmed into prizes. Badges are worked out in the app
+  // from the counts below: 1/3/5/10/25 friends who joined and played (+ "Invited Player" for the friend).
+  const REFERRALS_ENABLED = true; // master switch: set to false (and deploy) to hide Refer & Earn
   const REFERRAL_NEW_ACCOUNT_DAYS = 7; // only accounts younger than this can enter a code
   const REFERRAL_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
 
@@ -747,10 +747,9 @@ async function startServer() {
       res.json({
         enabled: true,
         code: codeSnap.id,
-        reward: REFERRAL_XP,
+        rewardType: "badges",
         invited: c.invited || 0,
         rewarded: c.rewarded || 0,
-        maxRewarded: REFERRAL_MAX_PER_USER,
         referral: mine.exists ? { status: mine.get("status") } : null,
         canEnterCode: !mine.exists && referralIsNewAccount(userSnap.get("joinedAt")),
       });
@@ -782,11 +781,11 @@ async function startServer() {
     } catch (e) { referralError(res, e); }
   });
 
-  /** Pays both players once the friend has done a real activity. Safe to call any number of times. */
+  /** Counts the referral once the friend has done a real activity (badges only). Safe to call any number of times. */
   app.post("/api/referral/complete", async (req, res) => {
     try {
       if (!REFERRALS_ENABLED) return res.json({ rewarded: false });
-      const { uid, db, FieldValue } = await referralUser(req);
+      const { uid, db } = await referralUser(req);
       const refRef = db.collection("play_referrals").doc(uid);
       const pre = await refRef.get();
       if (!pre.exists || pre.get("status") !== "pending") return res.json({ rewarded: false, status: pre.exists ? pre.get("status") : null });
@@ -806,17 +805,17 @@ async function startServer() {
         const codeRef = db.collection("play_referral_codes").doc(refSnap.get("code"));
         const referrerRef = db.collection("play_users").doc(referrerUid);
         const [codeSnap, referrerSnap] = await Promise.all([t.get(codeRef), t.get(referrerRef)]);
-        const payReferrer = referrerSnap.exists && (codeSnap.get("rewarded") || 0) < REFERRAL_MAX_PER_USER;
+        const countsForReferrer = referrerSnap.exists;
+        const friends = (codeSnap.get("rewarded") || 0) + (countsForReferrer ? 1 : 0);
         const now = new Date();
-        t.update(db.collection("play_users").doc(uid), { points: FieldValue.increment(REFERRAL_XP) });
-        t.create(db.collection("play_activities").doc(), { userId: uid, type: "referral_bonus", title: "Referral bonus", description: `Welcome bonus for joining with a friend's code (+${REFERRAL_XP} XP).`, points: REFERRAL_XP, timestamp: now });
-        if (payReferrer) {
-          t.update(referrerRef, { points: FieldValue.increment(REFERRAL_XP) });
-          t.create(db.collection("play_activities").doc(), { userId: referrerUid, type: "referral_bonus", title: "Referral bonus", description: `A friend joined with your code (+${REFERRAL_XP} XP).`, points: REFERRAL_XP, timestamp: now });
-          t.update(codeRef, { rewarded: (codeSnap.get("rewarded") || 0) + 1 });
+        // No XP: the friend gets the "Invited Player" badge, the referrer moves towards their next referral badge.
+        t.create(db.collection("play_activities").doc(), { userId: uid, type: "referral_badge", title: "Invited Player badge", description: "You joined ChessMed with a friend's code.", points: 0, timestamp: now });
+        if (countsForReferrer) {
+          t.create(db.collection("play_activities").doc(), { userId: referrerUid, type: "referral_badge", title: "A friend joined with your code", description: `${friends} friend${friends === 1 ? "" : "s"} joined with your code.`, points: 0, timestamp: now });
+          t.update(codeRef, { rewarded: friends });
         }
-        t.update(refRef, { status: "rewarded", rewardedAt: now, referrerPaid: payReferrer });
-        return { rewarded: true, xp: REFERRAL_XP };
+        t.update(refRef, { status: "rewarded", rewardedAt: now, referrerCounted: countsForReferrer });
+        return { rewarded: true, badge: "ref_joined" };
       });
       res.json({ ...result, status: result.rewarded ? "rewarded" : "pending" });
     } catch (e) { referralError(res, e); }

@@ -40,6 +40,9 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
 - XP shop items cost 1,200-7,500 XP (`src/data/xpShopData.ts`); orders via `createShopOrder`.
 - Games charge XP entry fees (`GAME_XP_FEES` in `src/components/GameEntryConfirmationModal.tsx`).
 - Daily Challenge: top XP earner of the IST day wins a medal, ranks 2-5 a 30% coupon; resets at midnight IST.
+- Refer & Earn (app, `/api/referral/*` in server.ts) gives BADGES only, never XP (XP could be farmed into prizes).
+  Referral badges (1/3/5/10/25 friends + "Invited Player") are worked out in `src/native/badges.tsx` from the
+  server's counts. Badge artwork (medal / shield / trophy) also lives there.
 - Core product idea: users return DAILY, build streaks, earn XP, and redeem XP for real prizes.
 
 ## Compliance (Google Play / India) - flag, don't decide
