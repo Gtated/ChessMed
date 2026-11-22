@@ -31,7 +31,7 @@ export default function ProfileScreen() {
     getReferralState().then((s) => { if (alive) setReferral(s); });
     return () => { alive = false; };
   }, [user]);
-  const referOn = !!referral?.enabled;
+  // (Refer & Earn is always listed; the screen itself says "coming soon" until the server has it switched on.)
   const [badgeOpen, setBadgeOpen] = useState<AppBadge | null>(null);
 
   // "Your orders" row: show how many claimed prizes are still on their way.
@@ -134,7 +134,7 @@ export default function ProfileScreen() {
                 <button onClick={() => shareBadge(b)} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
                   <Share2 className="w-4 h-4" /> Share this badge
                 </button>
-              ) : isReferral && referOn && b.id !== 'ref_joined' ? (
+              ) : isReferral && b.id !== 'ref_joined' ? (
                 <button onClick={() => { setBadgeOpen(null); open('/me/refer'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
                   <Users className="w-4 h-4" /> Invite friends
                 </button>
@@ -147,7 +147,7 @@ export default function ProfileScreen() {
 
       <Group title="Your account">
         <Row icon={<UserCog />} label="Prizes, address & details" hint={p && user && (!p.phone || !p.shippingAddress) ? 'Add your address so we can send prizes' : undefined} onClick={() => open('/me/details')} />
-        {referOn && <Row icon={<Users />} label="Refer & Earn" hint="Invite friends and unlock badges" onClick={() => open('/me/refer')} />}
+        <Row icon={<Users />} label="Refer & Earn" hint="Invite friends and unlock badges" onClick={() => open('/me/refer')} />
         <Row icon={<Package />} label="Your orders" hint={orderHint} onClick={() => open('/me/orders')} />
         <Row icon={<Award />} label="My certificates" onClick={() => open('/me/certificates')} />
         <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/me/verify')} />

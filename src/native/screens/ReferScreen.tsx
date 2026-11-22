@@ -78,7 +78,19 @@ export default function ReferScreen() {
       ) : !state ? (
         <div className="mx-4 space-y-3"><Skeleton className="h-44" /><Skeleton className="h-28" /></div>
       ) : !state.enabled ? (
-        <p className="mx-4 rounded-2xl p-4 bg-slate-900/80 border border-slate-800 text-sm text-slate-300">Refer & Earn is coming soon.</p>
+        <div className="mx-4 rounded-2xl p-5 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30 text-center">
+          <span className="inline-block px-2.5 py-1 rounded-full bg-green-500/15 text-green-300 text-[10px] font-extrabold tracking-widest">COMING SOON</span>
+          <p className="mt-3 text-lg font-bold text-white">Invite friends, collect shields & trophies</p>
+          <p className="mt-1 text-sm text-slate-400">Soon you’ll get your own invite code. Every friend who joins and plays moves you up the badges.</p>
+          <ul className="mt-4 grid grid-cols-5 gap-1">
+            {ladder.map((b) => (
+              <li key={b.id} className="flex flex-col items-center">
+                <BadgeEmblem badge={b} size={52} />
+                <span className="mt-1 text-[10px] font-bold text-slate-400">{b.referrals} {b.referrals === 1 ? 'friend' : 'friends'}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : (
         <div className="mx-4 space-y-3">
           {/* Your code */}
