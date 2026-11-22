@@ -5,7 +5,7 @@ import PlayAuthModal from '../../components/PlayAuthModal';
 import { getGlobalRatingLeaderboard, getDailyXpLeaderboard } from '../../lib/chessFirebase';
 import type { UserProfile } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
-import { Skeleton } from '../ui';
+import { Avatar as PhotoAvatar, Skeleton } from '../ui';
 import { istCountdown } from '../time';
 import { shareAchievement } from '../share';
 
@@ -15,15 +15,8 @@ const PAGE = 30;
 const nameOf = (p: UserProfile) => p.fullName || p.username || 'Player';
 const xpOf = (p: UserProfile, tab: Tab) => (tab === 'daily' ? p.dailyXpEarned || 0 : p.points || 0);
 
-function Avatar({ p, size = 40, ring = '' }: { p: UserProfile; size?: number; ring?: string }) {
-  const style = { width: size, height: size };
-  return p.photoURL ? (
-    <img src={p.photoURL} alt="" style={style} className={`rounded-full object-cover bg-slate-800 ${ring}`} loading="lazy" />
-  ) : (
-    <div style={{ ...style, fontSize: size * 0.4 }} className={`rounded-full bg-slate-800 text-green-400 font-bold flex items-center justify-center ${ring}`}>
-      {nameOf(p).charAt(0).toUpperCase()}
-    </div>
-  );
+function Avatar({ p, size = 40, ring = '', lazy = false }: { p: UserProfile; size?: number; ring?: string; lazy?: boolean }) {
+  return <PhotoAvatar src={p.photoURL} name={nameOf(p)} size={size} className={ring} lazy={lazy} />;
 }
 
 export default function RanksScreen() {

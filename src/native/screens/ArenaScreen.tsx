@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, Square } from 'chess.js';
-import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX } from 'lucide-react';
+import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX, ArrowLeft } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import ChessBoard from '../../components/ChessBoard';
 import PlayAuthModal from '../../components/PlayAuthModal';
@@ -8,7 +8,7 @@ import { updateUserGamesRating } from '../../lib/chessFirebase';
 import { ChessAiLevel, CHESS_AI_LEVELS, getBestAIMove } from '../../lib/chessEngineAi';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
-import { BackButton, ScreenHeader, Skeleton } from '../ui';
+import { BackButton, ScreenHeader, Skeleton, useGoBack } from '../ui';
 import '../arena.css';
 
 /**
@@ -55,6 +55,7 @@ function playAudioNote(type: 'move' | 'check' | 'gameover' | 'start') {
 
 export default function ArenaScreen() {
   const { user, userProfile, loading: authLoading } = usePlayAuth();
+  const goBack = useGoBack();
 
   const [aiLevel, setAiLevel] = useState<ChessAiLevel>(1);
   const [tc, setTc] = useState<(typeof TIME_CONTROLS)[number]>(TIME_CONTROLS[1]);
@@ -432,6 +433,9 @@ export default function ArenaScreen() {
               <button onClick={startMatch} className="native-press py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold">Rematch</button>
               <button onClick={() => { haptics.light(); setGameResult(null); setIsPlaying(false); }} className="native-press py-3.5 rounded-xl bg-slate-800 text-white font-semibold">New opponent</button>
             </div>
+            <button onClick={goBack} className="native-press mt-3 w-full py-3 rounded-xl border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2">
+              <ArrowLeft className="w-4 h-4" /> Back to games
+            </button>
             <button onClick={copyPgn} className="native-press mt-3 w-full py-2.5 text-sm text-slate-400">{pgnCopied ? 'PGN copied' : 'Copy game (PGN)'}</button>
           </div>
           <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />

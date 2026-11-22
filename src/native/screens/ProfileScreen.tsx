@@ -7,7 +7,7 @@ import PlayAuthModal from '../../components/PlayAuthModal';
 import { CHESS_BADGES } from '../../types/chessPlay';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
 import { PUBLIC_ORIGIN } from '../runtime';
-import { ScreenHeader, Skeleton } from '../ui';
+import { Avatar, ScreenHeader, Skeleton } from '../ui';
 import { shareAchievement } from '../share';
 import { getReferralState } from '../referral';
 
@@ -59,7 +59,7 @@ export default function ProfileScreen() {
         {p && user ? (
           <>
             <div className="flex items-center gap-4">
-              {p.photoURL ? <img src={p.photoURL} alt="" className="w-16 h-16 rounded-full border-2 border-green-500/60 object-cover" /> : <div className="w-16 h-16 rounded-full bg-slate-800" />}
+              <Avatar src={p.photoURL || user.photoURL} name={myName} size={64} className="border-2 border-green-500/60" />
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-bold text-white truncate">{p.fullName || p.username}</p>
                 <p className="text-sm text-slate-400 truncate">{user.isAnonymous ? 'Guest account' : p.email}</p>

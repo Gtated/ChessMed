@@ -6,7 +6,7 @@ import PlayAuthModal from '../../components/PlayAuthModal';
 import { getDailyQuizForDate, checkQuizAttemptToday, getUserActivities, getGlobalRatingLeaderboard } from '../../lib/chessFirebase';
 import type { ActivityLog } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
-import { Skeleton } from '../ui';
+import { Avatar, Skeleton } from '../ui';
 import { istCountdown, istDayKey, toDate, gameDayStr } from '../time';
 import { prizeProgress, nextStreakMilestone } from '../progress';
 
@@ -143,11 +143,7 @@ export default function HomeScreen() {
     <div className="px-4 pt-4 pb-6 space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        {p?.photoURL ? (
-          <img src={p.photoURL} alt="" className="w-12 h-12 rounded-full border-2 border-green-500/60 object-cover" />
-        ) : (
-          <div className="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-green-500 font-bold">♞</div>
-        )}
+        <Avatar src={p?.photoURL || user?.photoURL} name={p ? p.fullName || p.username : undefined} size={48} className="border-2 border-green-500/60" />
         <div className="min-w-0">
           <p className="text-xs text-slate-400">{greeting()}</p>
           <h1 className="text-xl font-bold text-white truncate">{signedIn ? (p!.fullName?.split(' ')[0] || p!.username || 'Player') : 'Welcome to ChessMed'}</h1>

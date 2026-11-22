@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { haptics } from '../lib/haptics';
@@ -18,6 +18,41 @@ export function useGoBack() {
     const root = TABS.find((t) => t.id === tabForPath(pathname))?.root || '/';
     navigate(root === pathname ? '/' : root, { replace: true });
   };
+}
+
+const loadedPhotos = new Set<string>();
+
+/** Ask Google for a photo close to the size we show (default Google photos are bigger than needed). */
+function sizedPhoto(url: string, px: number) {
+  if (/googleusercontent\.com/.test(url)) return url.replace(/=s\d+(-c)?$/, '') + `=s${px}-c`;
+  return url;
+}
+
+/**
+ * Round profile picture. The player's initial shows at once; the photo fades in when it has loaded,
+ * and if it fails the initial simply stays (no empty grey circle while waiting).
+ */
+export function Avatar({ src, name, size = 40, className = '', lazy = false }: {
+  src?: string | null; name?: string; size?: number; className?: string; lazy?: boolean;
+}) {
+  const url = src ? sizedPhoto(src, Math.round(size * 2)) : '';
+  const [loaded, setLoaded] = useState(() => !!url && loadedPhotos.has(url));
+  const [failed, setFailed] = useState(false);
+  const initial = (name || '♞').trim().charAt(0).toUpperCase() || '♞';
+  return (
+    <span style={{ width: size, height: size, fontSize: size * 0.42 }}
+      className={`relative shrink-0 inline-flex items-center justify-center rounded-full overflow-hidden bg-slate-800 text-green-400 font-bold ${className}`}>
+      {!loaded && initial}
+      {url && !failed && (
+        <img
+          src={url} alt="" referrerPolicy="no-referrer" decoding="async" loading={lazy ? 'lazy' : 'eager'}
+          onLoad={() => { loadedPhotos.add(url); setLoaded(true); }}
+          onError={() => setFailed(true)}
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-200 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+        />
+      )}
+    </span>
+  );
 }
 
 export function BackButton() {

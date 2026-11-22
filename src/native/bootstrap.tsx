@@ -9,6 +9,13 @@ export async function bootNative(root: Root): Promise<void> {
   installNativeFetch();
   document.documentElement.classList.add('native-app');
 
+  // Open connections to the profile-picture servers early so avatars appear faster.
+  for (const href of ['https://api.dicebear.com', 'https://lh3.googleusercontent.com']) {
+    const link = document.createElement('link');
+    link.rel = 'preconnect'; link.href = href; link.crossOrigin = 'anonymous';
+    document.head.appendChild(link);
+  }
+
   // The website's PWA service worker must never control the app (it would serve old cached bundles).
   navigator.serviceWorker?.getRegistrations?.()
     .then((regs) => regs.forEach((r) => r.unregister()))
