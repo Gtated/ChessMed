@@ -540,6 +540,12 @@ async function startServer() {
 
     if (event === "payment.captured" || event === "order.paid") {
       const payment = body.payload.payment?.entity || body.payload.order?.entity || {};
+      // XP can no longer be bought. Old XP top-up orders (notes.packId) are not tournament registrations
+      // and never add XP here - just acknowledge them.
+      if (payment.notes?.packId) {
+        console.log(`[RAZORPAY WEBHOOK] Ignoring XP top-up payment ${payment.id || ""} (XP purchases are discontinued).`);
+        return res.json({ status: "ok" });
+      }
       const email = (payment.email || payment.notes?.email || "").trim().toLowerCase();
       const phone = payment.contact || payment.notes?.phone || "";
       const name = payment.notes?.player_name || payment.notes?.studentName || payment.notes?.name || "Chess Champion";
@@ -668,6 +674,151 @@ async function startServer() {
 
   // Global parse JSON for all other routes
   app.use(express.json());
+
+  // ---------------------------------------------------------------------------------------------------------------
+  // Refer & Earn. Both the inviter and the new friend get REFERRAL_XP, paid ONLY here on the server (the phone
+  // cannot write another user's XP), and only after the friend has done a real activity (a Daily Quiz attempt or
+  // an XP-earning game). Referral XP does not count toward the Daily Challenge (dailyXpEarned is not touched).
+  // Data (server-only; firestore.rules' default-deny blocks all client access):
+  //   play_referral_codes/{CODE} = { uid, createdAt, invited, rewarded }
+  //   play_referrals/{friendUid}  = { referrerUid, code, status: 'pending' | 'rewarded', claimedAt, rewardedAt }
+  // COMPLIANCE: XP can be redeemed for real prizes - get advice before switching this on.
+  // ---------------------------------------------------------------------------------------------------------------
+  const REFERRALS_ENABLED = false; // master switch: set to true (and deploy) to turn Refer & Earn on
+  const REFERRAL_XP = 1000;
+  const REFERRAL_MAX_PER_USER = 25; // max friends one person can be paid for
+  const REFERRAL_NEW_ACCOUNT_DAYS = 7; // only accounts younger than this can enter a code
+  const REFERRAL_CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
+
+  const referralAdmin = async () => {
+    const { getApps, initializeApp } = await import("firebase-admin/app");
+    const { getFirestore, FieldValue } = await import("firebase-admin/firestore");
+    const { getAuth } = await import("firebase-admin/auth");
+    const cfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "firebase-applet-config.json"), "utf-8"));
+    if (getApps().length === 0) initializeApp({ projectId: cfg.projectId });
+    return { db: getFirestore(cfg.firestoreDatabaseId), auth: getAuth(), FieldValue };
+  };
+
+  /** Verifies the Firebase ID token in "Authorization: Bearer <token>". Guests are rejected unless allowGuest. */
+  const requireUser = async (req: express.Request, opts: { allowGuest?: boolean } = {}) => {
+    const m = /^Bearer (.+)$/.exec(req.headers.authorization || "");
+    if (!m) throw Object.assign(new Error("Please sign in."), { status: 401 });
+    const admin = await referralAdmin();
+    const decoded = await admin.auth.verifyIdToken(m[1]).catch(() => null);
+    if (!decoded) throw Object.assign(new Error("Please sign in again."), { status: 401 });
+    if (!opts.allowGuest && decoded.firebase?.sign_in_provider === "anonymous") throw Object.assign(new Error("Guest accounts can't use this. Sign in with Google or email."), { status: 403 });
+    return { uid: decoded.uid, ...admin };
+  };
+  const referralUser = (req: express.Request) => requireUser(req);
+
+  const referralError = (res: express.Response, e: any) => {
+    const status = e?.status || 500;
+    if (status === 500) console.error("[REFERRAL]", e);
+    res.status(status).json({ error: status === 500 ? "Something went wrong. Please try again." : e.message });
+  };
+
+  const referralIsNewAccount = (joined: any) => {
+    const ms = joined?.toMillis ? joined.toMillis() : 0;
+    return !!ms && Date.now() - ms < REFERRAL_NEW_ACCOUNT_DAYS * 86400000;
+  };
+
+  /** Finds (or creates) the caller's code and reports their referral state. */
+  app.post("/api/referral/me", async (req, res) => {
+    try {
+      if (!REFERRALS_ENABLED) return res.json({ enabled: false });
+      const { uid, db } = await referralUser(req);
+      const codes = db.collection("play_referral_codes");
+      let codeSnap: any = (await codes.where("uid", "==", uid).limit(1).get()).docs[0];
+      for (let i = 0; i < 6 && !codeSnap; i++) {
+        let code = "";
+        for (let j = 0; j < 6; j++) code += REFERRAL_CODE_CHARS[crypto.randomInt(REFERRAL_CODE_CHARS.length)];
+        try {
+          await codes.doc(code).create({ uid, createdAt: new Date(), invited: 0, rewarded: 0 });
+          codeSnap = await codes.doc(code).get();
+        } catch { /* code taken, try another */ }
+      }
+      if (!codeSnap) throw new Error("Could not create a referral code");
+      const c = codeSnap.data() || {};
+      const mine = await db.collection("play_referrals").doc(uid).get();
+      const userSnap = await db.collection("play_users").doc(uid).get();
+      res.json({
+        enabled: true,
+        code: codeSnap.id,
+        reward: REFERRAL_XP,
+        invited: c.invited || 0,
+        rewarded: c.rewarded || 0,
+        maxRewarded: REFERRAL_MAX_PER_USER,
+        referral: mine.exists ? { status: mine.get("status") } : null,
+        canEnterCode: !mine.exists && referralIsNewAccount(userSnap.get("joinedAt")),
+      });
+    } catch (e) { referralError(res, e); }
+  });
+
+  /** The new friend enters a code. Nothing is paid yet - see /api/referral/complete. */
+  app.post("/api/referral/claim", async (req, res) => {
+    try {
+      if (!REFERRALS_ENABLED) return res.status(403).json({ error: "Refer & Earn is not available yet." });
+      const { uid, db } = await referralUser(req);
+      const code = String(req.body?.code || "").trim().toUpperCase();
+      if (!/^[A-Z0-9]{6}$/.test(code)) return res.status(400).json({ error: "That code doesn't look right." });
+      const codeRef = db.collection("play_referral_codes").doc(code);
+      const refRef = db.collection("play_referrals").doc(uid);
+      const userRef = db.collection("play_users").doc(uid);
+      await db.runTransaction(async (t) => {
+        const [codeSnap, refSnap, userSnap] = await Promise.all([t.get(codeRef), t.get(refRef), t.get(userRef)]);
+        const fail = (msg: string) => { throw Object.assign(new Error(msg), { status: 400 }); };
+        if (!codeSnap.exists) fail("No one has that code. Check it and try again.");
+        if (codeSnap.get("uid") === uid) fail("You can't use your own code.");
+        if (refSnap.exists) fail("You've already used a referral code.");
+        if (!userSnap.exists) fail("Play once first so your account is set up, then try again.");
+        if (!referralIsNewAccount(userSnap.get("joinedAt"))) fail(`Codes can only be used in the first ${REFERRAL_NEW_ACCOUNT_DAYS} days after joining.`);
+        t.create(refRef, { referrerUid: codeSnap.get("uid"), code, status: "pending", claimedAt: new Date() });
+        t.update(codeRef, { invited: (codeSnap.get("invited") || 0) + 1 });
+      });
+      res.json({ ok: true, status: "pending" });
+    } catch (e) { referralError(res, e); }
+  });
+
+  /** Pays both players once the friend has done a real activity. Safe to call any number of times. */
+  app.post("/api/referral/complete", async (req, res) => {
+    try {
+      if (!REFERRALS_ENABLED) return res.json({ rewarded: false });
+      const { uid, db, FieldValue } = await referralUser(req);
+      const refRef = db.collection("play_referrals").doc(uid);
+      const pre = await refRef.get();
+      if (!pre.exists || pre.get("status") !== "pending") return res.json({ rewarded: false, status: pre.exists ? pre.get("status") : null });
+
+      const quiz = await db.collection("play_attempts").where("userId", "==", uid).limit(1).get();
+      let active = !quiz.empty;
+      if (!active) {
+        const acts = await db.collection("play_activities").where("userId", "==", uid).limit(30).get();
+        active = acts.docs.some((d) => (d.get("points") || 0) > 0 && !String(d.get("type") || "").startsWith("referral"));
+      }
+      if (!active) return res.json({ rewarded: false, status: "pending", needsActivity: true });
+
+      const result = await db.runTransaction(async (t) => {
+        const refSnap = await t.get(refRef);
+        if (!refSnap.exists || refSnap.get("status") !== "pending") return { rewarded: false };
+        const referrerUid = refSnap.get("referrerUid") as string;
+        const codeRef = db.collection("play_referral_codes").doc(refSnap.get("code"));
+        const referrerRef = db.collection("play_users").doc(referrerUid);
+        const [codeSnap, referrerSnap] = await Promise.all([t.get(codeRef), t.get(referrerRef)]);
+        const payReferrer = referrerSnap.exists && (codeSnap.get("rewarded") || 0) < REFERRAL_MAX_PER_USER;
+        const now = new Date();
+        t.update(db.collection("play_users").doc(uid), { points: FieldValue.increment(REFERRAL_XP) });
+        t.create(db.collection("play_activities").doc(), { userId: uid, type: "referral_bonus", title: "Referral bonus", description: `Welcome bonus for joining with a friend's code (+${REFERRAL_XP} XP).`, points: REFERRAL_XP, timestamp: now });
+        if (payReferrer) {
+          t.update(referrerRef, { points: FieldValue.increment(REFERRAL_XP) });
+          t.create(db.collection("play_activities").doc(), { userId: referrerUid, type: "referral_bonus", title: "Referral bonus", description: `A friend joined with your code (+${REFERRAL_XP} XP).`, points: REFERRAL_XP, timestamp: now });
+          t.update(codeRef, { rewarded: (codeSnap.get("rewarded") || 0) + 1 });
+        }
+        t.update(refRef, { status: "rewarded", rewardedAt: now, referrerPaid: payReferrer });
+        return { rewarded: true, xp: REFERRAL_XP };
+      });
+      res.json({ ...result, status: result.rewarded ? "rewarded" : "pending" });
+    } catch (e) { referralError(res, e); }
+  });
+
 
   // API Route: Create Lichess Tournament (Automated Arena)
   app.post("/api/lichess/create-tournament", async (req, res) => {
@@ -950,61 +1101,7 @@ async function startServer() {
     }
   });
 
-  // API Route: Create Razorpay Order for XP Store Top-Up (₹99 for 2K XP or ₹249 for 6K XP)
-  app.post("/api/create-xp-order", async (req, res) => {
-    try {
-      const { packId, userId, userEmail } = req.body || {};
-      if (!packId || !userId) {
-        return res.status(400).json({ error: "packId and userId are required" });
-      }
-
-      const priceINR = packId === "vault" ? 249 : 99;
-      const xpAmount = packId === "vault" ? 6000 : 2000;
-      const amountInPaise = priceINR * 100;
-
-      const rp = initRazorpay();
-      if (rp) {
-        try {
-          const order = await rp.orders.create({
-            amount: amountInPaise,
-            currency: "INR",
-            receipt: `xp_${packId}_${Date.now()}`.substring(0, 40),
-            notes: {
-              userId,
-              userEmail: userEmail || "",
-              packId,
-              xpAmount: String(xpAmount)
-            }
-          });
-          return res.json({
-            orderId: order.id,
-            amount: order.amount,
-            currency: order.currency,
-            keyId: process.env.VITE_RAZORPAY_KEY_ID || "",
-            packId,
-            xpAmount
-          });
-        } catch (rpErr: any) {
-          console.warn("Razorpay API order creation warning, using simulated fallback:", rpErr?.message || rpErr);
-        }
-      }
-
-      // Graceful fallback for preview / testing
-      const fallbackOrderId = `order_xp_${Date.now()}`;
-      return res.json({
-        orderId: fallbackOrderId,
-        amount: amountInPaise,
-        currency: "INR",
-        keyId: process.env.VITE_RAZORPAY_KEY_ID || "rzp_test_placeholder",
-        packId,
-        xpAmount,
-        isDemo: true
-      });
-    } catch (error) {
-      console.error("XP Order creation error:", error);
-      res.status(500).json({ error: "Failed to create XP order" });
-    }
-  });
+  // (XP top-up orders were removed: XP can no longer be bought. It is only earned by playing.)
 
   // API Route: Create Razorpay Order for 15-Minute Puzzle Tournament Entry (₹99)
   app.post("/api/create-puzzle-tournament-order", async (req, res) => {
