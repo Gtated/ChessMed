@@ -211,7 +211,7 @@ export default function BookFreeTrial() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                 <div className="sm:col-span-1 space-y-2">
                   <label className="text-xs font-bold text-gray-500 uppercase tracking-widest px-1">Code</label>
-                  <select name="countryCode" onChange={(e) => {
+                  <select name="countryCode" defaultValue="+91" onChange={(e) => {
                     const phoneEl = e.currentTarget.form?.elements.namedItem('phone') as HTMLInputElement | null;
                     if (phoneEl) { phoneEl.value = cleanPhone(phoneEl.value, e.currentTarget.value); phoneEl.maxLength = phoneMaxLen(e.currentTarget.value); }
                   }} className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-brand-accent text-white appearance-none cursor-pointer">
@@ -273,7 +273,7 @@ export default function BookFreeTrial() {
 
               <div className="space-y-2">
                 <label className="text-xs font-bold text-gray-500 uppercase tracking-widest px-1">Country</label>
-                <select name="country" className="w-full bg-slate-900 border border-white/10 rounded-xl px-5 py-3 focus:outline-none focus:border-brand-accent text-white appearance-none cursor-pointer">
+                <select name="country" defaultValue="India" className="w-full bg-slate-900 border border-white/10 rounded-xl px-5 py-3 focus:outline-none focus:border-brand-accent text-white appearance-none cursor-pointer">
                   {countries.map(c => (
                     <option key={c.name} value={c.name} className="bg-slate-900">{c.name}</option>
                   ))}
