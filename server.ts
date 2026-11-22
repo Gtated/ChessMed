@@ -2007,23 +2007,95 @@ async function startServer() {
     }
   });
 
-  // API Route: Get All Stored Shop Orders (Physical Prizes)
-  app.get("/api/shop/orders", async (_req, res) => {
+  // ==========================================
+  // SHOP ORDERS (physical prizes)
+  // Orders hold names, emails, phones and home addresses, so every route needs a signed-in Firebase user:
+  // a player sees/creates only their own orders; only the admin can see all, update or delete.
+  // Orders are saved in Firestore `shop_orders` (Admin SDK) so they survive Cloud Run restarts; the old
+  // data/shop_orders.json file is still read so orders saved before this change keep showing.
+  // ==========================================
+  // Admin account(s): set ADMIN_EMAILS on Cloud Run (comma-separated, must be a verified Google/email sign-in).
+  const SHOP_ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "")
+    .split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (SHOP_ADMIN_EMAILS.length === 0) console.warn("[SHOP ORDERS] ADMIN_EMAILS is not set: the admin page will not see all orders.");
+
+  const shopCaller = async (req: express.Request) => {
+    const m = /^Bearer (.+)$/.exec(req.headers.authorization || "");
+    if (!m) throw Object.assign(new Error("Please sign in."), { status: 401 });
+    const admin = await referralAdmin();
+    const decoded = await admin.auth.verifyIdToken(m[1]).catch(() => null);
+    if (!decoded) throw Object.assign(new Error("Please sign in again."), { status: 401 });
+    const email = decoded.email_verified ? String(decoded.email || "").toLowerCase() : "";
+    return { uid: decoded.uid, email, isAdmin: !!email && SHOP_ADMIN_EMAILS.includes(email), db: admin.db };
+  };
+
+  const shopError = (res: express.Response, e: any, label: string) => {
+    const status = e?.status || 500;
+    if (status === 500) console.error(`[${label}]`, e);
+    res.status(status).json({ error: status === 500 ? "Something went wrong. Please try again." : e.message });
+  };
+
+  const orderKey = (o: any) => String(o?.orderNumber || o?.id || "");
+  const ownsOrder = (o: any, uid: string, email: string) =>
+    o?.userId === uid || (!!email && String(o?.userEmail || "").toLowerCase() === email);
+
+  /** Firestore + legacy file orders, newest first, de-duplicated by order number. */
+  const loadShopOrders = async (db: any, filter?: { uid: string; email: string }) => {
+    const byKey = new Map<string, any>();
+    for (const o of getStoredShopOrders()) {
+      if (!filter || ownsOrder(o, filter.uid, filter.email)) byKey.set(orderKey(o), o);
+    }
     try {
-      const orders = getStoredShopOrders();
-      res.json(orders);
-    } catch (error: any) {
-      console.error("[GET SHOP ORDERS ERROR]", error);
-      res.status(500).json({ error: error?.message || "Failed to fetch shop orders" });
+      const col = db.collection("shop_orders");
+      const snaps = filter
+        ? [await col.where("userId", "==", filter.uid).get(),
+           ...(filter.email ? [await col.where("userEmail", "==", filter.email).get()] : [])]
+        : [await col.get()];
+      for (const snap of snaps) {
+        for (const d of snap.docs) {
+          const data = d.data();
+          const { timestamp, updatedAtTs, ...rest } = data; // Firestore Timestamps don't serialise nicely
+          byKey.set(orderKey(data) || d.id, { ...rest, id: rest.id || d.id });
+        }
+      }
+    } catch (err) {
+      console.warn("[SHOP ORDERS] Firestore read failed, using file orders only:", err);
+    }
+    return [...byKey.values()].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  };
+
+  // API Route: List shop orders (the player's own; all of them for the admin)
+  app.get("/api/shop/orders", async (req, res) => {
+    try {
+      const me = await shopCaller(req);
+      res.json(await loadShopOrders(me.db, me.isAdmin ? undefined : { uid: me.uid, email: me.email }));
+    } catch (e) {
+      shopError(res, e, "GET SHOP ORDERS ERROR");
     }
   });
 
-  // API Route: Record New Prize Redemption Order
+  // API Route: Record New Prize Redemption Order (only for the signed-in player themself)
   app.post("/api/shop/redeem", async (req, res) => {
     try {
+      const me = await shopCaller(req);
       const orderData = req.body;
       if (!orderData || !orderData.itemId || !orderData.shippingAddress) {
         return res.status(400).json({ error: "Missing required order or shipping details" });
+      }
+      if (orderData.userId !== me.uid && !me.isAdmin) {
+        return res.status(403).json({ error: "You can only place orders for your own account." });
+      }
+      if (!me.isAdmin) {
+        // Players can't set delivery fields, and can't overwrite someone else's order with the same number.
+        orderData.status = "pending_dispatch";
+        delete orderData.courierName; delete orderData.trackingNumber; delete orderData.adminNotes;
+        const key = orderKey(orderData);
+        const inFile = getStoredShopOrders().find((o) => orderKey(o) === key || (orderData.id && o.id === orderData.id));
+        const inDb = key ? await me.db.collection("shop_orders").doc(key).get().catch(() => null) : null;
+        const owner = inFile?.userId ?? (inDb?.exists ? inDb.data()?.userId : undefined);
+        if (owner !== undefined && owner !== me.uid) {
+          return res.status(409).json({ error: "Please try placing the order again." });
+        }
       }
 
       // Format parent phone cleanly
@@ -2033,41 +2105,79 @@ async function startServer() {
       }
 
       const saved = upsertStoredShopOrder(orderData);
+      try {
+        await me.db.collection("shop_orders").doc(orderKey(saved)).set({ ...saved, timestamp: new Date() }, { merge: true });
+      } catch (err) {
+        console.error("[REDEEM PRIZE] Firestore save failed (kept in file):", err);
+      }
       res.json({ success: true, order: saved });
-    } catch (error: any) {
-      console.error("[REDEEM PRIZE ERROR]", error);
-      res.status(500).json({ error: error?.message || "Failed to record prize redemption" });
+    } catch (e) {
+      shopError(res, e, "REDEEM PRIZE ERROR");
     }
   });
 
-  // API Route: Update Shop Order Dispatch Status / Tracking Info
+  /** Finds an order's Firestore doc by doc id or order number. */
+  const findOrderDoc = async (db: any, id: string) => {
+    const col = db.collection("shop_orders");
+    const direct = await col.doc(id).get();
+    if (direct.exists) return direct.ref;
+    for (const field of ["orderNumber", "id"]) {
+      const q = await col.where(field, "==", id).limit(1).get();
+      if (!q.empty) return q.docs[0].ref;
+    }
+    return null;
+  };
+
+  // API Route: Update Shop Order Dispatch Status / Tracking Info (admin only)
   app.patch("/api/shop/order/:id", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       const { id } = req.params;
-      const updates = req.body || {};
+      const { status, courierName, trackingNumber, adminNotes } = req.body || {};
+      const updates: Record<string, any> = { updatedAt: new Date().toISOString() };
+      if (status !== undefined) updates.status = status;
+      if (courierName !== undefined) updates.courierName = courierName;
+      if (trackingNumber !== undefined) updates.trackingNumber = trackingNumber;
+      if (adminNotes !== undefined) updates.adminNotes = adminNotes;
+      if (status === "dispatched") updates.dispatchedAt = updates.updatedAt;
+      if (status === "delivered") updates.deliveredAt = updates.updatedAt;
+
+      let order: any = null;
       const current = getStoredShopOrders();
       const index = current.findIndex(item => item.id === id || item.orderNumber === id);
       if (index >= 0) {
-        current[index] = { ...current[index], ...updates, updatedAt: new Date().toISOString() };
+        current[index] = { ...current[index], ...updates };
         saveStoredShopOrders(current);
-        return res.json({ success: true, order: current[index] });
+        order = current[index];
       }
-      res.status(404).json({ error: "Shop order not found" });
-    } catch (error: any) {
-      res.status(500).json({ error: error?.message });
+      const ref = await findOrderDoc(me.db, id).catch(() => null);
+      if (ref) {
+        await ref.set(updates, { merge: true });
+        if (!order) order = { ...(await ref.get()).data(), ...updates };
+      }
+      if (!order) return res.status(404).json({ error: "Shop order not found" });
+      const { timestamp, ...clean } = order;
+      res.json({ success: true, order: clean });
+    } catch (e) {
+      shopError(res, e, "UPDATE SHOP ORDER ERROR");
     }
   });
 
-  // API Route: Delete / Cancel Shop Order
+  // API Route: Delete / Cancel Shop Order (admin only)
   app.delete("/api/shop/order/:id", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       const { id } = req.params;
       const current = getStoredShopOrders();
       const filtered = current.filter(item => item.id !== id && item.orderNumber !== id);
       saveStoredShopOrders(filtered);
+      const ref = await findOrderDoc(me.db, id).catch(() => null);
+      if (ref) await ref.delete();
       res.json({ success: true, deleted: id });
-    } catch (error: any) {
-      res.status(500).json({ error: error?.message });
+    } catch (e) {
+      shopError(res, e, "DELETE SHOP ORDER ERROR");
     }
   });
 

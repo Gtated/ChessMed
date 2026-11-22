@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { Package, Truck, CheckCircle2, Gift } from 'lucide-react';
 import type { ShopOrder } from '../data/xpShopData';
 import { usePlayAuth } from '../context/PlayAuthContext';
+import { fetchShopOrders } from '../lib/chessFirebase';
 
 export const ORDER_STATUS: Record<ShopOrder['status'], { label: string; tone: string; icon: typeof Package; step: number }> = {
   pending_dispatch: { label: 'Preparing', tone: 'text-green-400 bg-green-500/10', icon: Package, step: 0 },
@@ -20,9 +21,8 @@ export function useMyOrders(): [ShopOrder[] | null, React.Dispatch<React.SetStat
     setOrders(null);
     (async () => {
       try {
-        const res = await fetch('/api/shop/orders');
-        const all: ShopOrder[] = res.ok ? await res.json() : [];
-        const mine = Array.isArray(all) ? all.filter((o) => o.userId === user.uid || (!!user.email && o.userEmail === user.email)) : [];
+        const all: ShopOrder[] = await fetchShopOrders();
+        const mine = all.filter((o) => o.userId === user.uid || (!!user.email && o.userEmail === user.email));
         mine.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         if (alive) setOrders(mine);
       } catch {

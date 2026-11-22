@@ -22,6 +22,7 @@ import SEO from '../../components/SEO';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { PHYSICAL_SHOP_ITEMS, ShopItem, ShopOrder } from '../../data/xpShopData';
 import ClaimPrizeModal from '../../components/shop/ClaimPrizeModal';
+import { fetchShopOrders } from '../../lib/chessFirebase';
 import PlayAuthModal from '../../components/PlayAuthModal';
 
 export default function XPShopPage() {
@@ -47,14 +48,9 @@ export default function XPShopPage() {
     const fetchMyOrders = async () => {
       setLoadingOrders(true);
       try {
-        const res = await fetch('/api/shop/orders');
-        if (res.ok) {
-          const allOrders: ShopOrder[] = await res.json();
-          if (Array.isArray(allOrders)) {
-            const mine = allOrders.filter(o => o.userId === user.uid || (user.email && o.userEmail === user.email));
-            setUserOrders(mine);
-          }
-        }
+        const allOrders: ShopOrder[] = await fetchShopOrders(); // server returns only this player's orders
+        const mine = allOrders.filter(o => o.userId === user.uid || (user.email && o.userEmail === user.email));
+        setUserOrders(mine);
       } catch (err) {
         console.warn("Could not fetch user shop orders:", err);
       } finally {

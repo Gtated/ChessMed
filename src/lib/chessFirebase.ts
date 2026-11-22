@@ -2453,6 +2453,23 @@ export async function submitPuzzleStormRun(
 // PLAYZONE PHYSICAL PRIZE SHOP HELPERS
 // ----------------------------------------------------
 
+/** fetch() with the signed-in player's Firebase ID token, so the server knows who is asking. */
+export async function authedFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const token = await auth.currentUser?.getIdToken().catch(() => null);
+  const headers = new Headers(init.headers || {});
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  return fetch(input, { ...init, headers });
+}
+
+/** Shop orders from the server: the player's own (or every order, for the admin account). */
+export async function fetchShopOrders(): Promise<any[]> {
+  if (!auth.currentUser) return [];
+  const res = await authedFetch('/api/shop/orders');
+  if (!res.ok) return [];
+  const list = await res.json();
+  return Array.isArray(list) ? list : [];
+}
+
 export async function createShopOrder(orderData: {
   userId: string;
   userEmail: string;
@@ -2491,7 +2508,7 @@ export async function createShopOrder(orderData: {
 
   // 2. Dual-persist to Server persistent store
   try {
-    await fetch('/api/shop/redeem', {
+    await authedFetch('/api/shop/redeem', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(finalOrder)
@@ -2527,7 +2544,7 @@ export async function updateShopOrderStatus(
 ) {
   // 1. Update on server
   try {
-    await fetch(`/api/shop/order/${orderId}`, {
+    await authedFetch(`/api/shop/order/${orderId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updates)

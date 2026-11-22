@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { ShopOrder } from '../../data/xpShopData';
 import { formatDisplayPhone } from '../../data/tournamentAdminData';
-import { updateShopOrderStatus } from '../../lib/chessFirebase';
+import { updateShopOrderStatus, fetchShopOrders } from '../../lib/chessFirebase';
 
 export default function ShopOrdersAdminSection() {
   const [orders, setOrders] = useState<ShopOrder[]>([]);
@@ -39,14 +39,9 @@ export default function ShopOrdersAdminSection() {
   const fetchOrders = async () => {
     setIsRefreshing(true);
     try {
-      const res = await fetch('/api/shop/orders');
-      if (res.ok) {
-        const list: ShopOrder[] = await res.json();
-        if (Array.isArray(list)) {
-          list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-          setOrders(list);
-        }
-      }
+      const list: ShopOrder[] = await fetchShopOrders(); // server returns every order only to the admin account
+      list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      setOrders(list);
     } catch (err) {
       console.warn("Could not fetch shop orders:", err);
     } finally {
