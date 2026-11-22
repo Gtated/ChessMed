@@ -129,15 +129,46 @@ service cloud.firestore {
         && (data.get('completedSuperstars', null) == null || data.completedSuperstars is list);
     }
 
+    // XP safety net: one write may raise points (and today's XP) by at most 600, or 4000 when a streak badge is
+    // earned in that same write (streak bonus up to 3500), or up to 3000 for the one-time starter grant.
+    // Server (Admin SDK) writes, e.g. referral bonuses, are not limited by rules.
+    function hadBadge(id) { return resource.data.get('badges', []).hasAny([id]); }
+    function hasBadge(id) { return incoming().get('badges', []).hasAny([id]); }
+    function keepsStreakBadges() {
+      return (!hadBadge('streak_7') || hasBadge('streak_7')) && (!hadBadge('streak_14') || hasBadge('streak_14'))
+        && (!hadBadge('streak_21') || hasBadge('streak_21')) && (!hadBadge('streak_28') || hasBadge('streak_28'));
+    }
+    function gainsStreakBadge() {
+      return (!hadBadge('streak_7') && hasBadge('streak_7')) || (!hadBadge('streak_14') && hasBadge('streak_14'))
+        || (!hadBadge('streak_21') && hasBadge('streak_21')) || (!hadBadge('streak_28') && hasBadge('streak_28'));
+    }
+    function xpCap() { return gainsStreakBadge() ? 4000 : 600; }
+    function pointsChangeOk() {
+      return incoming().points - resource.data.get('points', 0) <= xpCap()
+        || (resource.data.get('starterXpGranted', false) != true
+            && incoming().get('starterXpGranted', false) == true
+            && incoming().points <= 3000);
+    }
+    function dailyXpChangeOk() {
+      return incoming().get('dailyXpEarned', 0)
+        - (incoming().get('lastXpDate', '') == resource.data.get('lastXpDate', '') ? resource.data.get('dailyXpEarned', 0) : 0)
+        <= xpCap();
+    }
+
     match /play_users/{userId} {
-      allow create: if isOwner(userId) && isValidUser(incoming());
-      allow update: if (isOwner(userId) || isAdmin()) 
+      allow create: if isOwner(userId) && isValidUser(incoming())
+        && incoming().points <= 3000
+        && incoming().get('dailyXpEarned', 0) <= 600;
+      allow update: if (isOwner(userId) || isAdmin())
         && (
           isAdmin() || (
-            incoming().uid == resource.data.uid 
+            incoming().uid == resource.data.uid
             && (incoming().get('email', '') == resource.data.get('email', '') || incoming().get('email', null) == null || resource.data.get('email', null) == null)
             && isNumeric(incoming().points)
             && incoming().points >= 0
+            && pointsChangeOk()
+            && dailyXpChangeOk()
+            && keepsStreakBadges()
           )
         );
       allow get, list: if true;
