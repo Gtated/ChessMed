@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { collection, query, limit, onSnapshot, doc, updateDoc, deleteDoc } from 'firebase/firestore';
-import { db, auth } from '../lib/firebase';
+import { db, auth, authedFetch } from '../lib/firebase';
 import { signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, onAuthStateChanged, signOut } from 'firebase/auth';
 import { motion } from 'motion/react';
 import { 
@@ -157,8 +157,8 @@ export default function TournamentAdmin() {
 
       // 2. Call server-side purge & deduplication endpoints
       await Promise.all([
-        fetch('/api/admin/purge-fake-leads', { method: 'POST' }).catch(() => {}),
-        fetch('/api/admin/deduplicate-leads', { method: 'POST' }).catch(() => {})
+        authedFetch('/api/admin/purge-fake-leads', { method: 'POST' }).catch(() => {}),
+        authedFetch('/api/admin/deduplicate-leads', { method: 'POST' }).catch(() => {})
       ]);
 
       // 3. Immediately deduplicate memory state
@@ -230,7 +230,7 @@ export default function TournamentAdmin() {
     // 2. Fetch live authentic leads from Server persistent store
     const fetchServerLeads = async () => {
       try {
-        const res = await fetch('/api/leads');
+        const res = await authedFetch('/api/leads');
         if (res.ok) {
           const serverLeads: any[] = await res.json();
           if (Array.isArray(serverLeads) && isMounted) {

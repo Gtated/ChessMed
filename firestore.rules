@@ -29,10 +29,10 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    // Trial bookings & contact messages: anyone can SEND one (validated), only the admin can read/change/delete.
     match /leads/{leadId} {
-      allow read, get, list: if true;
-      allow create, update: if true;
-      allow delete: if isAdmin() || true;
+      allow create: if isValidId(leadId) && isValidLead(incoming());
+      allow read, update, delete: if isAdmin();
     }
 
     // Payments validation

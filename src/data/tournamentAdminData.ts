@@ -163,6 +163,8 @@ export function purgeFakeDataFromStorage(): void {
 }
 
 // Intelligent helper to deduplicate any list of leads or registrations by canonical contact
+const LEAD_SOURCES = new Set(['trial_form', 'tournament_prep', 'tournament_prep_demo']);
+
 export function deduplicateRecordList<T extends { email?: string; phone?: string; id?: string; lichessUsername?: string }>(list: T[]): T[] {
   if (!Array.isArray(list)) return [];
   const map = new Map<string, T>();
@@ -173,9 +175,14 @@ export function deduplicateRecordList<T extends { email?: string; phone?: string
     const phone = String(item.phone || '').replace(/\D/g, '');
     const lichess = String(item.lichessUsername || '').toLowerCase().trim();
     
-    const key = (email && email.includes('@')) 
-      ? `email:${email}` 
+    const baseKey = (email && email.includes('@'))
+      ? `email:${email}`
       : (phone.length >= 7 ? `phone:${phone.slice(-10)}` : (lichess ? `lichess:${lichess.replace(/^@/, '')}` : `id:${item.id || Math.random()}`));
+    // Leads: every contact message is kept; trial / prep bookings only merge with the same kind of booking.
+    const source = String((item as any).source || '');
+    const key = source === 'contact_form'
+      ? `id:${item.id || Math.random()}`
+      : (LEAD_SOURCES.has(source) ? `${source}|${baseKey}` : baseKey);
       
     if (!map.has(key)) {
       map.set(key, { ...item });

@@ -231,8 +231,11 @@ async function startServer() {
     const phone = (leadData.phone || "").trim();
     const leadId = leadData.id || `lead_${Date.now()}`;
 
+    // Contact messages are always separate records; a booking only merges with the same kind of booking.
+    const source = String(leadData.source || "trial_form");
     const index = current.findIndex(item => {
       if (item.id && item.id === leadId) return true;
+      if (source === "contact_form" || String(item.source || "trial_form") !== source) return false;
       if (email && item.email && item.email.toLowerCase().trim() === email) return true;
       if (phone && item.phone && item.phone.trim() === phone) return true;
       return false;
@@ -1798,6 +1801,15 @@ async function startServer() {
     }
   });
 
+  /** Duplicate key for leads: contact messages are never duplicates; bookings group by kind + email/phone. */
+  const leadDedupeKey = (l: any): string => {
+    const src = String(l?.source || "trial_form");
+    if (src === "contact_form") return `id:${l?.id}`;
+    const em = String(l?.email || "").toLowerCase().trim();
+    const ph = String(l?.phone || "").replace(/\D/g, "");
+    return `${src}|` + (em ? `email:${em}` : (ph.length >= 7 ? `phone:${ph.slice(-10)}` : `id:${l?.id}`));
+  };
+
   // API Route: Record & Persist Lead (Server Authoritative)
   app.post("/api/leads", async (req, res) => {
     try {
@@ -1819,19 +1831,22 @@ async function startServer() {
   });
 
   // API Route: Get All Authentic Stored Leads
-  app.get("/api/leads", async (_req, res) => {
+  app.get("/api/leads", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       const leads = getStoredLeads();
       res.json(leads);
     } catch (error: any) {
-      console.error("[GET LEADS ERROR]", error);
-      res.status(500).json({ error: error?.message || "Failed to fetch leads" });
+      shopError(res, error, "GET LEADS ERROR");
     }
   });
 
   // API Route: Update a Lead (WhatsApp sent, status)
   app.patch("/api/lead/:id", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       const { id } = req.params;
       const updates = req.body || {};
       const current = getStoredLeads();
@@ -1843,26 +1858,30 @@ async function startServer() {
       }
       res.status(404).json({ error: "Lead not found" });
     } catch (error: any) {
-      res.status(500).json({ error: error?.message });
+      res.status(error?.status || 500).json({ error: error?.message });
     }
   });
 
   // API Route: Delete a Lead
   app.delete("/api/lead/:id", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       const { id } = req.params;
       const current = getStoredLeads();
       const filtered = current.filter(item => item.id !== id);
       saveStoredLeads(filtered);
       res.json({ success: true, deleted: id });
     } catch (error: any) {
-      res.status(500).json({ error: error?.message });
+      res.status(error?.status || 500).json({ error: error?.message });
     }
   });
 
   // API Route: Purge any fake / placeholder leads or registrations from server stores
-  app.post("/api/admin/purge-fake-leads", async (_req, res) => {
+  app.post("/api/admin/purge-fake-leads", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       const regs = getStoredRegistrations();
       const cleanRegs = regs.filter(r => !isServerFakeLead(r));
       saveStoredRegistrations(cleanRegs);
@@ -1879,13 +1898,15 @@ async function startServer() {
         remainingLeads: cleanLeads.length
       });
     } catch (error: any) {
-      res.status(500).json({ error: error?.message });
+      res.status(error?.status || 500).json({ error: error?.message });
     }
   });
 
   // API Route: Clean & Deduplicate Leads & Registrations across Server & Firestore
-  app.post("/api/admin/deduplicate-leads", async (_req, res) => {
+  app.post("/api/admin/deduplicate-leads", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       let firestoreLeadsDeleted = 0;
       let firestoreRegsDeleted = 0;
 
@@ -1912,9 +1933,7 @@ async function startServer() {
       const localLeads = getStoredLeads();
       const leadMap = new Map();
       for (const l of localLeads) {
-        const em = String(l.email || "").toLowerCase().trim();
-        const ph = String(l.phone || "").replace(/\D/g, "");
-        const k = em ? `email:${em}` : (ph.length >= 7 ? `phone:${ph.slice(-10)}` : l.id);
+        const k = leadDedupeKey(l);
         if (!leadMap.has(k)) {
           leadMap.set(k, { ...l });
         }
@@ -1928,20 +1947,16 @@ async function startServer() {
         const cfgPath = path.join(process.cwd(), "firebase-applet-config.json");
         if (fsMod.existsSync(cfgPath)) {
           const cfg = JSON.parse(fsMod.readFileSync(cfgPath, "utf-8"));
-          const { initializeApp, getApps } = await import("firebase/app");
-          const { getFirestore, collection, getDocs, doc, deleteDoc } = await import("firebase/firestore");
-          
-          const appInstance = getApps().length > 0 ? getApps()[0] : initializeApp(cfg);
-          const fDb = getFirestore(appInstance, cfg.firestoreDatabaseId);
+          void cfg;
+          // Admin SDK: the browser SDK has no login on the server, so the locked rules would block it.
+          const fDb = me.db;
 
           // Deduplicate Firestore leads
-          const lSnap = await getDocs(collection(fDb, "leads"));
+          const lSnap = await fDb.collection("leads").get();
           const fLeadGroups = new Map<string, any[]>();
-          lSnap.forEach(d => {
+          lSnap.forEach((d: any) => {
             const data: any = { id: d.id, ...d.data() };
-            const em = String(data.email || "").toLowerCase().trim();
-            const ph = String(data.phone || "").replace(/\D/g, "");
-            const k = em ? `email:${em}` : (ph.length >= 7 ? `phone:${ph.slice(-10)}` : d.id);
+            const k = leadDedupeKey(data);
             if (!fLeadGroups.has(k)) fLeadGroups.set(k, []);
             fLeadGroups.get(k)!.push(data);
           });
@@ -1954,16 +1969,16 @@ async function startServer() {
                 return bTime - aTime;
               });
               for (let i = 1; i < items.length; i++) {
-                await deleteDoc(doc(fDb, "leads", items[i].id)).catch(() => {});
+                await fDb.collection("leads").doc(items[i].id).delete().catch(() => {});
                 firestoreLeadsDeleted++;
               }
             }
           }
 
           // Deduplicate Firestore tournament registrations
-          const rSnap = await getDocs(collection(fDb, "tournament-registrations"));
+          const rSnap = await fDb.collection("tournament-registrations").get();
           const fRegGroups = new Map<string, any[]>();
-          rSnap.forEach(d => {
+          rSnap.forEach((d: any) => {
             const data: any = { id: d.id, ...d.data() };
             const em = String(data.email || "").toLowerCase().trim();
             const ph = String(data.phone || "").replace(/\D/g, "");
@@ -1983,7 +1998,7 @@ async function startServer() {
                 return bTime - aTime;
               });
               for (let i = 1; i < items.length; i++) {
-                await deleteDoc(doc(fDb, "tournament-registrations", items[i].id)).catch(() => {});
+                await fDb.collection("tournament-registrations").doc(items[i].id).delete().catch(() => {});
                 firestoreRegsDeleted++;
               }
             }
@@ -2003,7 +2018,7 @@ async function startServer() {
       });
     } catch (error: any) {
       console.error("[DEDUPLICATE LEADS ERROR]", error);
-      res.status(500).json({ error: error?.message });
+      res.status(error?.status || 500).json({ error: error?.message });
     }
   });
 

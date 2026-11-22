@@ -13,7 +13,7 @@ import {
   serverTimestamp,
   Timestamp
 } from 'firebase/firestore';
-import { db, auth, handleFirestoreError, OperationType } from './firebase';
+import { db, auth, handleFirestoreError, OperationType, authedFetch } from './firebase';
 import { 
   UserProfile, 
   QuizQuestion, 
@@ -2453,13 +2453,7 @@ export async function submitPuzzleStormRun(
 // PLAYZONE PHYSICAL PRIZE SHOP HELPERS
 // ----------------------------------------------------
 
-/** fetch() with the signed-in player's Firebase ID token, so the server knows who is asking. */
-export async function authedFetch(input: string, init: RequestInit = {}): Promise<Response> {
-  const token = await auth.currentUser?.getIdToken().catch(() => null);
-  const headers = new Headers(init.headers || {});
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-  return fetch(input, { ...init, headers });
-}
+export { authedFetch }; // defined in ./firebase (shared by the admin page)
 
 /** Shop orders from the server: the player's own (or every order, for the admin account). */
 export async function fetchShopOrders(): Promise<any[]> {
