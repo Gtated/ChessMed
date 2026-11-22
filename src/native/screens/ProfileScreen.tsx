@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Browser } from '@capacitor/browser';
-import { Package, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users } from 'lucide-react';
+import { Package, Award, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { CHESS_BADGES } from '../../types/chessPlay';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
-import { PUBLIC_ORIGIN } from '../runtime';
 import { Avatar, ScreenHeader, Skeleton } from '../ui';
 import { shareAchievement } from '../share';
 import { getReferralState } from '../referral';
@@ -39,7 +37,6 @@ export default function ProfileScreen() {
   const orderHint = pending > 0 ? `${pending} prize${pending === 1 ? '' : 's'} on the way` : undefined;
 
   const open = (path: string) => { haptics.light(); navigate(path); };
-  const external = (path: string) => { haptics.light(); Browser.open({ url: PUBLIC_ORIGIN + path }).catch(() => {}); };
 
   if (loading && !userProfile) {
     return <div className="px-4 pt-6 space-y-3"><Skeleton className="h-24" /><Skeleton className="h-40" /></div>;
@@ -86,8 +83,8 @@ export default function ProfileScreen() {
         )}
       </div>
 
-      <button onClick={() => external('/book-free-trial')} className="native-press mx-4 mt-3 w-[calc(100%-2rem)] py-3.5 rounded-2xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-green-900/30">
-        <CalendarCheck className="w-5 h-5" /> Book a free class <ExternalLink className="w-4 h-4 opacity-70" />
+      <button onClick={() => open('/me/book-class')} className="native-press mx-4 mt-3 w-[calc(100%-2rem)] py-3.5 rounded-2xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-green-900/30">
+        <CalendarCheck className="w-5 h-5" /> Book a free class
       </button>
 
       {p && (
@@ -133,16 +130,10 @@ export default function ProfileScreen() {
         </li>
       </Group>
 
-      {/* ChessMed website links: open chessmed.com in an in-app browser tab */}
-      <section className="mt-5">
-        <h2 className="px-5 mb-2 text-xs font-semibold text-slate-500">ChessMed</h2>
-        <div className="mx-4 grid grid-cols-3 gap-3">
-          <WebTile icon={<GraduationCap />} label="Coaching plans" onClick={() => external('/pricing')} />
-          <WebTile icon={<Mail />} label="Contact us" onClick={() => external('/contact')} />
-          <WebTile icon={<HelpCircle />} label="FAQ" onClick={() => external('/faq')} />
-        </div>
-        <p className="mt-2 px-5 text-[11px] text-slate-500 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> These open chessmed.com</p>
-      </section>
+      {/* Everything here stays inside the app (no website links, so players can't reach paid website pages). */}
+      <Group title="ChessMed">
+        <Row icon={<Mail />} label="Contact us" hint="WhatsApp, email or send a message" onClick={() => open('/me/contact')} />
+      </Group>
 
       {user && (
         <button
@@ -168,15 +159,6 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function WebTile({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="native-press relative rounded-2xl px-2 py-4 flex flex-col items-center text-center bg-slate-900/80 border border-slate-800">
-      <ExternalLink className="absolute top-2 right-2 w-3 h-3 text-slate-500" />
-      <span className="w-10 h-10 rounded-xl bg-green-500/10 text-green-400 flex items-center justify-center [&>svg]:w-5 [&>svg]:h-5">{icon}</span>
-      <span className="mt-2 block text-xs font-bold text-white leading-tight">{label}</span>
-    </button>
-  );
-}
 
 function Row({ icon, label, hint, onClick, external }: { icon: React.ReactNode; label: string; hint?: string; onClick: () => void; external?: boolean }) {
   return (
