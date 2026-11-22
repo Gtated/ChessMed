@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { Menu, X, ChevronRight, MessageSquare, LogIn, LogOut, ShieldCheck } from 'lucide-react';
 import { usePlayAuth } from '../context/PlayAuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
-import XpTopUpModal from './XpTopUpModal';
 import PlayAuthModal from './PlayAuthModal';
 
 const navLinks = [
@@ -17,7 +16,6 @@ const navLinks = [
 export default function Navbar({ bannerActive }: { bannerActive?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [xpModalOpen, setXpModalOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const location = useLocation();
   const { user, userProfile, refreshProfile, logout } = usePlayAuth();
@@ -237,15 +235,6 @@ export default function Navbar({ bannerActive }: { bannerActive?: boolean }) {
           )}
         </AnimatePresence>
       </nav>
-
-      {/* Global XP Top-Up Modal (₹199 for 3K XP & ₹499 for 10K XP) */}
-      <XpTopUpModal
-        isOpen={xpModalOpen}
-        onClose={() => setXpModalOpen(false)}
-        user={user}
-        userProfile={userProfile}
-        refreshProfile={refreshProfile}
-      />
 
       {/* Global Play Auth Modal */}
       <PlayAuthModal

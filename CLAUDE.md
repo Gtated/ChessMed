@@ -43,7 +43,8 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
 - Core product idea: users return DAILY, build streaks, earn XP, and redeem XP for real prizes.
 
 ## Compliance (Google Play / India) - flag, don't decide
-- In-app XP purchase is hidden in the app (`XpTopUpModal` returns null when native). Keep it that way.
-- The paid Puzzle Tournament (INR entry, physical medal) is excluded from the app's Play hub by default.
-- XP that can be bought (on the website), staked as entry fees and redeemed for real prizes may be treated as
+- XP can NOT be bought anywhere (website or app) - it is only earned by playing. The XP top-up feature
+  (`XpTopUpModal`, `recordPurchasedXp`) was removed on purpose. Never add a way to buy XP back.
+- The paid Puzzle Tournament (INR entry, physical medal) is website-only: its app URLs redirect to the Play hub.
+- Anything that lets money (directly or indirectly) turn into XP, entry fees or prizes may be treated as
   real-money gaming by Google Play policy / Indian law. If a task touches this, STOP and tell the user to get advice.

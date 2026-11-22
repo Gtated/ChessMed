@@ -2455,64 +2455,7 @@ export async function submitPuzzleStormRun(
   }
 }
 
-/**
- * Records a successful XP pack purchase (₹199 for 3,000 XP or ₹499 for 10,000 XP)
- * Updates user profile, adds transaction record and activity log.
- */
-export async function recordPurchasedXp(
-  userId: string,
-  userProfile: UserProfile,
-  packId: 'booster' | 'vault',
-  paymentId: string
-): Promise<{ success: boolean; newPoints: number; updatedProfile: UserProfile }> {
-  const xpAmount = packId === 'vault' ? 6000 : 2000;
-  const packTitle = packId === 'vault' ? '6,000 XP Grandmaster Vault (₹249)' : '2,000 XP Booster Pack (₹99)';
-  const currentPoints = userProfile.points || 0;
-  const newPoints = currentPoints + xpAmount;
-
-  const updatedProfile: UserProfile = {
-    ...userProfile,
-    points: newPoints
-  };
-
-  cacheProfileLocally(userId, updatedProfile);
-
-  try {
-    const userRef = doc(db, 'play_users', userId);
-    await updateDoc(userRef, { points: newPoints });
-
-    // Save order record
-    await addDoc(collection(db, 'play_xp_orders'), {
-      userId,
-      userEmail: userProfile.email || '',
-      packId,
-      xpAmount,
-      priceINR: packId === 'vault' ? 499 : 199,
-      paymentId,
-      status: 'completed',
-      timestamp: serverTimestamp()
-    });
-
-    // Add activity log
-    await addActivityLog({
-      userId,
-      type: 'xp_topup',
-      title: `⚡ Top-Up: ${packTitle}`,
-      description: `Successfully purchased ${xpAmount.toLocaleString()} XP via UPI / Razorpay (Payment ID: ${paymentId}).`,
-      points: xpAmount,
-      timestamp: serverTimestamp()
-    });
-
-    // Check if 25K milestones reached
-    if (newPoints >= 25000) {
-      checkXpMilestones(userId).catch(() => {});
-    }
-  } catch (err) {
-    console.warn("Could not sync XP purchase to cloud, cached locally:", err);
-  }
-
-  return { success: true, newPoints, updatedProfile };
-}
+// XP can no longer be bought (website or app): it is only earned by playing. (recordPurchasedXp was removed.)
 
 // ----------------------------------------------------
 // PLAYZONE PHYSICAL PRIZE SHOP HELPERS

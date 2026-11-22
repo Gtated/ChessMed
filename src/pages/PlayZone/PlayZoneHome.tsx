@@ -51,7 +51,6 @@ import {
 import { Download, Edit3, ShieldCheck, Phone, MapPin, Save, Loader2 } from 'lucide-react';
 import { PWAInstallButton } from '../../components/PWAInstallButton';
 import { publicOrigin } from '../../lib/devicePlatform';
-import XpTopUpModal from '../../components/XpTopUpModal';
 import GameEntryConfirmationModal, { GAME_XP_FEES, GameEntryFeeConfig } from '../../components/GameEntryConfirmationModal';
 
 export default function PlayZoneHome() {
@@ -59,7 +58,6 @@ export default function PlayZoneHome() {
   const { user, userProfile, loading, logout, refreshProfile } = usePlayAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [prizesModalOpen, setPrizesModalOpen] = useState(false);
-  const [xpTopUpModalOpen, setXpTopUpModalOpen] = useState(false);
   const [confirmFeeConfig, setConfirmFeeConfig] = useState<GameEntryFeeConfig | null>(null);
   const [targetNavigationPath, setTargetNavigationPath] = useState<string | null>(null);
 
@@ -347,7 +345,7 @@ export default function PlayZoneHome() {
               </div>
             )}
 
-            {/* Right: XP Pill, Top-Up Button, and Quick Actions */}
+            {/* Right: XP Pill and Quick Actions */}
             <div className="flex items-center gap-1.5 shrink-0">
               {user ? (
                 <>
@@ -360,15 +358,6 @@ export default function PlayZoneHome() {
                     <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
                     <span className="text-xs font-black tracking-tight">{currentPoints.toLocaleString()}</span>
                     <span className="text-[9px] font-extrabold text-amber-400/90 uppercase">XP</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setXpTopUpModalOpen(true)}
-                    className="w-7 h-7 rounded-full bg-gradient-to-r from-amber-400 to-yellow-400 text-slate-950 flex items-center justify-center font-black text-base active:scale-90 shadow-md shadow-amber-500/20"
-                    title="Add XP Points"
-                  >
-                    +
                   </button>
 
                   {isAdmin && (
@@ -574,7 +563,7 @@ export default function PlayZoneHome() {
           </div>
         )}
 
-        {/* Low XP / 0 XP Free Recovery Banner & Top-Up Option */}
+        {/* Low XP / 0 XP Free Recovery Banner (XP is earned by playing; it can't be bought) */}
         {user && userProfile && userProfile.points < 50 && (
           <div className="mb-8 p-5 rounded-3xl border-2 border-green-500/40 bg-gradient-to-r from-emerald-950/30 via-slate-900 to-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl shadow-green-500/10">
             <div className="flex items-center gap-4">
@@ -586,18 +575,11 @@ export default function PlayZoneHome() {
                   Running Low on XP? ({userProfile.points} XP Available)
                 </h4>
                 <p className="text-slate-350 text-xs font-medium mt-0.5 max-w-xl">
-                  Hit zero or low on points? Play our <strong>100% Free Chess Basics Academy</strong> with <strong>0 XP Entry Fee</strong> to earn +40 XP per stage, or instantly top up 2,000 XP for ₹99!
+                  Hit zero or low on points? Play our <strong>100% Free Chess Basics Academy</strong> with <strong>0 XP Entry Fee</strong> to earn +40 XP per stage, and keep your daily streak going for bonus XP!
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
-              <button
-                onClick={() => setXpTopUpModalOpen(true)}
-                className="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black uppercase text-xs tracking-wider hover:brightness-110 transition-all shadow-lg shadow-amber-500/20 flex items-center gap-1.5 cursor-pointer"
-              >
-                <Zap className="w-4 h-4 fill-current" />
-                Buy 2K XP (₹99)
-              </button>
               <Link
                 to="/play-zone/basics"
                 className="px-5 py-3 rounded-xl bg-slate-800 border border-green-500/40 text-green-400 font-black uppercase text-xs tracking-wider hover:bg-slate-700 transition-all whitespace-nowrap"
@@ -803,18 +785,6 @@ export default function PlayZoneHome() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setXpTopUpModalOpen(true);
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1 shadow-sm"
-                      title="Buy 3,000 XP for ₹199 or 10,000 XP for ₹499"
-                    >
-                      <Zap className="w-3 h-3 fill-current" />
-                      + Top Up
-                    </button>
                     <div className="h-12 w-12 rounded-xl bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-400 group-hover:text-amber-400 group-hover:border-amber-500/30 transition-colors">
                       <Trophy className="w-6 h-6" />
                     </div>
@@ -2009,15 +1979,6 @@ export default function PlayZoneHome() {
           </div>
         )}
       </AnimatePresence>
-
-      {/* XP Top Up Modal (₹199 for 3K XP & ₹499 for 10K XP) */}
-      <XpTopUpModal
-        isOpen={xpTopUpModalOpen}
-        onClose={() => setXpTopUpModalOpen(false)}
-        user={user}
-        userProfile={userProfile}
-        refreshProfile={refreshProfile}
-      />
 
       {/* Game Entry Fee Confirmation Prompt Modal */}
       <GameEntryConfirmationModal
