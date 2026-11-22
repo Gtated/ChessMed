@@ -7,6 +7,7 @@ import BottomNav from './BottomNav';
 import { ScreenLoader, Toast } from './ui';
 import { useNativeBackButton } from './backButton';
 import { initPush } from './push';
+import { App as CapApp } from '@capacitor/app';
 
 const HIDE_NAV = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/; // live game: full-screen board, no tab bar
 
@@ -33,6 +34,24 @@ export default function NativeShell() {
     const t = window.setTimeout(() => initPush(user.uid, (route) => navigate(route)), 4000);
     return () => window.clearTimeout(t);
   }, [user, userProfile, navigate]);
+
+  // When the app comes back to the foreground, reload the profile from the cloud, so XP earned on the
+  // website (or another phone) in the meantime shows up and isn't overwritten by an old copy.
+  const refreshRef = useRef(refreshProfile);
+  refreshRef.current = refreshProfile;
+  const signedIn = !!user;
+  useEffect(() => {
+    if (!signedIn) return;
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) refreshRef.current().catch(() => {});
+    }).then((h) => {
+      stop = () => { h.remove(); };
+      if (cancelled) stop();
+    }).catch(() => {});
+    return () => { cancelled = true; stop?.(); };
+  }, [signedIn]);
 
   // Refer & Earn: when a referred friend leaves a game screen, ask the server to pay the bonus (it checks the
   // activity itself). Not during a game, so the bonus can't be overwritten by the game's own XP write.
