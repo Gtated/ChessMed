@@ -150,14 +150,6 @@ export async function getOrCreateUserProfile(user: {
     ]);
     if (userSnap.exists()) {
       const profile = userSnap.data() as UserProfile;
-      const isTejas = (profile.fullName && profile.fullName.toLowerCase().includes('tejas')) ||
-                      (profile.username && profile.username.toLowerCase().includes('tejas')) ||
-                      (profile.email && profile.email.toLowerCase().includes('tejas'));
-      if (isTejas && profile.points > 500) {
-        profile.points = 500;
-        await updateDoc(userRef, { points: 500 });
-      }
-      
       // Backfill missing fields from registration if they exist we have them now
       let needsUpdate = false;
       const updates: any = {};
@@ -182,7 +174,7 @@ export async function getOrCreateUserProfile(user: {
         needsUpdate = true;
       }
       // Grant 3,000 Starting XP for new gamified economy
-      if ((profile.points === undefined || profile.points === null || profile.points < 3000) && !profile.starterXpGranted && !isTejas) {
+      if ((profile.points === undefined || profile.points === null || profile.points < 3000) && !profile.starterXpGranted) {
         profile.points = 3000;
         profile.starterXpGranted = true;
         updates.points = 3000;
