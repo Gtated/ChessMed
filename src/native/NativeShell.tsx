@@ -13,7 +13,7 @@ const HIDE_NAV = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/; // live game: ful
 export default function NativeShell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, userProfile } = usePlayAuth();
+  const { user, userProfile, refreshProfile } = usePlayAuth();
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -33,6 +33,21 @@ export default function NativeShell() {
     const t = window.setTimeout(() => initPush(user.uid, (route) => navigate(route)), 4000);
     return () => window.clearTimeout(t);
   }, [user, userProfile, navigate]);
+
+  // Refer & Earn: when a referred friend leaves a game screen, ask the server to pay the bonus (it checks the
+  // activity itself). Not during a game, so the bonus can't be overwritten by the game's own XP write.
+  const lastReferralCheck = useRef(0);
+  useEffect(() => {
+    if (!user || user.isAnonymous || !userProfile || HIDE_NAV.test(pathname)) return;
+    if (!['/', '/me', '/play-zone', '/ranks'].includes(pathname)) return;
+    if (Date.now() - lastReferralCheck.current < 20000) return;
+    lastReferralCheck.current = Date.now();
+    import('./referral').then(({ completeReferral }) => completeReferral()).then((r) => {
+      if (!r.rewarded) return;
+      refreshProfile().catch(() => {});
+      showToast(`+${(r.xp ?? 1000).toLocaleString()} XP referral bonus!`);
+    }).catch(() => {});
+  }, [user, userProfile, pathname, refreshProfile, showToast]);
 
   const hideNav = HIDE_NAV.test(pathname);
 

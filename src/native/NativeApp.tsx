@@ -12,6 +12,7 @@ const RewardsScreen = lazy(() => import('./screens/RewardsScreen'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 
 const DetailsScreen = lazy(() => import('./screens/DetailsScreen'));
+const ReferScreen = lazy(() => import('./screens/ReferScreen'));
 const CertificatesScreen = lazy(() => import('./screens/CertificatesScreen'));
 const VerifyScreen = lazy(() => import('./screens/VerifyScreen'));
 
@@ -74,6 +75,7 @@ export default function NativeApp() {
             {/* Profile */}
             <Route path="me" element={<ProfileScreen />} />
             <Route path="me/details" element={<DetailsScreen />} />
+            <Route path="me/refer" element={<ReferScreen />} />
             <Route path="me/certificates" element={<CertificatesScreen />} />
             <Route path="me/verify" element={<VerifyScreen />} />
             {/* Old website URLs (links, notifications) open the app screens */}

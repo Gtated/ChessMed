@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Browser } from '@capacitor/browser';
-import { Gift, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame } from 'lucide-react';
+import { Gift, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { CHESS_BADGES } from '../../types/chessPlay';
@@ -9,6 +9,7 @@ import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
 import { PUBLIC_ORIGIN } from '../runtime';
 import { ScreenHeader, Skeleton } from '../ui';
 import { shareAchievement } from '../share';
+import { getReferralState } from '../referral';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -21,6 +22,15 @@ export default function ProfileScreen() {
     setVibration(on);
     if (on) haptics.medium(); // a short buzz so the player feels it is back on
   };
+
+  // Refer & Earn row only shows when the server has the feature switched on.
+  const [referOn, setReferOn] = useState(false);
+  useEffect(() => {
+    if (!user || user.isAnonymous) { setReferOn(false); return; }
+    let alive = true;
+    getReferralState().then((s) => { if (alive) setReferOn(s.enabled); });
+    return () => { alive = false; };
+  }, [user]);
 
   const open = (path: string) => { haptics.light(); navigate(path); };
   const external = (path: string) => { haptics.light(); Browser.open({ url: PUBLIC_ORIGIN + path }).catch(() => {}); };
@@ -92,6 +102,7 @@ export default function ProfileScreen() {
 
       <Group title="Your account">
         <Row icon={<UserCog />} label="Prizes, address & details" hint={p && user && (!p.phone || !p.shippingAddress) ? 'Add your address so we can send prizes' : undefined} onClick={() => open('/me/details')} />
+        {referOn && <Row icon={<Users />} label="Refer & Earn" hint="Invite a friend, you both get 1,000 XP" onClick={() => open('/me/refer')} />}
         <Row icon={<Gift />} label="XP rewards" onClick={() => open('/rewards')} />
         <Row icon={<Award />} label="My certificates" onClick={() => open('/me/certificates')} />
         <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/me/verify')} />
