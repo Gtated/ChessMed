@@ -369,7 +369,7 @@ export default function GuessPlayerScreen() {
       )}
 
       {/* Bottom controls */}
-      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
+      <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
         {status === 'playing' ? (
           <form onSubmit={submit} className={shake ? 'native-shake' : ''}>
             <div className="flex gap-2">

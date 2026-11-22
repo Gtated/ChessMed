@@ -29,7 +29,7 @@ export default function OrdersScreen() {
           <button onClick={() => { haptics.light(); navigate('/rewards'); }} className="native-press mt-4 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-bold">See prizes</button>
         </div>
       ) : (
-        <ul className="mx-4 space-y-3">
+        <ul className="mx-4 space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-3">
           {orders.map((o) => <OrderCard key={o.id || o.orderNumber} o={o} />)}
         </ul>
       )}

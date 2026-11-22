@@ -313,3 +313,39 @@ html.native-app [contenteditable] {
 @media (prefers-reduced-motion: reduce) {
   .play-in, .play-bob, .play-pulse { animation: none; }
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Tablets & wide screens (also phones in landscape).
+ * 1. Pages stay in a centred column instead of stretching edge to edge.
+ * 2. Every chessboard fits the screen HEIGHT as well as the width, so a game never needs scrolling.
+ * ------------------------------------------------------------------------------------------------------------- */
+html.native-app {
+  --native-col: 720px;
+  /* Room the game screens need around a board: header, player bars, move list, action bar, tab bar. */
+  --board-reserve: 280px;
+  --board-max: max(260px, calc(100dvh - var(--sat, 0px) - var(--sab, 0px) - var(--board-reserve)));
+}
+
+/* Chessboards (shared ChessBoard component) and the hand-drawn boards (Basics, Coin Rush). */
+.native-root .lichess-board-frame,
+.native-root .native-board-fit {
+  max-width: min(100%, var(--board-max));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+@media (min-width: 700px) {
+  .native-main {
+    max-width: var(--native-col);
+    margin-left: auto;
+    margin-right: auto;
+  }
+  /* Bars pinned to the bottom of game screens line up with the centred column. */
+  .native-dock {
+    left: 50% !important;
+    right: auto !important;
+    width: 100%;
+    max-width: var(--native-col);
+    transform: translateX(-50%);
+  }
+}

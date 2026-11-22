@@ -287,7 +287,7 @@ export default function PuzzlesScreen() {
       </div>
 
       {/* Actions above the tab bar */}
-      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
+      <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
         <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2 pb-2">
           <button onClick={askHint} disabled={loading || solved || hintLevel >= 3} className="native-press py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40">
             <Lightbulb className="w-4 h-4 text-green-400" /> {hintLevel === 0 ? 'Hint' : hintLevel === 1 ? 'Hint 2' : 'Answer'}

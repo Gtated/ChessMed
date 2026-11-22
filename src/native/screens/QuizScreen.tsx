@@ -194,7 +194,7 @@ export default function QuizScreen() {
       <Answers quiz={quiz} selected={selected} reveal={!!result} disabled={!!result || submitting} onPick={(i) => { haptics.selection(); setSelected(i); }} />
       {result && quiz.explanation && <Explanation text={quiz.explanation} />}
 
-      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 70%, rgba(15, 23, 42,0))' }}>
+      <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 70%, rgba(15, 23, 42,0))' }}>
         {result ? (
           <button onClick={() => { haptics.light(); setSheetOpen(true); }} className="native-press w-full py-4 rounded-2xl border border-slate-700 bg-slate-900 text-white font-bold">
             See result

@@ -82,7 +82,7 @@ export default function RewardsScreen() {
 
       {/* Prizes */}
       <h2 className="px-4 mt-6 mb-2 text-sm font-semibold text-slate-300">Prizes</h2>
-      <ul className="px-4 space-y-3">
+      <ul className="px-4 space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-3">
         {items.map((item) => {
           const unlocked = signedIn && points >= item.xpCost;
           const pct = Math.min(100, (points / item.xpCost) * 100);

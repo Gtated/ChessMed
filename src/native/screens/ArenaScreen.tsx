@@ -330,7 +330,7 @@ export default function ArenaScreen() {
         </div>
 
         {/* Sticky start button above the tab bar */}
-        <div className="fixed left-0 right-0 z-50 px-4 pt-2" style={{ bottom: 'calc(60px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 70%, rgba(15, 23, 42,0))' }}>
+        <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-2" style={{ bottom: 'calc(60px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 70%, rgba(15, 23, 42,0))' }}>
           <button onClick={startMatch} className="native-press w-full py-4 rounded-2xl bg-gradient-to-r from-green-500 to-green-600 text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-green-600/20">
             <Play className="w-5 h-5 fill-slate-950" /> Play {bot.emoji} {bot.animal}
           </button>
@@ -410,7 +410,7 @@ export default function ArenaScreen() {
       {/* Resign / leave confirmation */}
       {confirmLeave && isPlaying && (
         <div className="fixed inset-0 z-[80] bg-black/60 flex items-end" onClick={() => setConfirmLeave(false)}>
-          <div className="arena-sheet w-full rounded-t-3xl bg-slate-900 border-t border-slate-700 p-5" style={{ paddingBottom: 'calc(20px + var(--sab, 0px))' }} onClick={(e) => e.stopPropagation()}>
+          <div className="arena-sheet w-full max-w-lg mx-auto rounded-t-3xl bg-slate-900 border-t border-slate-700 p-5" style={{ paddingBottom: 'calc(20px + var(--sab, 0px))' }} onClick={(e) => e.stopPropagation()}>
             <p className="text-lg font-bold text-white">Resign this game?</p>
             <p className="text-sm text-slate-400 mt-1">You’ll lose the game against {bot.emoji} {bot.name}.</p>
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -424,7 +424,7 @@ export default function ArenaScreen() {
       {/* Game over sheet */}
       {gameResult && sheetResult && (
         <div className="fixed inset-0 z-[80] bg-black/60 flex items-end">
-          <div className="arena-sheet w-full rounded-t-3xl bg-slate-900 border-t border-slate-700 p-5 text-center" style={{ paddingBottom: 'calc(20px + var(--sab, 0px))' }}>
+          <div className="arena-sheet w-full max-w-lg mx-auto rounded-t-3xl bg-slate-900 border-t border-slate-700 p-5 text-center" style={{ paddingBottom: 'calc(20px + var(--sab, 0px))' }}>
             <div className="arena-pop text-6xl">{sheetResult.icon}</div>
             <p className={`mt-2 text-3xl font-extrabold ${sheetResult.tone}`}>{sheetResult.title}</p>
             <p className="mt-1 text-sm text-slate-400">{gameResult.reason}</p>

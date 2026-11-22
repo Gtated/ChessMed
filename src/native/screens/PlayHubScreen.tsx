@@ -123,7 +123,7 @@ export default function PlayHubScreen() {
       {GROUPS.map((group) => (
         <section key={group.title} className="mt-6">
           <h2 className="px-4 mb-2 text-base font-bold text-white">{group.title}</h2>
-          <ul className="px-4 grid grid-cols-2 gap-3">
+          <ul className="px-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
             {group.games.map((g) => {
               const { fee, feeText, reward } = feeOf(g);
               const done = g.to === '/play-zone/quiz' && quizDone;

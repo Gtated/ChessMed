@@ -102,7 +102,7 @@ export default function ProfileScreen() {
           <div className="mt-2 h-1.5 rounded-full bg-slate-800 overflow-hidden">
             <div className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-300" style={{ width: `${(collected / ALL_BADGES.length) * 100}%` }} />
           </div>
-          <ul className="mt-4 grid grid-cols-3 gap-x-2 gap-y-4">
+          <ul className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-x-2 gap-y-4">
             {badgeList.map((b) => {
               const has = earnedIds.has(b.id);
               return (

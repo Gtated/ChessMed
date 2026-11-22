@@ -263,7 +263,7 @@ export default function BasicsScreen() {
       </div>
 
       {/* Board */}
-      <div className="grid grid-cols-8 aspect-square w-full select-none" style={{ touchAction: 'manipulation' }}>
+      <div className="native-board-fit grid grid-cols-8 aspect-square w-full select-none" style={{ touchAction: 'manipulation' }}>
         {Array.from({ length: 64 }).map((_, i) => {
           const r = Math.floor(i / 8), c = i % 8;
           const sq = toSquare(r, c);
@@ -297,7 +297,7 @@ export default function BasicsScreen() {
       </p>
 
       {/* Actions above the tab bar */}
-      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
+      <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
         <div className="flex items-center gap-2 pb-2">
           <div className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-900 border border-slate-800">
             <p className="text-[11px] text-slate-500 leading-tight">Moves</p>

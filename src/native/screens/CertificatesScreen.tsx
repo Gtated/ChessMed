@@ -111,7 +111,7 @@ export default function CertificatesScreen() {
           {user.isAnonymous && <p className="mt-2 text-xs text-slate-500">You are playing as a guest. Sign in with your email to find your certificates.</p>}
         </div>
       ) : (
-        <ul className="px-4 space-y-3">
+        <ul className="px-4 space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-3">
           {certs.map((c) => (
             <li key={c.code} className="rounded-2xl p-4 bg-gradient-to-br from-green-600/10 to-slate-900 border border-green-600/25">
               <div className="flex items-start gap-3">

@@ -304,7 +304,7 @@ export default function CoinRushScreen() {
 
       {/* Board */}
       <div className="relative px-2">
-        <div className="grid w-full aspect-square rounded-xl overflow-hidden" style={{ gridTemplateColumns: `repeat(${level.cols}, minmax(0,1fr))`, gridTemplateRows: `repeat(${level.rows}, minmax(0,1fr))`, aspectRatio: `${level.cols} / ${level.rows}` }}>
+        <div className="grid w-full aspect-square rounded-xl overflow-hidden mx-auto" style={{ gridTemplateColumns: `repeat(${level.cols}, minmax(0,1fr))`, gridTemplateRows: `repeat(${level.rows}, minmax(0,1fr))`, aspectRatio: `${level.cols} / ${level.rows}`, maxWidth: `min(100%, calc(var(--board-max) * ${level.cols} / ${level.rows}))` }}>
           {Array.from({ length: level.rows }).flatMap((_, r) => Array.from({ length: level.cols }).map((__, c) => {
             const dark = (r + c) % 2 === 1;
             const isKnight = knight.r === r && knight.c === c;
