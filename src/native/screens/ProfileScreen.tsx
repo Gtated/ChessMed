@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Browser } from '@capacitor/browser';
-import { Gift, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink, Vibrate } from 'lucide-react';
+import { Gift, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { CHESS_BADGES } from '../../types/chessPlay';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
 import { PUBLIC_ORIGIN } from '../runtime';
 import { ScreenHeader, Skeleton } from '../ui';
+import { shareAchievement } from '../share';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -30,6 +31,15 @@ export default function ProfileScreen() {
 
   const p = userProfile;
   const earned = CHESS_BADGES.filter((b) => p?.badges?.includes(b.id));
+  const myName = p ? p.fullName || p.username || 'ChessMed player' : '';
+  const shareStreak = () => p && shareAchievement({
+    emoji: '🔥', big: `${p.streak} day${p.streak === 1 ? '' : 's'}`, label: 'daily chess streak', name: myName,
+    message: `🔥 I'm on a ${p.streak}-day chess streak on ChessMed! Join me and earn XP for real prizes.`,
+  });
+  const shareBadge = (b: (typeof CHESS_BADGES)[number]) => shareAchievement({
+    emoji: '🏅', big: b.title, label: b.description.replace(/\s*\(.*?\)\s*/g, ' ').trim(), name: myName,
+    message: `🏅 I just earned the "${b.title}" badge on ChessMed!`,
+  });
 
   return (
     <div className="pb-8">
@@ -37,14 +47,21 @@ export default function ProfileScreen() {
 
       <div className="mx-4 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
         {p && user ? (
-          <div className="flex items-center gap-4">
-            {p.photoURL ? <img src={p.photoURL} alt="" className="w-16 h-16 rounded-full border-2 border-amber-400/60 object-cover" /> : <div className="w-16 h-16 rounded-full bg-slate-800" />}
-            <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold text-white truncate">{p.fullName || p.username}</p>
-              <p className="text-sm text-slate-400 truncate">{user.isAnonymous ? 'Guest account' : p.email}</p>
-              <p className="text-xs text-amber-400 mt-1">Rating {p.rating} · {p.points.toLocaleString()} XP · {p.streak}-day streak</p>
+          <>
+            <div className="flex items-center gap-4">
+              {p.photoURL ? <img src={p.photoURL} alt="" className="w-16 h-16 rounded-full border-2 border-amber-400/60 object-cover" /> : <div className="w-16 h-16 rounded-full bg-slate-800" />}
+              <div className="min-w-0 flex-1">
+                <p className="text-lg font-bold text-white truncate">{p.fullName || p.username}</p>
+                <p className="text-sm text-slate-400 truncate">{user.isAnonymous ? 'Guest account' : p.email}</p>
+                <p className="text-xs text-amber-400 mt-1">Rating {p.rating} · {p.points.toLocaleString()} XP · {p.streak}-day streak</p>
+              </div>
             </div>
-          </div>
+            {(p.streak || 0) > 0 && (
+              <button onClick={shareStreak} className="native-press mt-3 w-full py-2.5 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 text-sm font-bold flex items-center justify-center gap-2">
+                <Flame className="w-4 h-4" /> Share my {p.streak}-day streak <Share2 className="w-4 h-4" />
+              </button>
+            )}
+          </>
         ) : (
           <div>
             <p className="font-semibold text-white">You’re not signed in</p>
@@ -59,11 +76,16 @@ export default function ProfileScreen() {
           {earned.length === 0 ? (
             <p className="text-sm text-slate-500">Keep a daily streak to unlock your first badge.</p>
           ) : (
+            <>
             <div className="flex flex-wrap gap-2">
               {earned.map((b) => (
-                <span key={b.id} title={b.description} className="px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30">{b.title}</span>
+                <button key={b.id} title={b.description} onClick={() => shareBadge(b)} className="native-press px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 flex items-center gap-1.5">
+                  {b.title} <Share2 className="w-3 h-3" />
+                </button>
               ))}
             </div>
+            <p className="mt-2 text-xs text-slate-500">Tap a badge to share it.</p>
+            </>
           )}
         </div>
       )}

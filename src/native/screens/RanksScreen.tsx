@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Crown, Clock, Medal, Search, RefreshCw, X, WifiOff } from 'lucide-react';
+import { Crown, Clock, Medal, Search, RefreshCw, X, WifiOff, Share2 } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { getGlobalRatingLeaderboard, getDailyXpLeaderboard } from '../../lib/chessFirebase';
@@ -7,6 +7,7 @@ import type { UserProfile } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
 import { istCountdown } from '../time';
+import { shareAchievement } from '../share';
 
 type Tab = 'global' | 'daily';
 const PAGE = 30;
@@ -73,6 +74,18 @@ export default function RanksScreen() {
   const prize = (rank: number) =>
     tab !== 'daily' ? null : rank === 1 ? 'Medal' : rank >= 2 && rank <= 5 ? '30% off' : null;
 
+  const shareRank = () => {
+    if (!userProfile || myIndex < 0) return;
+    const rank = myIndex + 1;
+    const xp = xpOf(userProfile, tab).toLocaleString();
+    const name = nameOf(userProfile);
+    shareAchievement(tab === 'daily'
+      ? { emoji: rank === 1 ? '🏆' : '🔥', big: `#${rank}`, label: "on today's Daily Challenge", name,
+          message: `I'm #${rank} on today's ChessMed Daily Challenge with ${xp} XP!${rank === 1 ? ' 🏆' : ''} Can you beat me?` }
+      : { emoji: rank === 1 ? '👑' : '♟️', big: `#${rank}`, label: `of all ChessMed players · ${xp} XP`, name,
+          message: `I'm ranked #${rank} of all ChessMed players with ${xp} XP! ♟️ Can you beat me?` });
+  };
+
   const switchTab = (t: Tab) => { if (t !== tab) { haptics.selection(); setShown(PAGE); setQuery(''); setSearching(false); setTab(t); } };
 
   return (
@@ -136,6 +149,11 @@ export default function RanksScreen() {
               <p className="text-xl font-extrabold text-amber-400">{myIndex >= 0 ? `#${myIndex + 1}` : '—'}</p>
               <p className="text-xs text-slate-400">{xpOf(userProfile, tab).toLocaleString()} XP</p>
             </div>
+            {myIndex >= 0 && (
+              <button aria-label="Share your rank" onClick={shareRank} className="native-press w-10 h-10 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                <Share2 className="w-5 h-5" />
+              </button>
+            )}
           </div>
         )}
         {user && userProfile && myIndex < 0 && !loading && !failed && (
