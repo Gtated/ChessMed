@@ -6,6 +6,7 @@ import { installNativeFetch } from './runtime';
 
 /** Called from src/main.tsx only when running inside the Android app. */
 export async function bootNative(root: Root): Promise<void> {
+  const bootStart = performance.now();
   installNativeFetch();
   document.documentElement.classList.add('native-app');
 
@@ -35,8 +36,9 @@ export async function bootNative(root: Root): Promise<void> {
     </StrictMode>,
   );
 
-  // Hide the splash once the first frame is painted; hard fallback so it can never get stuck.
-  const hide = () => SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {});
-  requestAnimationFrame(() => setTimeout(hide, 350));
+  // Hide the splash once the first frame is painted, but keep the logo up for at least ~1.2 s after launch
+  // so players actually see it; hard fallback so it can never get stuck.
+  const hide = () => SplashScreen.hide({ fadeOutDuration: 300 }).catch(() => {});
+  requestAnimationFrame(() => setTimeout(hide, Math.max(350, 1200 - (performance.now() - bootStart))));
   setTimeout(hide, 4000);
 }

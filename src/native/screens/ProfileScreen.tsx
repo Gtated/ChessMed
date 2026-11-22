@@ -123,12 +123,29 @@ export default function ProfileScreen() {
         </li>
       </Group>
 
-      <Group title="More from ChessMed">
-        <Row icon={<CalendarCheck />} label="Book a free trial class" external onClick={() => external('/book-free-trial')} />
-        <Row icon={<GraduationCap />} label="Coaching plans" external onClick={() => external('/pricing')} />
-        <Row icon={<Mail />} label="Contact us" external onClick={() => external('/contact')} />
-        <Row icon={<HelpCircle />} label="FAQ" external onClick={() => external('/faq')} />
-      </Group>
+      {/* ChessMed Academy: these open the website (chessmed.com) in an in-app browser tab */}
+      <section className="mt-5">
+        <h2 className="px-5 mb-2 text-xs font-semibold text-slate-500">ChessMed Academy</h2>
+        <div className="mx-4 relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-green-500/25 via-slate-900 to-slate-900 border border-green-500/30">
+          <span aria-hidden className="absolute -right-3 -top-4 text-[110px] leading-none text-green-400/10 select-none">♞</span>
+          <span className="relative inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-green-500/15 text-green-300 text-[10px] font-extrabold tracking-widest">
+            <GraduationCap className="w-3.5 h-3.5" /> LIVE COACHING
+          </span>
+          <p className="relative mt-2 text-lg font-extrabold text-white leading-tight">Learn with a ChessMed coach</p>
+          <p className="relative mt-1 text-sm text-slate-400">Online classes with expert coaches. Try your first class free.</p>
+          <button onClick={() => external('/book-free-trial')} className="native-press relative mt-4 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
+            <CalendarCheck className="w-5 h-5" /> Book a free trial class
+          </button>
+          <button onClick={() => external('/pricing')} className="native-press relative mt-2 w-full py-2.5 rounded-xl border border-slate-700 bg-slate-900/60 text-slate-200 font-semibold flex items-center justify-center gap-2">
+            <GraduationCap className="w-4 h-4" /> See coaching plans
+          </button>
+        </div>
+        <div className="mx-4 mt-3 grid grid-cols-2 gap-3">
+          <WebTile icon={<Mail />} label="Contact us" sub="Talk to our team" onClick={() => external('/contact')} />
+          <WebTile icon={<HelpCircle />} label="FAQ" sub="Common questions" onClick={() => external('/faq')} />
+        </div>
+        <p className="mt-2 px-5 text-[11px] text-slate-500 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> These open chessmed.com</p>
+      </section>
 
       {user && (
         <button
@@ -151,6 +168,17 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
       <h2 className="px-5 mb-2 text-xs font-semibold text-slate-500">{title}</h2>
       <ul className="mx-4 rounded-2xl bg-slate-900/80 border border-slate-800 divide-y divide-slate-800">{children}</ul>
     </section>
+  );
+}
+
+function WebTile({ icon, label, sub, onClick }: { icon: React.ReactNode; label: string; sub: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="native-press relative rounded-2xl p-4 text-left bg-slate-900/80 border border-slate-800">
+      <ExternalLink className="absolute top-3 right-3 w-3.5 h-3.5 text-slate-500" />
+      <span className="w-10 h-10 rounded-xl bg-green-500/10 text-green-400 flex items-center justify-center [&>svg]:w-5 [&>svg]:h-5">{icon}</span>
+      <span className="mt-3 block font-bold text-white">{label}</span>
+      <span className="block text-xs text-slate-400">{sub}</span>
+    </button>
   );
 }
 
