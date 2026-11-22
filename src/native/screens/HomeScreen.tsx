@@ -18,7 +18,7 @@ type TaskId = 'quiz' | 'puzzle' | 'game';
 // XP shown here is display text only, taken from the existing rules (GAME_XP_FEES / updateUserGamesRating).
 const TASKS: { id: TaskId; title: string; xp: string; to: string; icon: typeof Swords }[] = [
   { id: 'quiz', title: 'Daily quiz', xp: '+150 XP', to: '/play-zone/quiz', icon: HelpCircle },
-  { id: 'puzzle', title: 'Solve 1 puzzle', xp: '+80 XP', to: '/play-zone/tactics', icon: Puzzle },
+  { id: 'puzzle', title: 'Solve 1 puzzle', xp: '+50 XP', to: '/play-zone/tactics', icon: Puzzle },
   { id: 'game', title: 'Play 1 game', xp: '+100 XP win', to: '/play-zone/arena', icon: Swords },
 ];
 

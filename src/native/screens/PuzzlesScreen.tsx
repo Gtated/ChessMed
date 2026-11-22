@@ -1,32 +1,36 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Chess, Square } from 'chess.js';
-import { Lightbulb, RotateCcw, ChevronRight, Volume2, VolumeX, CheckCircle2, Zap, Trophy } from 'lucide-react';
+import { Lightbulb, RotateCcw, ChevronRight, Volume2, VolumeX, CheckCircle2, Zap, Trophy, Play, Puzzle } from 'lucide-react';
 import ChessBoard from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
-import { getDailyLichessPuzzle, getNextLichessPuzzle, ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
+import { getNextLichessPuzzle, ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
 import { submitLichessPuzzleAttempt, recordLichessPuzzleMistake } from '../../lib/chessFirebase';
 import type { UserProfile } from '../../types/chessPlay';
 import { puzzleAudio } from '../../lib/puzzleAudio';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
-import { GameHeader, BottomSheet } from '../gameUi';
+import { GameHeader, BottomSheet, SignInCard, NotEnoughXpCard, FeeRules, useLiveProfile } from '../gameUi';
+import { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
 
 /**
- * App version of Puzzles. Puzzle loading, move checking, hints and XP (submitLichessPuzzleAttempt:
- * +100 daily / +50 practice, recordLichessPuzzleMistake: -10) are the SAME as the website's
+ * App version of Puzzles: endless practice puzzles. Puzzle loading, move checking, hints and XP
+ * (submitLichessPuzzleAttempt: +50 practice, recordLichessPuzzleMistake: -10) are the SAME as the website's
  * LichessPuzzleArena - only the screen is rebuilt for the phone. Mirror logic fixes in both files.
+ * Entry: GAME_XP_FEES.puzzles is paid once per visit, like the website (pay on launch, then play on).
  * App-only guard: a puzzle that was already solved on this phone does not pay XP again (Replay).
  */
-type Mode = 'daily' | 'infinite';
+const FEE = GAME_XP_FEES.puzzles.entryFee;
+const REWARD = 50;
 const PIECE: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
 const wasSolved = (id: string) => { try { return localStorage.getItem(`chessmed_lichess_solved_${id}`) === 'true'; } catch { return false; } };
 
 export default function PuzzlesScreen() {
-  const navigate = useNavigate();
-  const { user, userProfile, refreshProfile } = usePlayAuth();
-  const [mode, setMode] = useState<Mode>('daily');
+  const { user, userProfile, refreshProfile, loading: authLoading } = usePlayAuth();
+  const { payFee } = useLiveProfile();
+  const [started, setStarted] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [feeError, setFeeError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [puzzle, setPuzzle] = useState<ParsedLichessPuzzle | null>(null);
@@ -50,11 +54,11 @@ export default function PuzzlesScreen() {
   useEffect(() => { if (userProfile) profileRef.current = userProfile; }, [userProfile]);
   const scoredRef = useRef(false);
 
-  const load = useCallback(async (m: Mode) => {
+  const load = useCallback(async () => {
     setLoading(true); setLoadError(false); setSolved(false); setMistakes(0); setHintLevel(0); setHint('');
     setEarned(null); setStep(0); setThinking(false); setSheetOpen(false); scoredRef.current = false;
     try {
-      const p = m === 'daily' ? await getDailyLichessPuzzle() : await getNextLichessPuzzle();
+      const p = await getNextLichessPuzzle();
       setPuzzle(p);
       const c = new Chess(p.initialFen);
       chessRef.current = c; setChess(c);
@@ -67,7 +71,15 @@ export default function PuzzlesScreen() {
     }
   }, []);
 
-  useEffect(() => { load(mode); }, [mode, load]);
+  const payAndStart = async () => {
+    if (paying) return;
+    setPaying(true); setFeeError(null);
+    const r = await payFee(FEE, GAME_XP_FEES.puzzles.gameTitle);
+    setPaying(false);
+    if (r === 'ok') { haptics.medium(); setStarted(true); load(); }
+    else if (r === 'low') { haptics.error(); setFeeError(`You need ${FEE} XP to start.`); }
+    else setFeeError('Could not start. Check your connection and try again.');
+  };
 
   const reset = () => {
     if (!puzzle) return;
@@ -109,7 +121,7 @@ export default function PuzzlesScreen() {
     if (!user || !profile) return;
     if (wasSolved(puzzle.puzzleId)) { setEarned(0); return; } // replay: no XP twice for the same puzzle
     try {
-      const r = await submitLichessPuzzleAttempt(user.uid, profile, puzzle.puzzleId, puzzle.rating, mode === 'daily');
+      const r = await submitLichessPuzzleAttempt(user.uid, profile, puzzle.puzzleId, puzzle.rating, false);
       profileRef.current = r.updatedProfile;
       setEarned(r.pointsAwarded);
       refreshProfile().catch(() => {});
@@ -189,32 +201,48 @@ export default function PuzzlesScreen() {
   };
 
   const side = puzzle?.playerColor === 'black' ? 'Black' : 'White';
-  const reward = mode === 'daily' ? 100 : 50;
+  const muteBtn = (
+    <button aria-label={muted ? 'Sound on' : 'Mute'} onClick={() => { haptics.selection(); setMuted(puzzleAudio.toggleMute()); }} className="native-press w-11 h-11 mr-1 rounded-full flex items-center justify-center text-slate-300">
+      {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+    </button>
+  );
+
+  /* ------------------------------------------------------------------ LOBBY (entry fee, once per visit) */
+  if (!started) {
+    const points = userProfile?.points ?? 0;
+    return (
+      <div className="pb-6">
+        <GameHeader title="Puzzles" subtitle="Train your tactics" right={muteBtn} />
+        {authLoading ? null : !user ? (
+          <SignInCard game="Puzzles" blurb={`Solve endless tactics puzzles and earn +${REWARD} XP for each one.`} />
+        ) : userProfile && points < FEE ? (
+          <NotEnoughXpCard fee={FEE} points={points} />
+        ) : (
+          <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
+            <span className="w-12 h-12 rounded-xl bg-sky-400/10 text-sky-300 flex items-center justify-center"><Puzzle className="w-6 h-6" /></span>
+            <p className="mt-3 text-lg font-bold text-white">Endless tactics puzzles</p>
+            <p className="mt-1 text-sm text-slate-400">Find the best move. Pay once and solve as many puzzles as you like.</p>
+            <div className="mt-4">
+              <FeeRules rows={[
+                { label: 'Entry fee', value: `${FEE} XP`, tone: 'text-slate-100' },
+                { label: 'Each puzzle solved', value: `+${REWARD} XP`, tone: 'text-emerald-300' },
+                { label: 'Each wrong move', value: '-10 XP', tone: 'text-rose-300' },
+              ]} />
+            </div>
+            <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP.</p>
+            {feeError && <p className="mt-2 text-sm text-rose-300">{feeError}</p>}
+            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+              <Play className="w-4 h-4 fill-slate-950" /> {paying ? 'Starting…' : `Start · ${FEE} XP`}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="pb-40">
-      <GameHeader
-        title="Puzzles"
-        subtitle={mode === 'daily' ? `Daily puzzle · +${reward} XP` : `Practice · +${reward} XP each`}
-        right={
-          <button aria-label={muted ? 'Sound on' : 'Mute'} onClick={() => { haptics.selection(); setMuted(puzzleAudio.toggleMute()); }} className="native-press w-11 h-11 mr-1 rounded-full flex items-center justify-center text-slate-300">
-            {muted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-          </button>
-        }
-      />
-
-      {/* Mode switch */}
-      <div className="mx-4 mb-3 grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-900 border border-slate-800">
-        {([['daily', 'Daily'], ['infinite', 'Practice']] as const).map(([id, label]) => (
-          <button key={id} onClick={() => { if (mode !== id) { haptics.selection(); setMode(id); } }}
-            className={`native-press py-2.5 rounded-xl text-sm font-bold ${mode === id ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}`}>
-            {label}
-          </button>
-        ))}
-        <button onClick={() => { haptics.light(); navigate('/play-zone/storm'); }} className="native-press py-2.5 rounded-xl text-sm font-bold text-purple-300 flex items-center justify-center gap-1">
-          <Zap className="w-4 h-4" /> Storm
-        </button>
-      </div>
+      <GameHeader title="Puzzles" subtitle={`Practice · +${REWARD} XP each`} right={muteBtn} />
 
       {/* Turn line */}
       <div className="mx-4 mb-2 flex items-center justify-between text-sm">
@@ -235,7 +263,7 @@ export default function PuzzlesScreen() {
         ) : loadError || !puzzle ? (
           <div className="aspect-square w-full flex flex-col items-center justify-center gap-3 bg-slate-900/60 px-8 text-center">
             <p className="text-slate-300">Couldn’t load a puzzle. Check your connection.</p>
-            <button onClick={() => load(mode)} className="native-press px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Try again</button>
+            <button onClick={() => load()} className="native-press px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Try again</button>
           </div>
         ) : (
           <ChessBoard key={puzzle.puzzleId} chess={chess} orientation={puzzle.playerColor} onMove={onMove}
@@ -267,7 +295,7 @@ export default function PuzzlesScreen() {
           <button onClick={reset} disabled={loading || !puzzle} className="native-press py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40">
             <RotateCcw className="w-4 h-4" /> Reset
           </button>
-          <button onClick={() => { haptics.light(); if (mode === 'daily') setMode('infinite'); else load('infinite'); }} disabled={loading} className="native-press py-3.5 rounded-2xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1 disabled:opacity-40">
+          <button onClick={() => { haptics.light(); load(); }} disabled={loading} className="native-press py-3.5 rounded-2xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1 disabled:opacity-40">
             Next <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -285,7 +313,7 @@ export default function PuzzlesScreen() {
               {earned === 0 && <p className="text-xs text-slate-500 mt-1">Already solved before, or today’s XP limit reached.</p>}
             </div>
           )}
-          <button onClick={() => { haptics.light(); if (mode === 'daily') setMode('infinite'); else load('infinite'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+          <button onClick={() => { haptics.light(); load(); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
             Next puzzle <ChevronRight className="w-4 h-4" />
           </button>
           <button onClick={reset} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Replay this puzzle</button>
