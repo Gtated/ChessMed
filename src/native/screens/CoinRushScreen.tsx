@@ -237,8 +237,8 @@ export default function CoinRushScreen() {
       <div className="pb-6">
         <GameHeader title="Knight Coin Rush" subtitle={`${RUSH_LEVELS.length} levels · knight moves only`} />
         {phase === 'finished' && (
-          <div className="mx-4 mb-3 rounded-2xl p-4 bg-amber-400/10 border border-amber-400/30 flex items-center gap-3">
-            <Trophy className="w-8 h-8 text-amber-300 shrink-0" />
+          <div className="mx-4 mb-3 rounded-2xl p-4 bg-green-500/10 border border-green-500/30 flex items-center gap-3">
+            <Trophy className="w-8 h-8 text-green-400 shrink-0" />
             <div><p className="font-bold text-white">All levels cleared!</p><p className="text-sm text-slate-300">You earned +{runXp} XP this run.</p></div>
           </div>
         )}
@@ -268,7 +268,7 @@ export default function CoinRushScreen() {
             </div>
             <p className="mt-3 text-xs text-slate-500">You have {balance.toLocaleString()} XP.</p>
             {feeError && <p className="mt-2 text-sm text-rose-300">{feeError}</p>}
-            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
               <Play className="w-4 h-4 fill-slate-950" /> {paying ? 'Starting…' : `Start · ${FEE} XP`}
             </button>
           </div>
@@ -299,7 +299,7 @@ export default function CoinRushScreen() {
         <Hud icon={<Heart className="w-4 h-4 text-rose-400 fill-rose-400" />} value={`${lives}`} label="Hearts" />
         <Hud icon={<Timer className="w-4 h-4 text-sky-300" />} value={`${timeLeft}s`} label="Time" warn={timeLeft <= 10 && phase === 'playing'} />
         <Hud icon={<Footprints className="w-4 h-4 text-slate-300" />} value={`${movesLeft}`} label="Moves" warn={movesLeft <= 3} />
-        <Hud icon={<Coins className="w-4 h-4 text-amber-300" />} value={`${level.coins.length - coins.length}/${level.coins.length}`} label="Coins" />
+        <Hud icon={<Coins className="w-4 h-4 text-green-400" />} value={`${level.coins.length - coins.length}/${level.coins.length}`} label="Coins" />
       </div>
 
       {/* Board */}
@@ -320,7 +320,7 @@ export default function CoinRushScreen() {
                 {hot && <span className="absolute inset-0 bg-rose-600/25" />}
                 {wall && <span className="text-base">🧱</span>}
                 {exit && <span className={`text-xl ${exitOpen ? '' : 'opacity-40 grayscale'}`}>🏰</span>}
-                {coin && <span className="absolute w-[52%] h-[52%] rounded-full bg-amber-400 border-2 border-amber-200 shadow-md shadow-amber-700/60 flex items-center justify-center text-[10px] font-black text-amber-900">₵</span>}
+                {coin && <span className="absolute w-[52%] h-[52%] rounded-full bg-green-500 border-2 border-green-300 shadow-md shadow-green-800/60 flex items-center justify-center text-[10px] font-black text-green-950">₵</span>}
                 {enemy && <span className="absolute text-[180%] leading-none text-slate-950 drop-shadow">{enemy.type === 'rook' ? '♜' : '♝'}</span>}
                 {canGo && <span className={`absolute ${coin || exit ? 'inset-[6%] rounded-full border-4 border-emerald-500/80' : 'w-[30%] h-[30%] rounded-full bg-emerald-600/70'}`} />}
                 {isKnight && <span className="absolute text-[200%] leading-none text-white" style={{ textShadow: '0 0 2px #000, 0 2px 4px rgba(0,0,0,.6)' }}>♞</span>}
@@ -336,7 +336,7 @@ export default function CoinRushScreen() {
             <p className="mt-1 text-xl font-bold text-white">{level.name}</p>
             <p className="mt-2 text-sm text-slate-300 leading-relaxed">{level.tips}</p>
             <p className="mt-3 text-xs text-slate-500">{level.moveLimit} moves · {level.timeLimit} s · {level.coins.length} coins</p>
-            <button onClick={() => { haptics.medium(); sound(523, 0.12); setPhase('playing'); }} className="native-press mt-5 px-8 py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center gap-2">
+            <button onClick={() => { haptics.medium(); sound(523, 0.12); setPhase('playing'); }} className="native-press mt-5 px-8 py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center gap-2">
               <Play className="w-4 h-4 fill-slate-950" /> Go
             </button>
           </div>
@@ -364,7 +364,7 @@ export default function CoinRushScreen() {
           <p className="mt-2 text-2xl font-extrabold text-white">Level cleared!</p>
           <p className="mt-1 text-sm text-slate-400">Score {score.toLocaleString()} · {lives} heart{lives === 1 ? '' : 's'} left</p>
           {user && <p className="mt-3 text-lg font-bold text-emerald-300">{levelXp === null ? 'Saving XP…' : `+${levelXp} XP`}</p>}
-          <button onClick={nextLevel} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+          <button onClick={nextLevel} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
             {levelIdx < RUSH_LEVELS.length - 1 ? 'Next level' : 'Finish'} <ChevronRight className="w-4 h-4" />
           </button>
           <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Back to games</button>
@@ -376,7 +376,7 @@ export default function CoinRushScreen() {
           <span className="text-5xl">💔</span>
           <p className="mt-2 text-2xl font-extrabold text-white">Out of hearts</p>
           <p className="mt-1 text-sm text-slate-400">You reached level {level.number}. {user ? '100 XP was lost.' : ''}</p>
-          <button onClick={retry} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2">
+          <button onClick={retry} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2">
             <RotateCcw className="w-4 h-4" /> {levelIdx === 0 ? 'Try again' : `Retry level ${level.number}`}
           </button>
           <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Back to games</button>

@@ -79,15 +79,15 @@ export default function ReferScreen() {
       ) : (
         <div className="mx-4 space-y-3">
           {/* Your code */}
-          <div className="rounded-2xl p-5 bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30 text-center">
-            <Gift className="w-10 h-10 mx-auto text-amber-400" />
+          <div className="rounded-2xl p-5 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30 text-center">
+            <Gift className="w-10 h-10 mx-auto text-green-500" />
             <p className="mt-2 text-lg font-bold text-white">Invite a friend, you both get {xp.toLocaleString()} XP</p>
             <p className="mt-1 text-sm text-slate-400">They enter your code in the app, then play the Daily Quiz or any game.</p>
-            <button onClick={copy} className="native-press mt-4 mx-auto px-5 py-3 rounded-xl bg-slate-950/70 border border-amber-400/40 flex items-center gap-3">
-              <span className="text-2xl font-extrabold tracking-[0.25em] text-amber-300">{state.code}</span>
+            <button onClick={copy} className="native-press mt-4 mx-auto px-5 py-3 rounded-xl bg-slate-950/70 border border-green-500/40 flex items-center gap-3">
+              <span className="text-2xl font-extrabold tracking-[0.25em] text-green-400">{state.code}</span>
               {copied ? <CheckCircle2 className="w-5 h-5 text-emerald-400" /> : <Copy className="w-5 h-5 text-slate-400" />}
             </button>
-            <button onClick={share} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2">
+            <button onClick={share} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2">
               <Share2 className="w-4 h-4" /> Share my code
             </button>
           </div>
@@ -103,7 +103,7 @@ export default function ReferScreen() {
             <div className="rounded-2xl p-4 bg-slate-900/80 border border-slate-800 flex items-start gap-3">
               {state.referral.status === 'rewarded'
                 ? <><CheckCircle2 className="w-5 h-5 mt-0.5 text-emerald-400 shrink-0" /><p className="text-sm text-slate-300">You joined with a friend's code and got your {xp.toLocaleString()} XP bonus.</p></>
-                : <><Clock className="w-5 h-5 mt-0.5 text-amber-300 shrink-0" /><p className="text-sm text-slate-300">Friend's code added. Play the Daily Quiz or any game to unlock {xp.toLocaleString()} XP for you both.</p></>}
+                : <><Clock className="w-5 h-5 mt-0.5 text-green-400 shrink-0" /><p className="text-sm text-slate-300">Friend's code added. Play the Daily Quiz or any game to unlock {xp.toLocaleString()} XP for you both.</p></>}
             </div>
           ) : state.canEnterCode ? (
             <div className="rounded-2xl p-4 bg-slate-900/80 border border-slate-800">
@@ -112,8 +112,8 @@ export default function ReferScreen() {
               <div className="mt-3 flex gap-2">
                 <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
                   placeholder="ABC234" autoCapitalize="characters" autoCorrect="off" spellCheck={false}
-                  className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white tracking-[0.2em] font-bold placeholder:text-slate-600 outline-none focus:border-amber-400/60" />
-                <button onClick={claim} disabled={busy || code.length !== 6} className="native-press px-5 rounded-xl bg-amber-400 text-slate-950 font-bold disabled:opacity-40">
+                  className="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white tracking-[0.2em] font-bold placeholder:text-slate-600 outline-none focus:border-green-500/60" />
+                <button onClick={claim} disabled={busy || code.length !== 6} className="native-press px-5 rounded-xl bg-green-500 text-slate-950 font-bold disabled:opacity-40">
                   {busy ? '…' : 'Add'}
                 </button>
               </div>

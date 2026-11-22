@@ -155,7 +155,7 @@ export default function QuizScreen() {
       <div className="pb-6">
         {header}
         <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
-          <span className="w-12 h-12 rounded-xl bg-amber-400/10 text-amber-300 flex items-center justify-center"><HelpCircle className="w-6 h-6" /></span>
+          <span className="w-12 h-12 rounded-xl bg-green-500/10 text-green-400 flex items-center justify-center"><HelpCircle className="w-6 h-6" /></span>
           <p className="mt-3 text-lg font-bold text-white">Today’s question</p>
           <p className="mt-1 text-sm text-slate-400">{CATEGORY[quiz.type] || 'Daily quiz'} · one try only</p>
           <div className="mt-4">
@@ -178,7 +178,7 @@ export default function QuizScreen() {
           ) : (
             <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. A correct answer also grows your streak.</p>
           )}
-          <button onClick={() => { haptics.medium(); setStarted(true); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">
+          <button onClick={() => { haptics.medium(); setStarted(true); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">
             Start · {ENTRY_FEE} XP entry
           </button>
         </div>
@@ -194,13 +194,13 @@ export default function QuizScreen() {
       <Answers quiz={quiz} selected={selected} reveal={!!result} disabled={!!result || submitting} onPick={(i) => { haptics.selection(); setSelected(i); }} />
       {result && quiz.explanation && <Explanation text={quiz.explanation} />}
 
-      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #090d16 70%, rgba(9,13,22,0))' }}>
+      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 70%, rgba(15, 23, 42,0))' }}>
         {result ? (
           <button onClick={() => { haptics.light(); setSheetOpen(true); }} className="native-press w-full py-4 rounded-2xl border border-slate-700 bg-slate-900 text-white font-bold">
             See result
           </button>
         ) : (
-          <button onClick={submit} disabled={selected === null || submitting} className="native-press w-full py-4 rounded-2xl bg-amber-400 text-slate-950 font-extrabold disabled:opacity-40">
+          <button onClick={submit} disabled={selected === null || submitting} className="native-press w-full py-4 rounded-2xl bg-green-500 text-slate-950 font-extrabold disabled:opacity-40">
             {submitting ? 'Checking…' : selected === null ? 'Pick an answer' : 'Submit answer'}
           </button>
         )}
@@ -213,7 +213,7 @@ export default function QuizScreen() {
             <p className="mt-2 text-2xl font-extrabold text-white">{result.correct ? 'Correct!' : 'Not this time'}</p>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
-                <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-amber-400" /> XP</p>
+                <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-green-500" /> XP</p>
                 <p className={`text-2xl font-extrabold ${result.xpDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{result.xpDelta >= 0 ? '+' : ''}{result.xpDelta}</p>
               </div>
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
@@ -221,10 +221,10 @@ export default function QuizScreen() {
                 <p className="text-2xl font-extrabold text-white">{result.streak} day{result.streak === 1 ? '' : 's'}</p>
               </div>
             </div>
-            {result.xpDelta > WIN_XP && <p className="mt-3 text-sm font-semibold text-amber-300">Includes a streak milestone bonus!</p>}
-            {result.newBadges.length > 0 && <p className="mt-2 text-sm text-amber-300">New badge unlocked — see your Profile.</p>}
+            {result.xpDelta > WIN_XP && <p className="mt-3 text-sm font-semibold text-green-400">Includes a streak milestone bonus!</p>}
+            {result.newBadges.length > 0 && <p className="mt-2 text-sm text-green-400">New badge unlocked — see your Profile.</p>}
             <p className="mt-3 text-sm text-slate-400 flex items-center justify-center gap-1"><Clock className="w-3.5 h-3.5" /> Next question in {istCountdown()}</p>
-            <button onClick={() => { haptics.light(); setSheetOpen(false); navigate('/play-zone'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+            <button onClick={() => { haptics.light(); setSheetOpen(false); navigate('/play-zone'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
               More games <ChevronRight className="w-4 h-4" />
             </button>
             <button onClick={() => setSheetOpen(false)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">
@@ -240,7 +240,7 @@ export default function QuizScreen() {
 function QuestionCard({ quiz }: { quiz: QuizQuestion }) {
   return (
     <div className="mx-4 mt-3 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
-      <p className="text-xs font-semibold text-amber-300">{CATEGORY[quiz.type] || 'Daily quiz'}</p>
+      <p className="text-xs font-semibold text-green-400">{CATEGORY[quiz.type] || 'Daily quiz'}</p>
       <p className="mt-2 text-lg font-bold text-white leading-snug">{quiz.question}</p>
     </div>
   );
@@ -255,11 +255,11 @@ function Answers({ quiz, selected, reveal, disabled, onPick }: { quiz: QuizQuest
         const tone = reveal
           ? isAnswer ? 'border-emerald-500 bg-emerald-500/15 text-white'
             : isPicked ? 'border-rose-500 bg-rose-500/15 text-white' : 'border-slate-800 bg-slate-900/60 text-slate-500'
-          : isPicked ? 'border-amber-400 bg-amber-400/10 text-white' : 'border-slate-800 bg-slate-900/80 text-slate-100';
+          : isPicked ? 'border-green-500 bg-green-500/10 text-white' : 'border-slate-800 bg-slate-900/80 text-slate-100';
         return (
           <li key={i}>
             <button disabled={disabled || reveal} onClick={() => onPick(i)} className={`native-press w-full min-h-[60px] flex items-center gap-3 px-4 py-3 rounded-2xl border-2 text-left text-base font-semibold ${tone}`}>
-              <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${isPicked && !reveal ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{String.fromCharCode(65 + i)}</span>
+              <span className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${isPicked && !reveal ? 'bg-green-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{String.fromCharCode(65 + i)}</span>
               <span className="flex-1">{opt}</span>
               {reveal && isAnswer && <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />}
               {reveal && isPicked && !isAnswer && <XCircle className="w-5 h-5 text-rose-400 shrink-0" />}

@@ -20,7 +20,7 @@ function Avatar({ p, size = 40, ring = '' }: { p: UserProfile; size?: number; ri
   return p.photoURL ? (
     <img src={p.photoURL} alt="" style={style} className={`rounded-full object-cover bg-slate-800 ${ring}`} loading="lazy" />
   ) : (
-    <div style={{ ...style, fontSize: size * 0.4 }} className={`rounded-full bg-slate-800 text-amber-300 font-bold flex items-center justify-center ${ring}`}>
+    <div style={{ ...style, fontSize: size * 0.4 }} className={`rounded-full bg-slate-800 text-green-400 font-bold flex items-center justify-center ${ring}`}>
       {nameOf(p).charAt(0).toUpperCase()}
     </div>
   );
@@ -106,7 +106,7 @@ export default function RanksScreen() {
       {searching && (
         <input
           autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search players"
-          className="mt-3 w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder:text-slate-500 outline-none focus:border-amber-400/60"
+          className="mt-3 w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder:text-slate-500 outline-none focus:border-green-500/60"
         />
       )}
 
@@ -114,7 +114,7 @@ export default function RanksScreen() {
       <div className="mt-4 p-1 rounded-2xl bg-slate-900 border border-slate-800 grid grid-cols-2 gap-1" role="tablist">
         {([['global', 'All-time XP'], ['daily', "Today's XP"]] as [Tab, string][]).map(([id, label]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => switchTab(id)}
-            className={`native-press py-2.5 rounded-xl text-sm font-bold transition-colors ${tab === id ? 'bg-amber-400 text-slate-950' : 'text-slate-400'}`}>
+            className={`native-press py-2.5 rounded-xl text-sm font-bold transition-colors ${tab === id ? 'bg-green-500 text-slate-950' : 'text-slate-400'}`}>
             {label}
           </button>
         ))}
@@ -122,9 +122,9 @@ export default function RanksScreen() {
 
       {/* Daily challenge banner */}
       {tab === 'daily' && (
-        <div className="mt-3 rounded-2xl p-4 bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30">
+        <div className="mt-3 rounded-2xl p-4 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-amber-300 font-bold text-sm"><Medal className="w-4 h-4" /> Daily Challenge</span>
+            <span className="flex items-center gap-1.5 text-green-400 font-bold text-sm"><Medal className="w-4 h-4" /> Daily Challenge</span>
             <span className="flex items-center gap-1 text-xs text-slate-300"><Clock className="w-3.5 h-3.5" /> resets in {clock}</span>
           </div>
           <p className="mt-2 text-sm text-slate-300">Earn the most XP today. <b className="text-white">#1</b> wins a real medal, <b className="text-white">#2–5</b> get a 30% course coupon.</p>
@@ -139,18 +139,18 @@ export default function RanksScreen() {
             <span className="block text-sm text-slate-400">Sign in to join the leaderboard.</span>
           </button>
         ) : (
-          <div className="rounded-2xl p-4 bg-slate-900/80 border border-amber-400/30 flex items-center gap-3">
-            <Avatar p={userProfile} size={44} ring="ring-2 ring-amber-400/70" />
+          <div className="rounded-2xl p-4 bg-slate-900/80 border border-green-500/30 flex items-center gap-3">
+            <Avatar p={userProfile} size={44} ring="ring-2 ring-green-500/70" />
             <div className="flex-1 min-w-0">
               <p className="text-xs text-slate-400">Your rank</p>
               <p className="font-bold text-white truncate">{nameOf(userProfile)}</p>
             </div>
             <div className="text-right">
-              <p className="text-xl font-extrabold text-amber-400">{myIndex >= 0 ? `#${myIndex + 1}` : '—'}</p>
+              <p className="text-xl font-extrabold text-green-500">{myIndex >= 0 ? `#${myIndex + 1}` : '—'}</p>
               <p className="text-xs text-slate-400">{xpOf(userProfile, tab).toLocaleString()} XP</p>
             </div>
             {myIndex >= 0 && (
-              <button aria-label="Share your rank" onClick={shareRank} className="native-press w-10 h-10 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+              <button aria-label="Share your rank" onClick={shareRank} className="native-press w-10 h-10 rounded-full bg-green-500 text-slate-950 flex items-center justify-center shrink-0">
                 <Share2 className="w-5 h-5" />
               </button>
             )}
@@ -172,7 +172,7 @@ export default function RanksScreen() {
           <WifiOff className="w-10 h-10 mx-auto text-slate-600" />
           <p className="mt-3 text-slate-300 font-semibold">Couldn’t load the rankings</p>
           <p className="text-sm text-slate-500">Check your connection and try again.</p>
-          <button onClick={() => load(tab, true)} className="native-press mt-4 px-6 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Retry</button>
+          <button onClick={() => load(tab, true)} className="native-press mt-4 px-6 py-2.5 rounded-xl bg-green-500 text-slate-950 font-bold">Retry</button>
         </div>
       ) : !list.length ? (
         <p className="mt-10 text-center text-slate-500">{tab === 'daily' ? 'No one has earned XP yet today. Be the first!' : 'No players yet.'}</p>
@@ -184,14 +184,14 @@ export default function RanksScreen() {
               {podium.map((p) => {
                 const rank = list.indexOf(p) + 1;
                 const gold = rank === 1;
-                const tone = rank === 1 ? 'text-amber-400 border-amber-400/50' : rank === 2 ? 'text-slate-200 border-slate-400/40' : 'text-orange-400 border-orange-500/40';
+                const tone = rank === 1 ? 'text-green-500 border-green-500/50' : rank === 2 ? 'text-slate-200 border-slate-400/40' : 'text-orange-400 border-orange-500/40';
                 return (
-                  <div key={p.uid} className={`rounded-2xl border bg-slate-900/80 px-2 pb-3 pt-3 text-center ${tone} ${gold ? 'pb-5 -translate-y-2' : ''} ${p.uid === user?.uid ? 'ring-2 ring-amber-400/60' : ''}`}>
-                    {gold ? <Crown className="w-5 h-5 mx-auto mb-1 text-amber-400" /> : <span className="block text-sm font-extrabold mb-1">#{rank}</span>}
+                  <div key={p.uid} className={`rounded-2xl border bg-slate-900/80 px-2 pb-3 pt-3 text-center ${tone} ${gold ? 'pb-5 -translate-y-2' : ''} ${p.uid === user?.uid ? 'ring-2 ring-green-500/60' : ''}`}>
+                    {gold ? <Crown className="w-5 h-5 mx-auto mb-1 text-green-500" /> : <span className="block text-sm font-extrabold mb-1">#{rank}</span>}
                     <div className="flex justify-center"><Avatar p={p} size={gold ? 56 : 48} /></div>
                     <p className="mt-2 text-xs font-semibold text-white truncate">{nameOf(p)}</p>
                     <p className="text-sm font-extrabold">{xpOf(p, tab).toLocaleString()}<span className="text-[10px] font-semibold text-slate-400"> XP</span></p>
-                    {prize(rank) && <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/15 text-amber-300">{prize(rank)}</span>}
+                    {prize(rank) && <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-500/15 text-green-400">{prize(rank)}</span>}
                   </div>
                 );
               })}
@@ -205,11 +205,11 @@ export default function RanksScreen() {
                 const rank = q ? list.indexOf(p) + 1 : restOffset + i + 1;
                 const me = p.uid === user?.uid;
                 return (
-                  <li key={p.uid} className={`flex items-center gap-3 px-3 py-3 ${me ? 'bg-amber-400/10' : ''}`}>
+                  <li key={p.uid} className={`flex items-center gap-3 px-3 py-3 ${me ? 'bg-green-500/10' : ''}`}>
                     <span className="w-8 text-center text-sm font-bold text-slate-400">{rank}</span>
                     <Avatar p={p} size={38} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{nameOf(p)}{me && <span className="ml-1.5 text-[10px] text-amber-300 font-bold">YOU</span>}</p>
+                      <p className="text-sm font-semibold text-white truncate">{nameOf(p)}{me && <span className="ml-1.5 text-[10px] text-green-400 font-bold">YOU</span>}</p>
                       <p className="text-xs text-slate-500">{p.gamesPlayed || 0} games{prize(rank) ? ` · ${prize(rank)}` : ''}</p>
                     </div>
                     <span className="text-sm font-extrabold text-white">{xpOf(p, tab).toLocaleString()}<span className="text-[10px] text-slate-500 font-semibold"> XP</span></span>

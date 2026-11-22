@@ -36,11 +36,11 @@ export function GameHeader({ title, subtitle, right }: { title: string; subtitle
 export function SignInCard({ game, blurb }: { game: string; blurb: string }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="mx-4 rounded-2xl p-5 bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30 text-center">
-      <span className="mx-auto w-14 h-14 rounded-2xl bg-slate-950/60 flex items-center justify-center text-amber-400"><Lock className="w-7 h-7" /></span>
+    <div className="mx-4 rounded-2xl p-5 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30 text-center">
+      <span className="mx-auto w-14 h-14 rounded-2xl bg-slate-950/60 flex items-center justify-center text-green-500"><Lock className="w-7 h-7" /></span>
       <p className="mt-3 text-lg font-bold text-white">Sign in to play {game}</p>
       <p className="mt-1 text-sm text-slate-400">{blurb}</p>
-      <button onClick={() => { haptics.light(); setOpen(true); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">
+      <button onClick={() => { haptics.light(); setOpen(true); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">
         Sign in / Play as guest
       </button>
       <PlayAuthModal isOpen={open} onClose={() => setOpen(false)} />
@@ -58,7 +58,7 @@ export function NotEnoughXpCard({ fee, points }: { fee: number; points: number }
       <p className="mt-1 text-sm text-slate-400">
         This game needs <b className="text-white">{fee} XP</b> and you have <b className="text-white">{points.toLocaleString()} XP</b>. Earn XP in free games like Chess Basics and the Arena, then come back.
       </p>
-      <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+      <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
         Earn XP in free games <ChevronRight className="w-4 h-4" />
       </button>
     </div>

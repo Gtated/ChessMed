@@ -26,7 +26,7 @@ const GROUPS: { title: string; games: Game[] }[] = [
   {
     title: 'Daily',
     games: [
-      { to: '/play-zone/quiz', icon: HelpCircle, title: 'Daily Quiz', sub: 'One question a day keeps your streak alive', feeKey: 'quiz', tone: 'text-amber-300 bg-amber-400/10' },
+      { to: '/play-zone/quiz', icon: HelpCircle, title: 'Daily Quiz', sub: 'One question a day keeps your streak alive', feeKey: 'quiz', tone: 'text-green-400 bg-green-500/10' },
       { to: '/play-zone/guess-player', icon: UserSearch, title: 'Guess the Player', sub: 'Name the legend from the clues', feeKey: 'guess-player', feeLabel: '150 XP per run', reward: 'Up to +150 XP per legend, until you miss', tone: 'text-fuchsia-300 bg-fuchsia-400/10' },
     ],
   },
@@ -63,9 +63,9 @@ export default function PlayHubScreen() {
     <div className="pb-6">
       <ScreenHeader title="Play" subtitle="Every game earns XP towards real prizes" />
 
-      {/* Featured: the single strong yellow card on this screen */}
+      {/* Featured: the single strong green card on this screen */}
       <div className="px-4">
-        <button onClick={() => go(ARENA.to)} className="native-press w-full rounded-2xl p-5 flex items-center gap-4 text-left bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950">
+        <button onClick={() => go(ARENA.to)} className="native-press w-full rounded-2xl p-5 flex items-center gap-4 text-left bg-gradient-to-br from-green-500 to-green-700 text-slate-950">
           <Swords className="w-10 h-10 shrink-0" />
           <span className="flex-1 min-w-0">
             <span className="block text-xl font-extrabold leading-tight">{ARENA.title}</span>
@@ -95,7 +95,7 @@ export default function PlayHubScreen() {
                       <span className="block text-sm text-slate-400">{g.sub}</span>
                       <span className="mt-2 flex flex-wrap gap-1.5">
                         <Chip className={fee ? 'bg-slate-800 text-slate-200' : 'bg-emerald-500/15 text-emerald-300'}>{feeText}</Chip>
-                        {reward && <Chip className="bg-amber-400/10 text-amber-300">{reward}</Chip>}
+                        {reward && <Chip className="bg-green-500/10 text-green-400">{reward}</Chip>}
                       </span>
                     </span>
                     <ChevronRight className="w-5 h-5 shrink-0 text-slate-500" />

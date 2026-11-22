@@ -123,7 +123,7 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
   const disabled = !!busy;
 
   return (
-    <div className="fixed inset-0 z-[90] bg-[#090d16] overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-label="Sign in">
+    <div className="fixed inset-0 z-[90] bg-[#0F172A] overflow-y-auto overscroll-contain" role="dialog" aria-modal="true" aria-label="Sign in">
       <div className="min-h-full flex flex-col max-w-md mx-auto px-5" style={{ paddingTop: 'calc(12px + var(--sat, 0px))', paddingBottom: 'calc(24px + var(--sab, 0px))' }}>
         {/* Close */}
         <div className="flex justify-end">
@@ -134,7 +134,7 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
 
         {/* Brand */}
         <div className="text-center">
-          <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-4xl text-amber-400">♞</div>
+          <div className="mx-auto w-16 h-16 rounded-2xl bg-green-500/15 border border-green-500/30 flex items-center justify-center text-4xl text-green-500">♞</div>
           <h2 className="mt-4 text-2xl font-bold text-white">
             {mode === 'signup' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Sign in to ChessMed'}
           </h2>
@@ -144,7 +144,7 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
           {mode !== 'reset' && (
             <div className="mt-4 flex justify-center gap-4 text-xs text-slate-400">
               <span className="flex items-center gap-1"><Flame className="w-3.5 h-3.5 text-orange-400" /> Streaks</span>
-              <span className="flex items-center gap-1"><Zap className="w-3.5 h-3.5 text-amber-400" /> XP</span>
+              <span className="flex items-center gap-1"><Zap className="w-3.5 h-3.5 text-green-500" /> XP</span>
               <span className="flex items-center gap-1"><Gift className="w-3.5 h-3.5 text-emerald-400" /> Real prizes</span>
             </div>
           )}
@@ -204,7 +204,7 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
 
           {mode === 'signin' && (
             <div className="flex justify-end">
-              <button type="button" onClick={() => switchMode('reset')} className="py-1 text-sm font-semibold text-amber-300">Forgot password?</button>
+              <button type="button" onClick={() => switchMode('reset')} className="py-1 text-sm font-semibold text-green-400">Forgot password?</button>
             </div>
           )}
 
@@ -219,8 +219,8 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
             </div>
           )}
 
-          {/* The one strong yellow button */}
-          <button type="submit" disabled={disabled} className="native-press w-full h-[52px] rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+          {/* The one strong green button */}
+          <button type="submit" disabled={disabled} className="native-press w-full h-[52px] rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
             {busy === 'email' && <Loader2 className="w-5 h-5 animate-spin" />}
             {mode === 'signup' ? 'Create account' : mode === 'reset' ? 'Send reset link' : 'Sign in'}
           </button>
@@ -247,7 +247,7 @@ function Field({ icon, label, right, children }: { icon: React.ReactNode; label:
   return (
     <label className="block">
       <span className="block mb-1.5 text-xs font-semibold text-slate-400">{label}</span>
-      <span className="flex items-center gap-2 px-3.5 h-[52px] rounded-xl bg-slate-900 border border-slate-700 focus-within:border-amber-400/70">
+      <span className="flex items-center gap-2 px-3.5 h-[52px] rounded-xl bg-slate-900 border border-slate-700 focus-within:border-green-500/70">
         <span className="text-slate-500 shrink-0">{icon}</span>
         {children}
         {right}

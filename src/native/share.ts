@@ -1,5 +1,5 @@
 /**
- * App-only: "Share your achievement". Draws a branded square card (dark navy + amber) on a canvas,
+ * App-only: "Share your achievement". Draws a branded square card (dark navy + green) on a canvas,
  * saves it to the app cache and opens Android's share sheet (WhatsApp, Instagram, ...).
  * If the image step fails, it still shares the text + link.
  */
@@ -50,22 +50,22 @@ function drawCard(a: Achievement): string {
   const ctx = c.getContext('2d')!;
 
   const bg = ctx.createLinearGradient(0, 0, SIZE, SIZE);
-  bg.addColorStop(0, '#111827'); bg.addColorStop(1, '#090d16');
+  bg.addColorStop(0, '#111827'); bg.addColorStop(1, '#0F172A');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, SIZE, SIZE);
 
-  // Soft amber glow behind the number
+  // Soft green glow behind the number
   const glow = ctx.createRadialGradient(SIZE / 2, SIZE * 0.47, 40, SIZE / 2, SIZE * 0.47, 460);
-  glow.addColorStop(0, 'rgba(251,191,36,0.28)'); glow.addColorStop(1, 'rgba(251,191,36,0)');
+  glow.addColorStop(0, 'rgba(34,197,94,0.28)'); glow.addColorStop(1, 'rgba(34,197,94,0)');
   ctx.fillStyle = glow; ctx.fillRect(0, 0, SIZE, SIZE);
 
   // Border
-  ctx.strokeStyle = 'rgba(251,191,36,0.55)'; ctx.lineWidth = 8;
+  ctx.strokeStyle = 'rgba(34,197,94,0.55)'; ctx.lineWidth = 8;
   ctx.strokeRect(36, 36, SIZE - 72, SIZE - 72);
 
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
 
   // Brand
-  ctx.fillStyle = '#fbbf24'; ctx.font = '800 64px system-ui, sans-serif';
+  ctx.fillStyle = '#22C55E'; ctx.font = '800 64px system-ui, sans-serif';
   ctx.fillText('♞ ChessMed', SIZE / 2, 170);
 
   if (a.emoji) { ctx.font = '120px system-ui, sans-serif'; ctx.fillText(a.emoji, SIZE / 2, 380); }
@@ -76,7 +76,7 @@ function drawCard(a: Achievement): string {
   ctx.fillStyle = '#e2e8f0'; ctx.font = '600 54px system-ui, sans-serif';
   wrapCenter(ctx, a.label, a.emoji ? 690 : 660, SIZE - 200, 66);
 
-  ctx.fillStyle = '#fbbf24'; fit(ctx, a.name, '700', 56, SIZE - 200);
+  ctx.fillStyle = '#22C55E'; fit(ctx, a.name, '700', 56, SIZE - 200);
   ctx.fillText(a.name, SIZE / 2, 860);
 
   ctx.fillStyle = '#94a3b8'; ctx.font = '500 40px system-ui, sans-serif';

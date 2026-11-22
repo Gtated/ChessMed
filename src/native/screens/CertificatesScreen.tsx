@@ -101,7 +101,7 @@ export default function CertificatesScreen() {
         <div className="px-4 space-y-3" aria-busy="true"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>
       ) : certs.length === 0 ? (
         <div className="mx-4 rounded-2xl p-6 bg-slate-900/80 border border-slate-800 text-center">
-          <span className="mx-auto w-14 h-14 rounded-2xl bg-amber-400/10 flex items-center justify-center text-amber-400"><Award className="w-7 h-7" /></span>
+          <span className="mx-auto w-14 h-14 rounded-2xl bg-green-500/10 flex items-center justify-center text-green-500"><Award className="w-7 h-7" /></span>
           <p className="mt-3 text-lg font-bold text-white">{failed ? 'Could not load certificates' : 'No certificates yet'}</p>
           <p className="mt-1 text-sm text-slate-400">
             {failed
@@ -113,9 +113,9 @@ export default function CertificatesScreen() {
       ) : (
         <ul className="px-4 space-y-3">
           {certs.map((c) => (
-            <li key={c.code} className="rounded-2xl p-4 bg-gradient-to-br from-amber-500/10 to-slate-900 border border-amber-500/25">
+            <li key={c.code} className="rounded-2xl p-4 bg-gradient-to-br from-green-600/10 to-slate-900 border border-green-600/25">
               <div className="flex items-start gap-3">
-                <span className="w-11 h-11 shrink-0 rounded-xl bg-amber-400/15 flex items-center justify-center text-amber-300"><Award className="w-6 h-6" /></span>
+                <span className="w-11 h-11 shrink-0 rounded-xl bg-green-500/15 flex items-center justify-center text-green-400"><Award className="w-6 h-6" /></span>
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-white leading-snug">{c.title}</p>
                   <p className="text-xs text-slate-400 mt-0.5">{c.date}</p>
@@ -127,7 +127,7 @@ export default function CertificatesScreen() {
               </dl>
               <p className="mt-2 text-xs text-slate-500 font-mono">ID {c.code}</p>
               <div className="mt-3 grid grid-cols-3 gap-2">
-                <button onClick={() => { haptics.light(); openPdf(c); }} className="native-press col-span-3 py-3 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1.5">
+                <button onClick={() => { haptics.light(); openPdf(c); }} className="native-press col-span-3 py-3 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1.5">
                   Download PDF <ExternalLink className="w-4 h-4" />
                 </button>
                 <button onClick={() => copy(c)} className="native-press col-span-1 py-2.5 rounded-xl border border-slate-700 text-slate-200 text-sm font-semibold flex items-center justify-center gap-1">

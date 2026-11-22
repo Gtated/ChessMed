@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
   appId: 'com.chessmed.twa',
   appName: 'ChessMed',
   webDir: 'dist',
-  backgroundColor: '#090d16',
+  backgroundColor: '#0F172A',
   server: {
     androidScheme: 'https',
     cleartext: false,
@@ -19,13 +19,13 @@ const config: CapacitorConfig = {
     SplashScreen: {
       launchShowDuration: 0,
       launchAutoHide: false, // hidden by src/native/bootstrap.tsx once the first screen is painted
-      backgroundColor: '#090d16',
+      backgroundColor: '#0F172A',
       showSpinner: false,
       androidScaleType: 'CENTER_INSIDE',
     },
     StatusBar: {
       style: 'DARK',
-      backgroundColor: '#090d16',
+      backgroundColor: '#0F172A',
     },
     PushNotifications: {
       presentationOptions: ['badge', 'sound', 'alert'],

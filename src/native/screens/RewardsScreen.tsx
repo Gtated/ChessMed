@@ -10,14 +10,14 @@ import { BottomSheet } from '../gameUi';
 import { prizeProgress } from '../progress';
 
 const ITEM_ICON: Record<ShopItem['imageType'], { icon: typeof Gift; tone: string }> = {
-  wristband: { icon: Watch, tone: 'text-amber-300 bg-amber-400/10' },
+  wristband: { icon: Watch, tone: 'text-green-400 bg-green-500/10' },
   silver_medal: { icon: Medal, tone: 'text-slate-200 bg-slate-400/10' },
   gold_medal: { icon: Medal, tone: 'text-yellow-300 bg-yellow-400/10' },
   chess_set: { icon: Crown, tone: 'text-emerald-300 bg-emerald-400/10' },
 };
 
 const STATUS: Record<ShopOrder['status'], { label: string; tone: string; icon: typeof Package }> = {
-  pending_dispatch: { label: 'Preparing', tone: 'text-amber-300 bg-amber-400/10', icon: Package },
+  pending_dispatch: { label: 'Preparing', tone: 'text-green-400 bg-green-500/10', icon: Package },
   dispatched: { label: 'On the way', tone: 'text-sky-300 bg-sky-400/10', icon: Truck },
   delivered: { label: 'Delivered', tone: 'text-emerald-300 bg-emerald-400/10', icon: CheckCircle2 },
 };
@@ -77,19 +77,19 @@ export default function RewardsScreen() {
       <ScreenHeader title="Rewards" subtitle="Turn your XP into real prizes" />
 
       {/* Balance + milestone progress */}
-      <div className="mx-4 rounded-2xl p-4 bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30">
+      <div className="mx-4 rounded-2xl p-4 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30">
         {signedIn ? (
           <>
             <p className="text-xs text-slate-400">Your XP</p>
             <p className="flex items-center gap-2 text-3xl font-extrabold text-white">
-              <Zap className="w-6 h-6 text-amber-400" /> {points.toLocaleString()}
+              <Zap className="w-6 h-6 text-green-500" /> {points.toLocaleString()}
             </p>
             <div className="mt-4 flex justify-between text-xs">
               <span className="text-slate-300">Next prize milestone: <b className="text-white">{(prog.next / 1000).toLocaleString()}k XP</b></span>
-              <span className="text-amber-300 font-semibold">{prog.left.toLocaleString()} to go</span>
+              <span className="text-green-400 font-semibold">{prog.left.toLocaleString()} to go</span>
             </div>
             <div className="mt-1.5 h-2.5 rounded-full bg-slate-950/70 overflow-hidden">
-              <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-500" style={{ width: `${prog.pct}%` }} />
+              <div className="h-full rounded-full bg-gradient-to-r from-green-600 to-yellow-300 transition-all duration-500" style={{ width: `${prog.pct}%` }} />
             </div>
             <p className="mt-2 text-xs text-slate-400">Every 25,000 XP unlocks a physical prize milestone.</p>
           </>
@@ -97,7 +97,7 @@ export default function RewardsScreen() {
           <>
             <p className="font-semibold text-white">Earn XP, win real prizes</p>
             <p className="text-sm text-slate-400 mt-1">Sign in to see your XP balance and claim medals, wristbands and chess sets.</p>
-            <button onClick={() => { haptics.light(); setAuthOpen(true); }} className="native-press mt-3 w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-bold">
+            <button onClick={() => { haptics.light(); setAuthOpen(true); }} className="native-press mt-3 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-bold">
               Sign in / Play as guest
             </button>
           </>
@@ -112,13 +112,13 @@ export default function RewardsScreen() {
           const pct = Math.min(100, (points / item.xpCost) * 100);
           const { icon: Icon, tone } = ITEM_ICON[item.imageType] || ITEM_ICON.wristband;
           return (
-            <li key={item.id} className={`rounded-2xl border p-4 bg-slate-900/80 ${unlocked ? 'border-amber-400/40' : 'border-slate-800'}`}>
+            <li key={item.id} className={`rounded-2xl border p-4 bg-slate-900/80 ${unlocked ? 'border-green-500/40' : 'border-slate-800'}`}>
               <div className="flex items-start gap-3">
                 <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center ${tone}`}><Icon className="w-6 h-6" /></span>
                 <button onClick={() => { haptics.light(); setInfo(item); }} className="flex-1 min-w-0 text-left">
                   <p className="font-semibold text-white leading-snug">{item.title}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{item.shortDesc} <span className="text-amber-300/90 font-medium whitespace-nowrap">Details</span></p>
-                  <p className="mt-1.5 text-sm font-bold text-amber-300">{item.xpCost.toLocaleString()} XP</p>
+                  <p className="text-xs text-slate-400 mt-0.5">{item.shortDesc} <span className="text-green-400/90 font-medium whitespace-nowrap">Details</span></p>
+                  <p className="mt-1.5 text-sm font-bold text-green-400">{item.xpCost.toLocaleString()} XP</p>
                 </button>
                 {unlocked
                   ? <span className="shrink-0 px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300">Unlocked</span>
@@ -126,12 +126,12 @@ export default function RewardsScreen() {
               </div>
               {signedIn && !unlocked && (
                 <div className="mt-3">
-                  <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-amber-400/70" style={{ width: `${pct}%` }} /></div>
+                  <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-green-500/70" style={{ width: `${pct}%` }} /></div>
                   <p className="mt-1 text-xs text-slate-500">{(item.xpCost - points).toLocaleString()} XP more to unlock</p>
                 </div>
               )}
               {unlocked && item.inStock && (
-                <button onClick={() => claim(item)} className="native-press mt-3 w-full py-2.5 rounded-xl border border-amber-400/60 text-amber-300 font-bold">
+                <button onClick={() => claim(item)} className="native-press mt-3 w-full py-2.5 rounded-xl border border-green-500/60 text-green-400 font-bold">
                   Claim this prize
                 </button>
               )}
@@ -142,7 +142,7 @@ export default function RewardsScreen() {
       </ul>
 
       <button onClick={() => { haptics.light(); setInfo('how'); }} className="native-press mx-4 mt-3 w-[calc(100%-2rem)] flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-left">
-        <Info className="w-5 h-5 text-amber-400" />
+        <Info className="w-5 h-5 text-green-500" />
         <span className="flex-1 text-white">How claiming and delivery work</span>
         <ChevronRight className="w-4 h-4 text-slate-500" />
       </button>
@@ -190,7 +190,7 @@ export default function RewardsScreen() {
                   ['Delivered to your door', 'ChessMed sends your medal, chess set or wristband by courier, with tracking shown under Your orders.'],
                 ].map(([t, d], i) => (
                   <li key={t} className="flex gap-3">
-                    <span className="w-7 h-7 shrink-0 rounded-full bg-amber-400 text-slate-950 text-sm font-bold flex items-center justify-center">{i + 1}</span>
+                    <span className="w-7 h-7 shrink-0 rounded-full bg-green-500 text-slate-950 text-sm font-bold flex items-center justify-center">{i + 1}</span>
                     <div><p className="font-semibold text-white">{t}</p><p className="text-sm text-slate-400">{d}</p></div>
                   </li>
                 ))}
@@ -207,9 +207,9 @@ export default function RewardsScreen() {
             </>
           ) : info ? (
             <>
-              <p className="text-xs font-semibold text-amber-300">{info.badge}</p>
+              <p className="text-xs font-semibold text-green-400">{info.badge}</p>
               <p className="mt-0.5 text-lg font-bold text-white leading-snug">{info.title}</p>
-              <p className="mt-1 text-sm font-bold text-amber-300">{info.xpCost.toLocaleString()} XP · Delivery {info.deliveryTimeDays}</p>
+              <p className="mt-1 text-sm font-bold text-green-400">{info.xpCost.toLocaleString()} XP · Delivery {info.deliveryTimeDays}</p>
               <p className="mt-3 text-sm text-slate-300 leading-relaxed">{info.fullDesc}</p>
               <ul className="mt-3 space-y-1.5">
                 {info.features.map((f) => (
@@ -220,7 +220,7 @@ export default function RewardsScreen() {
                 {info.specs.map((sp) => <li key={sp} className="px-4 py-2.5 text-sm text-slate-400">{sp}</li>)}
               </ul>
               {signedIn && points >= info.xpCost && info.inStock ? (
-                <button onClick={() => { const it = info; setInfo(null); claim(it); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Claim this prize</button>
+                <button onClick={() => { const it = info; setInfo(null); claim(it); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">Claim this prize</button>
               ) : (
                 <p className="mt-4 text-sm text-slate-500 text-center">{!info.inStock ? 'Out of stock right now' : signedIn ? `${(info.xpCost - points).toLocaleString()} XP more to unlock` : 'Sign in to claim prizes'}</p>
               )}

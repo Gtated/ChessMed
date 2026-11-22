@@ -84,7 +84,7 @@ export default function DetailsScreen() {
                 onChange={(e) => { setName(e.target.value); setSaved(false); }}
                 placeholder="e.g. Arjun Sharma"
                 autoComplete="name"
-                className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-base text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-400"
+                className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-base text-white placeholder:text-slate-600 focus:outline-none focus:border-green-500"
               />
             </Field>
 
@@ -94,7 +94,7 @@ export default function DetailsScreen() {
                   value={code}
                   onChange={(e) => { setCode(e.target.value); setSaved(false); }}
                   aria-label="Country code"
-                  className="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-3 text-base text-white focus:outline-none focus:border-amber-400"
+                  className="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-3 text-base text-white focus:outline-none focus:border-green-500"
                 >
                   {CODES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
@@ -104,7 +104,7 @@ export default function DetailsScreen() {
                   placeholder="9876543210"
                   inputMode="numeric"
                   autoComplete="tel-national"
-                  className="flex-1 min-w-0 rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-base text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-400"
+                  className="flex-1 min-w-0 rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-base text-white placeholder:text-slate-600 focus:outline-none focus:border-green-500"
                 />
               </div>
             </Field>
@@ -116,7 +116,7 @@ export default function DetailsScreen() {
                 placeholder="House / flat, street, landmark, city, state, pincode"
                 rows={4}
                 autoComplete="street-address"
-                className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-base text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-400 resize-none"
+                className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-base text-white placeholder:text-slate-600 focus:outline-none focus:border-green-500 resize-none"
               />
             </Field>
 
@@ -125,7 +125,7 @@ export default function DetailsScreen() {
             <button
               type="submit"
               disabled={saving}
-              className={`native-press w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-60 ${saved ? 'bg-emerald-500 text-slate-950' : 'bg-amber-400 text-slate-950'}`}
+              className={`native-press w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 disabled:opacity-60 ${saved ? 'bg-emerald-500 text-slate-950' : 'bg-green-500 text-slate-950'}`}
             >
               {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving…</> : saved ? <><CheckCircle2 className="w-5 h-5" /> Saved</> : 'Save details'}
             </button>
@@ -136,7 +136,7 @@ export default function DetailsScreen() {
             onClick={() => { haptics.light(); navigate('/rewards'); }}
             className="native-press mx-4 mt-4 w-[calc(100%-2rem)] flex items-center gap-3 px-4 py-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-left"
           >
-            <Gift className="w-5 h-5 text-amber-400" />
+            <Gift className="w-5 h-5 text-green-500" />
             <span className="flex-1 min-w-0">
               <span className="block text-white">Prizes & your orders</span>
               <span className="block text-xs text-slate-500">{userProfile.points.toLocaleString()} XP available</span>
@@ -152,7 +152,7 @@ export default function DetailsScreen() {
 function Field({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="flex items-center gap-1.5 mb-1.5 text-sm font-medium text-slate-300"><span className="text-amber-400">{icon}</span>{label}</span>
+      <span className="flex items-center gap-1.5 mb-1.5 text-sm font-medium text-slate-300"><span className="text-green-500">{icon}</span>{label}</span>
       {children}
     </label>
   );

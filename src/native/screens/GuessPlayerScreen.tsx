@@ -288,8 +288,8 @@ export default function GuessPlayerScreen() {
           </div>
         )}
         {allCompleted ? (
-          <div className="mx-4 rounded-2xl p-5 bg-amber-400/10 border border-amber-400/30 text-center">
-            <Trophy className="w-10 h-10 mx-auto text-amber-300" />
+          <div className="mx-4 rounded-2xl p-5 bg-green-500/10 border border-green-500/30 text-center">
+            <Trophy className="w-10 h-10 mx-auto text-green-400" />
             <p className="mt-2 text-lg font-bold text-white">You’ve solved every superstar</p>
             <p className="mt-1 text-sm text-slate-300">No more XP to collect here. New legends are added over time.</p>
           </div>
@@ -311,7 +311,7 @@ export default function GuessPlayerScreen() {
             </div>
             <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. Wrong guesses before the 3rd clue are free.</p>
             {error && <p className="mt-2 text-sm text-rose-300">{error}</p>}
-            <button onClick={startRun} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold disabled:opacity-60">
+            <button onClick={startRun} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold disabled:opacity-60">
               {paying ? 'Starting…' : `Start run · ${ENTRY_FEE} XP`}
             </button>
           </div>
@@ -336,7 +336,7 @@ export default function GuessPlayerScreen() {
         <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold bg-slate-950/80 text-white">
           {revealed ? challenge.name : `Clue ${clues} of 3`}
         </span>
-        {!revealed && <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-400 text-slate-950">+{CLUE_XP[clues - 1]} XP</span>}
+        {!revealed && <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-xs font-bold bg-green-500 text-slate-950">+{CLUE_XP[clues - 1]} XP</span>}
       </div>
 
       {/* Clue steps */}
@@ -369,16 +369,16 @@ export default function GuessPlayerScreen() {
       )}
 
       {/* Bottom controls */}
-      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #090d16 75%, rgba(9,13,22,0))' }}>
+      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
         {status === 'playing' ? (
           <form onSubmit={submit} className={shake ? 'native-shake' : ''}>
             <div className="flex gap-2">
               <input
                 value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="Type the player’s name"
                 autoCapitalize="words" autoCorrect="off" enterKeyHint="go"
-                className="flex-1 min-w-0 px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-white placeholder:text-slate-500 outline-none focus:border-amber-400/60 text-base"
+                className="flex-1 min-w-0 px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-white placeholder:text-slate-500 outline-none focus:border-green-500/60 text-base"
               />
-              <button type="submit" disabled={!guess.trim() || submitting} className="native-press px-5 rounded-2xl bg-amber-400 text-slate-950 font-extrabold disabled:opacity-40">
+              <button type="submit" disabled={!guess.trim() || submitting} className="native-press px-5 rounded-2xl bg-green-500 text-slate-950 font-extrabold disabled:opacity-40">
                 {submitting ? '…' : 'Guess'}
               </button>
             </div>
@@ -391,7 +391,7 @@ export default function GuessPlayerScreen() {
             )}
           </form>
         ) : status === 'done' && run ? (
-          <button onClick={nextSuperstar} className="native-press w-full py-4 rounded-2xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+          <button onClick={nextSuperstar} className="native-press w-full py-4 rounded-2xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
             Next superstar <ChevronRight className="w-4 h-4" />
           </button>
         ) : null}
@@ -405,7 +405,7 @@ export default function GuessPlayerScreen() {
             <p className="mt-1 text-slate-300">It was <b className="text-white">{challenge.name}</b>.</p>
             <div className="mt-4 grid grid-cols-2 gap-2">
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
-                <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-amber-400" /> {result.correct ? 'This one' : 'Run XP'}</p>
+                <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-green-500" /> {result.correct ? 'This one' : 'Run XP'}</p>
                 <p className="text-2xl font-extrabold text-emerald-300">+{result.correct ? result.xpDelta : (ended?.xp ?? 0)}</p>
               </div>
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
@@ -416,11 +416,11 @@ export default function GuessPlayerScreen() {
             {result.alreadyCompleted && <p className="text-xs text-slate-500 mt-2">Already solved before - no duplicate XP.</p>}
             {!result.correct && <p className="mt-3 text-sm text-slate-400">No extra XP was taken. Start a new run to keep playing.</p>}
             {result.correct ? (
-              <button onClick={nextSuperstar} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+              <button onClick={nextSuperstar} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
                 Next superstar <ChevronRight className="w-4 h-4" />
               </button>
             ) : (
-              <button onClick={() => { haptics.light(); setSheetOpen(false); load(index); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">
+              <button onClick={() => { haptics.light(); setSheetOpen(false); load(index); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">
                 OK
               </button>
             )}

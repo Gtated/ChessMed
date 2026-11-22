@@ -16,7 +16,7 @@ export async function bootNative(root: Root): Promise<void> {
 
   try {
     await StatusBar.setStyle({ style: Style.Dark });
-    await StatusBar.setBackgroundColor({ color: '#090d16' });
+    await StatusBar.setBackgroundColor({ color: '#0F172A' });
   } catch {
     /* status bar tweaks are best-effort (ignored on edge-to-edge Android 15+) */
   }

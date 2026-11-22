@@ -59,15 +59,15 @@ export default function ProfileScreen() {
         {p && user ? (
           <>
             <div className="flex items-center gap-4">
-              {p.photoURL ? <img src={p.photoURL} alt="" className="w-16 h-16 rounded-full border-2 border-amber-400/60 object-cover" /> : <div className="w-16 h-16 rounded-full bg-slate-800" />}
+              {p.photoURL ? <img src={p.photoURL} alt="" className="w-16 h-16 rounded-full border-2 border-green-500/60 object-cover" /> : <div className="w-16 h-16 rounded-full bg-slate-800" />}
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-bold text-white truncate">{p.fullName || p.username}</p>
                 <p className="text-sm text-slate-400 truncate">{user.isAnonymous ? 'Guest account' : p.email}</p>
-                <p className="text-xs text-amber-400 mt-1">Rating {p.rating} · {p.points.toLocaleString()} XP · {p.streak}-day streak</p>
+                <p className="text-xs text-green-500 mt-1">Rating {p.rating} · {p.points.toLocaleString()} XP · {p.streak}-day streak</p>
               </div>
             </div>
             {(p.streak || 0) > 0 && (
-              <button onClick={shareStreak} className="native-press mt-3 w-full py-2.5 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 text-sm font-bold flex items-center justify-center gap-2">
+              <button onClick={shareStreak} className="native-press mt-3 w-full py-2.5 rounded-xl bg-green-500/15 border border-green-500/30 text-green-400 text-sm font-bold flex items-center justify-center gap-2">
                 <Flame className="w-4 h-4" /> Share my {p.streak}-day streak <Share2 className="w-4 h-4" />
               </button>
             )}
@@ -75,7 +75,7 @@ export default function ProfileScreen() {
         ) : (
           <div>
             <p className="font-semibold text-white">You’re not signed in</p>
-            <button onClick={() => setAuthOpen(true)} className="native-press mt-3 w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-bold">Sign in</button>
+            <button onClick={() => setAuthOpen(true)} className="native-press mt-3 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-bold">Sign in</button>
           </div>
         )}
       </div>
@@ -89,7 +89,7 @@ export default function ProfileScreen() {
             <>
             <div className="flex flex-wrap gap-2">
               {earned.map((b) => (
-                <button key={b.id} title={b.description} onClick={() => shareBadge(b)} className="native-press px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 flex items-center gap-1.5">
+                <button key={b.id} title={b.description} onClick={() => shareBadge(b)} className="native-press px-3 py-1.5 rounded-full text-xs font-semibold bg-green-500/15 text-green-400 border border-green-500/30 flex items-center gap-1.5">
                   {b.title} <Share2 className="w-3 h-3" />
                 </button>
               ))}
@@ -111,12 +111,12 @@ export default function ProfileScreen() {
       <Group title="Settings">
         <li>
           <button role="switch" aria-checked={vibration} onClick={toggleVibration} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
-            <span className="text-amber-400"><Vibrate className="w-5 h-5" /></span>
+            <span className="text-green-500"><Vibrate className="w-5 h-5" /></span>
             <span className="flex-1 min-w-0">
               <span className="block text-white">Vibration</span>
               <span className="block text-xs text-slate-500">Buzz on taps, moves and results</span>
             </span>
-            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${vibration ? 'bg-amber-400' : 'bg-slate-700'}`}>
+            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${vibration ? 'bg-green-500' : 'bg-slate-700'}`}>
               <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${vibration ? 'left-6' : 'left-1'}`} />
             </span>
           </button>
@@ -158,10 +158,10 @@ function Row({ icon, label, hint, onClick, external }: { icon: React.ReactNode; 
   return (
     <li>
       <button onClick={onClick} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
-        <span className="text-amber-400 [&>svg]:w-5 [&>svg]:h-5">{icon}</span>
+        <span className="text-green-500 [&>svg]:w-5 [&>svg]:h-5">{icon}</span>
         <span className="flex-1 min-w-0">
           <span className="block text-white">{label}</span>
-          {hint && <span className="block text-xs text-amber-300/90">{hint}</span>}
+          {hint && <span className="block text-xs text-green-400/90">{hint}</span>}
         </span>
         {external ? <ExternalLink className="w-4 h-4 text-slate-500" /> : <ChevronRight className="w-4 h-4 text-slate-500" />}
       </button>

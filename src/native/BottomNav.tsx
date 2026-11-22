@@ -40,9 +40,9 @@ export default function BottomNav() {
               type="button"
               onClick={() => onTap(id, root)}
               aria-current={on ? 'page' : undefined}
-              className={`native-press flex-1 flex flex-col items-center justify-center gap-0.5 ${on ? 'text-amber-400' : 'text-slate-400'}`}
+              className={`native-press flex-1 flex flex-col items-center justify-center gap-0.5 ${on ? 'text-green-500' : 'text-slate-400'}`}
             >
-              <span className={`px-4 py-1 rounded-full transition-colors ${on ? 'bg-amber-400/15' : ''}`}>
+              <span className={`px-4 py-1 rounded-full transition-colors ${on ? 'bg-green-500/15' : ''}`}>
                 <Icon className="w-[22px] h-[22px]" strokeWidth={on ? 2.5 : 1.8} />
               </span>
               <span className={`text-[10.5px] leading-none ${on ? 'font-bold' : 'font-medium'}`}>{label}</span>

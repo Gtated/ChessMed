@@ -256,8 +256,8 @@ export default function BasicsScreen() {
         <p className="mt-1 text-lg font-bold text-white">{stage.title}</p>
         <p className="mt-0.5 text-sm text-slate-300 leading-relaxed">{stage.instructions}</p>
         {hint && stage.hint && (
-          <p className="mt-2 flex items-start gap-2 rounded-xl p-2.5 bg-amber-400/10 border border-amber-400/25 text-sm text-amber-100">
-            <Lightbulb className="w-4 h-4 mt-0.5 shrink-0 text-amber-300" /> {stage.hint}
+          <p className="mt-2 flex items-start gap-2 rounded-xl p-2.5 bg-green-500/10 border border-green-500/25 text-sm text-green-200">
+            <Lightbulb className="w-4 h-4 mt-0.5 shrink-0 text-green-400" /> {stage.hint}
           </p>
         )}
       </div>
@@ -280,7 +280,7 @@ export default function BasicsScreen() {
               {here && selected && <span className="absolute inset-0 bg-[rgba(20,85,30,0.5)]" />}
               {legal && !target && !enemy && <span className="w-[28%] h-[28%] rounded-full bg-[rgba(20,85,30,0.5)]" />}
               {legal && (target || enemy) && <span className="absolute inset-[6%] rounded-full border-[5px] border-[rgba(20,85,30,0.55)]" />}
-              {target && <span className="absolute w-[62%] h-[62%] rounded-full bg-amber-400 flex items-center justify-center shadow-md shadow-amber-600/50"><Star className="w-1/2 h-1/2 fill-slate-950 text-slate-950" /></span>}
+              {target && <span className="absolute w-[62%] h-[62%] rounded-full bg-green-500 flex items-center justify-center shadow-md shadow-green-700/50"><Star className="w-1/2 h-1/2 fill-slate-950 text-slate-950" /></span>}
               {obstacle && <span className="w-[70%] h-[70%] rounded-lg bg-slate-700 border-2 border-slate-600 flex items-center justify-center text-sm">🪨</span>}
               {enemy && <img src={pieceImg(enemy.piece[1].toLowerCase(), enemy.piece[0])} alt={enemy.piece} className="absolute w-[88%] h-[88%] pointer-events-none" />}
               {friend && <img src={pieceImg(friend.piece[1].toLowerCase(), friend.piece[0])} alt={friend.piece} className="absolute w-[88%] h-[88%] pointer-events-none" />}
@@ -297,14 +297,14 @@ export default function BasicsScreen() {
       </p>
 
       {/* Actions above the tab bar */}
-      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #090d16 75%, rgba(9,13,22,0))' }}>
+      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
         <div className="flex items-center gap-2 pb-2">
           <div className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-900 border border-slate-800">
             <p className="text-[11px] text-slate-500 leading-tight">Moves</p>
             <p className="font-bold text-white leading-tight">{moves} <span className="text-slate-500 font-normal">/ best {stage.optimalMoves}</span></p>
           </div>
           <button onClick={() => { haptics.selection(); setHint((h) => !h); }} disabled={!stage.hint} className="native-press px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center gap-1.5 disabled:opacity-40">
-            <Lightbulb className="w-4 h-4 text-amber-300" /> Hint
+            <Lightbulb className="w-4 h-4 text-green-400" /> Hint
           </button>
           <button onClick={() => { haptics.light(); resetStage(); }} className="native-press px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center gap-1.5">
             <RotateCcw className="w-4 h-4" /> Reset
@@ -317,7 +317,7 @@ export default function BasicsScreen() {
         {done && (
           <div className="text-center">
             <div className="flex justify-center gap-1">
-              {[1, 2, 3].map((n) => <Star key={n} className={`w-11 h-11 ${n <= done.stars ? 'fill-amber-400 text-amber-400' : 'text-slate-700'}`} />)}
+              {[1, 2, 3].map((n) => <Star key={n} className={`w-11 h-11 ${n <= done.stars ? 'fill-green-500 text-green-500' : 'text-slate-700'}`} />)}
             </div>
             <p className="mt-2 text-2xl font-extrabold text-white">Lesson complete!</p>
             <p className="mt-1 text-sm text-slate-400">
@@ -330,7 +330,7 @@ export default function BasicsScreen() {
             ) : (
               <p className="mt-3 text-sm text-slate-500">Sign in to earn XP for your stars.</p>
             )}
-            <button onClick={nextStage} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+            <button onClick={nextStage} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
               Next lesson <ChevronRight className="w-4 h-4" />
             </button>
             <button onClick={() => { haptics.light(); resetStage(); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Replay</button>
@@ -344,7 +344,7 @@ export default function BasicsScreen() {
           <XCircle className="w-14 h-14 mx-auto text-rose-400" />
           <p className="mt-2 text-2xl font-extrabold text-white">Not this time</p>
           <p className="mt-1 text-sm text-slate-300">{failed}</p>
-          <button onClick={() => { haptics.light(); resetStage(); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Try again</button>
+          <button onClick={() => { haptics.light(); resetStage(); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">Try again</button>
           <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Back to games</button>
         </div>
       </BottomSheet>

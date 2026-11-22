@@ -278,7 +278,7 @@ export default function StormScreen() {
             </div>
             <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. Up to 500 XP per run.</p>
             {feeError && <p className="mt-2 text-sm text-rose-300">{feeError}</p>}
-            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
               <Play className="w-4 h-4 fill-slate-950" /> {paying ? 'Starting…' : `Start · ${FEE} XP`}
             </button>
           </div>
@@ -303,7 +303,7 @@ export default function StormScreen() {
         </div>
         <div className="flex-1" />
         <div className="text-right">
-          <p className="text-3xl font-extrabold text-amber-300 leading-none">{score}</p>
+          <p className="text-3xl font-extrabold text-green-400 leading-none">{score}</p>
           <p className="text-[11px] text-slate-500">solved</p>
         </div>
       </div>
@@ -349,7 +349,7 @@ export default function StormScreen() {
       {/* Results */}
       <BottomSheet open={phase === 'over'}>
         <div className="text-center">
-          <Trophy className={`w-14 h-14 mx-auto ${newBest ? 'text-amber-300' : 'text-slate-400'}`} />
+          <Trophy className={`w-14 h-14 mx-auto ${newBest ? 'text-green-400' : 'text-slate-400'}`} />
           <p className="mt-2 text-2xl font-extrabold text-white">{newBest ? 'New best!' : 'Run over'}</p>
           <div className="mt-4 grid grid-cols-3 gap-2">
             <Stat value={String(score)} label="Solved" />
@@ -357,7 +357,7 @@ export default function StormScreen() {
             <Stat value={earned === null ? '…' : `+${earned}`} label="XP" tone="text-emerald-300" />
           </div>
           <p className="mt-3 text-xs text-slate-500">Your best: {best}</p>
-          <button onClick={() => { setPhase('lobby'); phaseRef.current = 'lobby'; }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">
+          <button onClick={() => { setPhase('lobby'); phaseRef.current = 'lobby'; }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">
             Play again
           </button>
           <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Back to games</button>

@@ -55,10 +55,10 @@ export default function VerifyScreen() {
             autoCapitalize="characters"
             autoCorrect="off"
             spellCheck={false}
-            className="w-full rounded-xl bg-slate-950 border border-slate-700 pl-11 pr-3.5 py-3 text-base font-mono text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-400"
+            className="w-full rounded-xl bg-slate-950 border border-slate-700 pl-11 pr-3.5 py-3 text-base font-mono text-white placeholder:text-slate-600 focus:outline-none focus:border-green-500"
           />
         </div>
-        <button type="submit" disabled={busy || !id.trim()} className="native-press mt-3 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+        <button type="submit" disabled={busy || !id.trim()} className="native-press mt-3 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-50">
           {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Checking…</> : 'Verify'}
         </button>
         <p className="mt-2 text-xs text-slate-500">The ID is printed at the bottom of every ChessMed certificate.</p>
@@ -68,7 +68,7 @@ export default function VerifyScreen() {
         <section className="mx-4 mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4" aria-live="polite">
           <p className="flex items-center gap-2 text-emerald-300 font-bold"><CheckCircle2 className="w-5 h-5" /> Genuine certificate</p>
           <p className="mt-3 text-xs text-slate-500">Awarded to</p>
-          <p className="text-xl font-bold text-amber-300">{result.name}</p>
+          <p className="text-xl font-bold text-green-400">{result.name}</p>
           <dl className="mt-3 space-y-2 text-sm">
             <Info label="Tournament" value={result.title} />
             <Info label="Date" value={result.date} />
@@ -76,7 +76,7 @@ export default function VerifyScreen() {
             {result.score > 0 && <Info label="Score" value={`+${result.score} XP`} />}
             <Info label="Certificate ID" value={result.code} mono />
           </dl>
-          <button onClick={() => { haptics.light(); openPdf(result); }} className="native-press mt-4 w-full py-3 rounded-xl border border-amber-400/60 text-amber-300 font-bold flex items-center justify-center gap-1.5">
+          <button onClick={() => { haptics.light(); openPdf(result); }} className="native-press mt-4 w-full py-3 rounded-xl border border-green-500/60 text-green-400 font-bold flex items-center justify-center gap-1.5">
             Download PDF <ExternalLink className="w-4 h-4" />
           </button>
         </section>

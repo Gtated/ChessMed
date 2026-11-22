@@ -144,9 +144,9 @@ export default function HomeScreen() {
       {/* Header */}
       <div className="flex items-center gap-3">
         {p?.photoURL ? (
-          <img src={p.photoURL} alt="" className="w-12 h-12 rounded-full border-2 border-amber-400/60 object-cover" />
+          <img src={p.photoURL} alt="" className="w-12 h-12 rounded-full border-2 border-green-500/60 object-cover" />
         ) : (
-          <div className="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-amber-400 font-bold">♞</div>
+          <div className="w-12 h-12 rounded-full bg-slate-800 flex items-center justify-center text-green-500 font-bold">♞</div>
         )}
         <div className="min-w-0">
           <p className="text-xs text-slate-400">{greeting()}</p>
@@ -167,7 +167,7 @@ export default function HomeScreen() {
               {milestone && (
                 <div className="text-right">
                   <p className="text-xs text-slate-400">Day {milestone.day} bonus</p>
-                  <p className="text-sm font-bold text-amber-300">+{milestone.bonusXp.toLocaleString()} XP</p>
+                  <p className="text-sm font-bold text-green-400">+{milestone.bonusXp.toLocaleString()} XP</p>
                 </div>
               )}
             </div>
@@ -208,7 +208,7 @@ export default function HomeScreen() {
                     <button onClick={() => go(t.to)} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
                       {ok ? <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0" /> : <Circle className="w-6 h-6 text-slate-600 shrink-0" />}
                       <span className={`flex-1 ${ok ? 'text-slate-400 line-through' : 'text-white'}`}>{t.title}</span>
-                      <span className={`text-xs font-bold ${ok ? 'text-emerald-400' : 'text-amber-300'}`}>{ok ? 'Done' : t.xp}</span>
+                      <span className={`text-xs font-bold ${ok ? 'text-emerald-400' : 'text-green-400'}`}>{ok ? 'Done' : t.xp}</span>
                       <ChevronRight className="w-4 h-4 text-slate-600" />
                     </button>
                   </li>
@@ -217,8 +217,8 @@ export default function HomeScreen() {
             </ul>
           </section>
 
-          {/* The one strong yellow button on this screen */}
-          <button onClick={() => go(nextTask ? nextTask.to : '/play-zone')} className="native-press w-full rounded-2xl p-4 flex items-center gap-3 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 text-left">
+          {/* The one strong green button on this screen */}
+          <button onClick={() => go(nextTask ? nextTask.to : '/play-zone')} className="native-press w-full rounded-2xl p-4 flex items-center gap-3 bg-gradient-to-r from-green-500 to-green-600 text-slate-950 text-left">
             {nextTask ? <nextTask.icon className="w-8 h-8" /> : <Swords className="w-8 h-8" />}
             <span className="flex-1">
               <span className="block font-extrabold text-lg leading-tight">{nextTask ? 'Continue' : 'Play now'}</span>
@@ -231,22 +231,22 @@ export default function HomeScreen() {
           <section className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
             <button onClick={() => go('/rewards')} className="native-press w-full text-left">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-sm text-slate-400"><Zap className="w-4 h-4 text-amber-400" /> Your XP</span>
+                <span className="flex items-center gap-1.5 text-sm text-slate-400"><Zap className="w-4 h-4 text-green-500" /> Your XP</span>
                 <span className="flex items-center gap-1 text-xs text-slate-400"><Gift className="w-3.5 h-3.5" /> Rewards <ChevronRight className="w-3.5 h-3.5" /></span>
               </div>
               <p className="mt-1 text-2xl font-extrabold text-white">{p!.points.toLocaleString()}</p>
               <div className="mt-2 h-2.5 rounded-full bg-slate-800 overflow-hidden">
-                <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-500" style={{ width: `${prog.pct}%` }} />
+                <div className="h-full rounded-full bg-gradient-to-r from-green-600 to-yellow-300 transition-all duration-500" style={{ width: `${prog.pct}%` }} />
               </div>
               <p className="mt-1.5 text-xs text-slate-400">{prog.left.toLocaleString()} XP to the {(prog.next / 1000).toLocaleString()}k prize milestone</p>
             </button>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <button onClick={() => go('/play-zone/leaderboard')} className="native-press rounded-xl bg-slate-950/50 p-3 text-left">
-                <span className="flex items-center gap-1 text-xs text-slate-400"><Trophy className="w-3.5 h-3.5 text-amber-400" /> Rank</span>
+                <span className="flex items-center gap-1 text-xs text-slate-400"><Trophy className="w-3.5 h-3.5 text-green-500" /> Rank</span>
                 <span className="block mt-0.5 text-lg font-extrabold text-white">{rank ? `#${rank}` : '—'}</span>
               </button>
               <div className="rounded-xl bg-slate-950/50 p-3">
-                <span className="flex items-center gap-1 text-xs text-slate-400"><Star className="w-3.5 h-3.5 text-amber-400" /> Rating</span>
+                <span className="flex items-center gap-1 text-xs text-slate-400"><Star className="w-3.5 h-3.5 text-green-500" /> Rating</span>
                 <span className="block mt-0.5 text-lg font-extrabold text-white">{p!.rating}</span>
               </div>
             </div>
@@ -281,14 +281,14 @@ export default function HomeScreen() {
       ) : (
         <>
           {/* Signed out: explain the daily loop, one strong button */}
-          <section className="rounded-2xl p-4 bg-gradient-to-br from-amber-500/15 to-slate-900 border border-amber-500/30">
+          <section className="rounded-2xl p-4 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30">
             <p className="font-semibold text-white">Play a little every day, win real prizes</p>
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li className="flex items-center gap-2"><Flame className="w-4 h-4 text-orange-400" /> Build a daily streak — bonus XP at 7, 14, 21 and 28 days</li>
-              <li className="flex items-center gap-2"><Zap className="w-4 h-4 text-amber-400" /> Earn XP from quizzes, puzzles and games</li>
+              <li className="flex items-center gap-2"><Zap className="w-4 h-4 text-green-500" /> Earn XP from quizzes, puzzles and games</li>
               <li className="flex items-center gap-2"><Gift className="w-4 h-4 text-emerald-400" /> Redeem XP for medals, wristbands and chess sets</li>
             </ul>
-            <button onClick={signIn} className="native-press mt-4 w-full py-3 rounded-xl bg-amber-400 text-slate-950 font-bold">
+            <button onClick={signIn} className="native-press mt-4 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-bold">
               Sign in / Play as guest
             </button>
           </section>
@@ -301,7 +301,7 @@ export default function HomeScreen() {
                   <button onClick={() => go(t.to)} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
                     <t.icon className="w-5 h-5 text-slate-400 shrink-0" />
                     <span className="flex-1 text-white">{t.title}</span>
-                    <span className="text-xs font-bold text-amber-300">{t.xp}</span>
+                    <span className="text-xs font-bold text-green-400">{t.xp}</span>
                     <ChevronRight className="w-4 h-4 text-slate-600" />
                   </button>
                 </li>
@@ -310,7 +310,7 @@ export default function HomeScreen() {
             <p className="px-4 pb-4 pt-1 text-xs text-slate-500">Sign in to save your progress and keep a streak.</p>
           </section>
 
-          <button onClick={() => go('/play-zone')} className="native-press w-full rounded-2xl p-4 flex items-center gap-3 border border-amber-400/50 text-amber-300 text-left">
+          <button onClick={() => go('/play-zone')} className="native-press w-full rounded-2xl p-4 flex items-center gap-3 border border-green-500/50 text-green-400 text-left">
             <Swords className="w-7 h-7" />
             <span className="flex-1"><span className="block font-bold text-white">Play now</span><span className="text-sm text-slate-400">See every game</span></span>
             <ChevronRight className="w-5 h-5" />
@@ -329,7 +329,7 @@ function DailyChallenge({ clock, onClick }: { clock: string; onClick: () => void
   return (
     <button onClick={onClick} className="native-press w-full rounded-2xl p-4 bg-slate-900/80 border border-slate-800 text-left">
       <span className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-sm font-bold text-amber-300"><Medal className="w-4 h-4" /> Daily Challenge</span>
+        <span className="flex items-center gap-1.5 text-sm font-bold text-green-400"><Medal className="w-4 h-4" /> Daily Challenge</span>
         <span className="flex items-center gap-1 text-xs text-slate-300"><Clock className="w-3.5 h-3.5" /> ends in {clock}</span>
       </span>
       <span className="block mt-1.5 text-sm text-slate-400">Top XP earner today wins a real medal. Ranks 2–5 get a 30% coupon.</span>

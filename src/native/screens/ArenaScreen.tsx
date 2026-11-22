@@ -264,8 +264,8 @@ export default function ArenaScreen() {
         <ScreenHeader title="Arena" subtitle="Pick an opponent and play" />
 
         {!user && (
-          <button onClick={() => { haptics.light(); setAuthOpen(true); }} className="native-press mx-4 mb-3 w-[calc(100%-2rem)] text-left rounded-xl px-4 py-3 bg-amber-400/10 border border-amber-400/30">
-            <span className="block text-sm font-semibold text-amber-300">Sign in to save your rating</span>
+          <button onClick={() => { haptics.light(); setAuthOpen(true); }} className="native-press mx-4 mb-3 w-[calc(100%-2rem)] text-left rounded-xl px-4 py-3 bg-green-500/10 border border-green-500/30">
+            <span className="block text-sm font-semibold text-green-400">Sign in to save your rating</span>
             <span className="block text-xs text-slate-400">Guests can play, but results aren’t recorded.</span>
           </button>
         )}
@@ -278,7 +278,7 @@ export default function ArenaScreen() {
             const on = lvl === aiLevel;
             return (
               <button key={lvl} onClick={() => { haptics.selection(); setAiLevel(lvl); }}
-                className={`arena-snap native-press shrink-0 w-[92px] rounded-2xl py-3 text-center border transition-all ${on ? `${b.colorScheme.activeBg} ring-2 ring-amber-400/50` : 'bg-slate-900/70 border-slate-800 text-slate-400'}`}>
+                className={`arena-snap native-press shrink-0 w-[92px] rounded-2xl py-3 text-center border transition-all ${on ? `${b.colorScheme.activeBg} ring-2 ring-green-500/50` : 'bg-slate-900/70 border-slate-800 text-slate-400'}`}>
                 <span className="block text-4xl leading-none">{b.emoji}</span>
                 <span className="block mt-2 text-sm font-bold">{b.animal}</span>
                 <span className="block text-[11px] opacity-80">{b.rating} Elo</span>
@@ -309,7 +309,7 @@ export default function ArenaScreen() {
         <div className="px-4 grid grid-cols-4 gap-2">
           {TIME_CONTROLS.map((t) => (
             <button key={t.id} onClick={() => { haptics.selection(); setTc(t); }}
-              className={`native-press rounded-xl py-2.5 text-center border ${tc.id === t.id ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-900/70 border-slate-800 text-slate-300'}`}>
+              className={`native-press rounded-xl py-2.5 text-center border ${tc.id === t.id ? 'bg-green-500 text-slate-950 border-green-500' : 'bg-slate-900/70 border-slate-800 text-slate-300'}`}>
               <span className="block text-sm font-bold leading-tight">{t.label}</span>
               <span className={`block text-[11px] ${tc.id === t.id ? 'text-slate-800' : 'text-slate-500'}`}>{t.sub}</span>
             </button>
@@ -329,8 +329,8 @@ export default function ArenaScreen() {
         </div>
 
         {/* Sticky start button above the tab bar */}
-        <div className="fixed left-0 right-0 z-50 px-4 pt-2" style={{ bottom: 'calc(60px + var(--sab, 0px))', background: 'linear-gradient(to top, #090d16 70%, rgba(9,13,22,0))' }}>
-          <button onClick={startMatch} className="native-press w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
+        <div className="fixed left-0 right-0 z-50 px-4 pt-2" style={{ bottom: 'calc(60px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 70%, rgba(15, 23, 42,0))' }}>
+          <button onClick={startMatch} className="native-press w-full py-4 rounded-2xl bg-gradient-to-r from-green-500 to-green-600 text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-green-600/20">
             <Play className="w-5 h-5 fill-slate-950" /> Play {bot.emoji} {bot.animal}
           </button>
         </div>
@@ -358,7 +358,7 @@ export default function ArenaScreen() {
           {adv > 0 && <span className="ml-1 text-xs text-slate-400">+{adv}</span>}
         </p>
       </div>
-      <div className={`min-w-[84px] text-center rounded-lg px-3 py-1.5 font-mono text-xl font-bold ${active ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'} ${tc.timeLimit > 0 && time <= 10 && active ? 'arena-clock-low !bg-rose-950' : ''}`}>
+      <div className={`min-w-[84px] text-center rounded-lg px-3 py-1.5 font-mono text-xl font-bold ${active ? 'bg-green-500 text-slate-950' : 'bg-slate-800 text-slate-300'} ${tc.timeLimit > 0 && time <= 10 && active ? 'arena-clock-low !bg-rose-950' : ''}`}>
         {tc.timeLimit === 0 ? '∞' : fmt(time)}
       </div>
     </div>
@@ -366,7 +366,7 @@ export default function ArenaScreen() {
 
   const sheetResult = gameResult
     ? gameResult.winner === 'draw' ? { icon: '🤝', title: 'Draw', tone: 'text-slate-200' }
-      : gameResult.winner === orientation ? { icon: '🏆', title: 'Victory!', tone: 'text-amber-400' }
+      : gameResult.winner === orientation ? { icon: '🏆', title: 'Victory!', tone: 'text-green-500' }
       : { icon: '💔', title: 'Defeat', tone: 'text-rose-400' }
     : null;
 
@@ -392,7 +392,7 @@ export default function ArenaScreen() {
       {/* Move strip */}
       <div ref={moveStripRef} className="arena-scroll flex gap-3 overflow-x-auto px-3 py-2 text-sm text-slate-300 border-y border-slate-800/80 whitespace-nowrap">
         {moves.length === 0 ? <span className="text-slate-500">Your move…</span> : moves.map((m, i) => (
-          <span key={i} className={i === moves.length - 1 ? 'text-amber-300 font-bold' : ''}>
+          <span key={i} className={i === moves.length - 1 ? 'text-green-400 font-bold' : ''}>
             {i % 2 === 0 && <span className="text-slate-500 mr-1">{i / 2 + 1}.</span>}{m}
           </span>
         ))}
@@ -427,9 +427,9 @@ export default function ArenaScreen() {
             <div className="arena-pop text-6xl">{sheetResult.icon}</div>
             <p className={`mt-2 text-3xl font-extrabold ${sheetResult.tone}`}>{sheetResult.title}</p>
             <p className="mt-1 text-sm text-slate-400">{gameResult.reason}</p>
-            {!user && <button onClick={() => setAuthOpen(true)} className="mt-3 text-sm text-amber-300 underline">Sign in to save results</button>}
+            {!user && <button onClick={() => setAuthOpen(true)} className="mt-3 text-sm text-green-400 underline">Sign in to save results</button>}
             <div className="mt-5 grid grid-cols-2 gap-3">
-              <button onClick={startMatch} className="native-press py-3.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">Rematch</button>
+              <button onClick={startMatch} className="native-press py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold">Rematch</button>
               <button onClick={() => { haptics.light(); setGameResult(null); setIsPlaying(false); }} className="native-press py-3.5 rounded-xl bg-slate-800 text-white font-semibold">New opponent</button>
             </div>
             <button onClick={copyPgn} className="native-press mt-3 w-full py-2.5 text-sm text-slate-400">{pgnCopied ? 'PGN copied' : 'Copy game (PGN)'}</button>

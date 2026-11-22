@@ -231,7 +231,7 @@ export default function PuzzlesScreen() {
             </div>
             <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP.</p>
             {feeError && <p className="mt-2 text-sm text-rose-300">{feeError}</p>}
-            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
               <Play className="w-4 h-4 fill-slate-950" /> {paying ? 'Starting…' : `Start · ${FEE} XP`}
             </button>
           </div>
@@ -248,10 +248,10 @@ export default function PuzzlesScreen() {
       <div className="mx-4 mb-2 flex items-center justify-between text-sm">
         <span className="flex items-center gap-2 font-semibold text-slate-100">
           <span className={`w-3.5 h-3.5 rounded-full border ${side === 'White' ? 'bg-white border-slate-300' : 'bg-slate-950 border-slate-500'}`} />
-          {loading ? 'Loading…' : solved ? <span className="text-emerald-300">Solved</span> : thinking ? <span className="text-amber-300">Opponent is moving…</span> : `${side} to move`}
+          {loading ? 'Loading…' : solved ? <span className="text-emerald-300">Solved</span> : thinking ? <span className="text-green-400">Opponent is moving…</span> : `${side} to move`}
         </span>
         <span className="flex items-center gap-2 text-xs text-slate-400">
-          {puzzle?.setupMoveSan && !loading && <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800">Last move <b className="text-amber-300">{puzzle.setupMoveSan}</b></span>}
+          {puzzle?.setupMoveSan && !loading && <span className="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800">Last move <b className="text-green-400">{puzzle.setupMoveSan}</b></span>}
           {puzzle?.rating && !loading && <span>Rating {puzzle.rating}</span>}
         </span>
       </div>
@@ -263,7 +263,7 @@ export default function PuzzlesScreen() {
         ) : loadError || !puzzle ? (
           <div className="aspect-square w-full flex flex-col items-center justify-center gap-3 bg-slate-900/60 px-8 text-center">
             <p className="text-slate-300">Couldn’t load a puzzle. Check your connection.</p>
-            <button onClick={() => load()} className="native-press px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Try again</button>
+            <button onClick={() => load()} className="native-press px-5 py-2.5 rounded-xl bg-green-500 text-slate-950 font-bold">Try again</button>
           </div>
         ) : (
           <ChessBoard key={puzzle.puzzleId} chess={chess} orientation={puzzle.playerColor} onMove={onMove}
@@ -274,8 +274,8 @@ export default function PuzzlesScreen() {
       {/* Hint + status */}
       <div className="mx-4 mt-3 space-y-2">
         {hint && (
-          <p className="flex items-start gap-2 rounded-2xl p-3 bg-amber-400/10 border border-amber-400/25 text-sm text-amber-100">
-            <Lightbulb className="w-4 h-4 mt-0.5 shrink-0 text-amber-300" /> {hint}
+          <p className="flex items-start gap-2 rounded-2xl p-3 bg-green-500/10 border border-green-500/25 text-sm text-green-200">
+            <Lightbulb className="w-4 h-4 mt-0.5 shrink-0 text-green-400" /> {hint}
           </p>
         )}
         {message.text && !loading && (
@@ -287,15 +287,15 @@ export default function PuzzlesScreen() {
       </div>
 
       {/* Actions above the tab bar */}
-      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #090d16 75%, rgba(9,13,22,0))' }}>
+      <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
         <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2 pb-2">
           <button onClick={askHint} disabled={loading || solved || hintLevel >= 3} className="native-press py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40">
-            <Lightbulb className="w-4 h-4 text-amber-300" /> {hintLevel === 0 ? 'Hint' : hintLevel === 1 ? 'Hint 2' : 'Answer'}
+            <Lightbulb className="w-4 h-4 text-green-400" /> {hintLevel === 0 ? 'Hint' : hintLevel === 1 ? 'Hint 2' : 'Answer'}
           </button>
           <button onClick={reset} disabled={loading || !puzzle} className="native-press py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40">
             <RotateCcw className="w-4 h-4" /> Reset
           </button>
-          <button onClick={() => { haptics.light(); load(); }} disabled={loading} className="native-press py-3.5 rounded-2xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1 disabled:opacity-40">
+          <button onClick={() => { haptics.light(); load(); }} disabled={loading} className="native-press py-3.5 rounded-2xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1 disabled:opacity-40">
             Next <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -303,17 +303,17 @@ export default function PuzzlesScreen() {
 
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>
         <div className="text-center">
-          {mistakes === 0 ? <Trophy className="w-14 h-14 mx-auto text-amber-300" /> : <CheckCircle2 className="w-14 h-14 mx-auto text-emerald-400" />}
+          {mistakes === 0 ? <Trophy className="w-14 h-14 mx-auto text-green-400" /> : <CheckCircle2 className="w-14 h-14 mx-auto text-emerald-400" />}
           <p className="mt-2 text-2xl font-extrabold text-white">Puzzle solved!</p>
           <p className="mt-1 text-sm text-slate-400">{mistakes === 0 ? 'Clean solve, no mistakes.' : `${mistakes} mistake${mistakes > 1 ? 's' : ''} on the way.`}</p>
           {user && (
             <div className="mt-4 rounded-2xl bg-slate-900 border border-slate-800 p-3">
-              <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-amber-400" /> XP</p>
+              <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-green-500" /> XP</p>
               <p className="text-2xl font-extrabold text-emerald-300">{earned === null ? '…' : `+${earned}`}</p>
               {earned === 0 && <p className="text-xs text-slate-500 mt-1">Already solved before, or today’s XP limit reached.</p>}
             </div>
           )}
-          <button onClick={() => { haptics.light(); load(); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1">
+          <button onClick={() => { haptics.light(); load(); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
             Next puzzle <ChevronRight className="w-4 h-4" />
           </button>
           <button onClick={reset} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Replay this puzzle</button>

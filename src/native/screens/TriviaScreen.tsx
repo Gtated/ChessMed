@@ -216,8 +216,8 @@ export default function TriviaScreen() {
               {feeError && <p className="mt-2 text-sm text-rose-300">{feeError}</p>}
             </div>
 
-            <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #090d16 75%, rgba(9,13,22,0))' }}>
-              <button onClick={start} disabled={paying} className="native-press mb-2 w-full py-4 rounded-2xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+            <div className="fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
+              <button onClick={start} disabled={paying} className="native-press mb-2 w-full py-4 rounded-2xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
                 <Play className="w-4 h-4 fill-slate-950" /> {paying ? 'Starting…' : `Play ${levelObj.label} · ${FEE} XP`}
               </button>
             </div>
@@ -288,7 +288,7 @@ export default function TriviaScreen() {
         )}
 
         <div className="mt-auto pt-4" style={{ paddingBottom: 'calc(12px + var(--sab, 0px))' }}>
-          <button onClick={next} disabled={!answered} className="native-press w-full py-4 rounded-2xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center gap-1 disabled:opacity-30">
+          <button onClick={next} disabled={!answered} className="native-press w-full py-4 rounded-2xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1 disabled:opacity-30">
             {idx + 1 < questions.length ? 'Next question' : 'See results'} <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -320,7 +320,7 @@ export default function TriviaScreen() {
           <div className="rounded-xl bg-slate-950/50 border border-slate-800 py-2.5"><p className={`text-lg font-extrabold ${net >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{net >= 0 ? '+' : ''}{net}</p><p className="text-[11px] text-slate-500">XP result</p></div>
         </div>
         <p className="mt-3 text-xs text-slate-500">{saving ? 'Saving…' : 'XP result = points minus the 40 XP round cost (daily XP limit applies).'}</p>
-        <button onClick={() => { haptics.light(); setPhase('lobby'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Play again</button>
+        <button onClick={() => { haptics.light(); setPhase('lobby'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">Play again</button>
         <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Back to games</button>
       </div>
     </div>
