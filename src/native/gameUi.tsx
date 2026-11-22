@@ -1,28 +1,20 @@
 /** Shared building blocks for the app-first game screens (QuizScreen, GuessPlayerScreen). */
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Lock, Zap, ChevronRight } from 'lucide-react';
+import { Lock, Zap, ChevronRight } from 'lucide-react';
 import PlayAuthModal from '../components/PlayAuthModal';
 import { usePlayAuth } from '../context/PlayAuthContext';
 import { deductUserEntryFee } from '../lib/chessFirebase';
 import type { UserProfile } from '../types/chessPlay';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
+import { BackButton } from './ui';
 
-/** Top bar with a back arrow. Goes back in history, or to the Play hub if the screen was opened directly. */
+/** Top bar with a back arrow. Goes back in history, or to the screen's own tab if it was opened directly. */
 export function GameHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
-  const navigate = useNavigate();
-  const back = () => {
-    haptics.light();
-    const idx = (window.history.state && (window.history.state as any).idx) || 0;
-    if (idx > 0) navigate(-1);
-    else navigate('/play-zone', { replace: true });
-  };
   return (
     <header className="flex items-center gap-2 px-2 pt-2 pb-3">
-      <button onClick={back} aria-label="Back" className="native-press w-11 h-11 rounded-full flex items-center justify-center text-slate-200">
-        <ArrowLeft className="w-6 h-6" />
-      </button>
+      <BackButton />
       <div className="flex-1 min-w-0">
         <h1 className="text-lg font-bold text-white leading-tight truncate">{title}</h1>
         {subtitle && <p className="text-xs text-slate-400 truncate">{subtitle}</p>}

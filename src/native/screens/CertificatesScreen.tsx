@@ -8,7 +8,7 @@ import { getUserCertificates } from '../../lib/certificateService';
 import { haptics } from '../../lib/haptics';
 import { AppCert, copyText, fromIssued, fromRegistration, openPdf, verifyLink } from '../certificates';
 import { GameHeader, SignInCard } from '../gameUi';
-import { Skeleton, Toast } from '../ui';
+import { BackButton, Skeleton, Toast } from '../ui';
 
 /**
  * "My certificates": the certificates issued to this account (play_certificates, like the website hub) plus
@@ -80,7 +80,7 @@ export default function CertificatesScreen() {
   };
 
   if (loading && !userProfile) {
-    return <div className="px-4 pt-6 space-y-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-40" /></div>;
+    return <div className="px-4 pt-2 space-y-3"><div className="-ml-2"><BackButton /></div><Skeleton className="h-10 w-2/3" /><Skeleton className="h-40" /></div>;
   }
 
   return (

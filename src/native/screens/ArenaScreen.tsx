@@ -8,7 +8,7 @@ import { updateUserGamesRating } from '../../lib/chessFirebase';
 import { ChessAiLevel, CHESS_AI_LEVELS, getBestAIMove } from '../../lib/chessEngineAi';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
-import { ScreenHeader, Skeleton } from '../ui';
+import { BackButton, ScreenHeader, Skeleton } from '../ui';
 import '../arena.css';
 
 /**
@@ -254,7 +254,7 @@ export default function ArenaScreen() {
   useEffect(() => { moveStripRef.current?.scrollTo({ left: moveStripRef.current.scrollWidth, behavior: 'smooth' }); }, [moves.length]);
 
   if (authLoading) {
-    return <div className="px-4 pt-6 space-y-3" aria-busy="true"><Skeleton className="h-10 w-1/2" /><Skeleton className="h-28" /><Skeleton className="h-40" /></div>;
+    return <div className="px-4 pt-2 space-y-3" aria-busy="true"><div className="-ml-2"><BackButton /></div><Skeleton className="h-10 w-1/2" /><Skeleton className="h-28" /><Skeleton className="h-40" /></div>;
   }
 
   /* ---------------------------------------------------------------- SETUP */

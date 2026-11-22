@@ -5,7 +5,7 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile } from '../../lib/chessFirebase';
 import { haptics } from '../../lib/haptics';
 import { GameHeader, SignInCard } from '../gameUi';
-import { Skeleton } from '../ui';
+import { BackButton, Skeleton } from '../ui';
 
 const CODES = ['+91', '+1', '+44', '+971', '+61', '+7', '+86'];
 
@@ -66,7 +66,7 @@ export default function DetailsScreen() {
   };
 
   if (loading && !userProfile) {
-    return <div className="px-4 pt-6 space-y-3"><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div>;
+    return <div className="px-4 pt-2 space-y-3"><div className="-ml-2"><BackButton /></div><Skeleton className="h-10 w-2/3" /><Skeleton className="h-64" /></div>;
   }
 
   return (
