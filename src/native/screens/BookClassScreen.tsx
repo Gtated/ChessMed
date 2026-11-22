@@ -5,7 +5,7 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { addLead } from '../../lib/firebase';
 import { haptics } from '../../lib/haptics';
 import { GameHeader } from '../gameUi';
-import { Field, Checkbox, INPUT, PHONE_CODES, WHATSAPP_URL, isEmail, openExternal } from '../forms';
+import { Field, Checkbox, INPUT, PHONE_CODES, WHATSAPP_URL, isEmail, openExternal, cleanPhone, phoneError, phoneMaxLen, storedPhone } from '../forms';
 
 const LEVELS = ['Absolute Beginner', 'Knows Piece Moves', 'Played Casual Games', 'Intermediate (Rated)', 'Advanced Competitive'];
 
@@ -34,7 +34,7 @@ export default function BookClassScreen() {
   const [age, setAge] = useState(p?.age ? String(p.age) : '');
   const [email, setEmail] = useState(p?.email || user?.email || '');
   const [code, setCode] = useState(p?.countryCode || '+91');
-  const [phone, setPhone] = useState((p?.phone || '').replace(/\D/g, '').slice(-10));
+  const [phone, setPhone] = useState(storedPhone(p?.phone, p?.countryCode || '+91'));
   const [level, setLevel] = useState(LEVELS[0]);
   const [date, setDate] = useState('');
   const [slot, setSlot] = useState('6:00 PM');
@@ -50,7 +50,8 @@ export default function BookClassScreen() {
     if (name.trim().length < 2) return setError('Please enter the parent’s or player’s name.');
     if (!ageNum || ageNum < 4 || ageNum > 99) return setError('Please enter the student’s age.');
     if (!isEmail(email)) return setError('Please enter a valid email.');
-    if (phone.length < 7) return setError('Please enter a valid phone number.');
+    const phoneMsg = phoneError(phone, code);
+    if (phoneMsg) return setError(phoneMsg);
     if (!date) return setError('Please pick a preferred date.');
     setError('');
     setSending(true);
@@ -126,10 +127,10 @@ export default function BookClassScreen() {
 
         <Field icon={<Phone className="w-4 h-4" />} label="Phone (WhatsApp)">
           <div className="flex gap-2">
-            <select value={code} onChange={(e) => setCode(e.target.value)} aria-label="Country code" className="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-3 text-base text-white focus:outline-none focus:border-green-500">
+            <select value={code} onChange={(e) => { setCode(e.target.value); setPhone((p) => cleanPhone(p, e.target.value)); }} aria-label="Country code" className="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-3 text-base text-white focus:outline-none focus:border-green-500">
               {PHONE_CODES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
-            <input value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 15))} placeholder="9876543210" inputMode="numeric" autoComplete="tel-national" className={`${INPUT} flex-1 min-w-0`} />
+            <input value={phone} onChange={(e) => setPhone(cleanPhone(e.target.value, code))} maxLength={phoneMaxLen(code)} placeholder="9876543210" inputMode="numeric" autoComplete="tel-national" className={`${INPUT} flex-1 min-w-0`} />
           </div>
         </Field>
 

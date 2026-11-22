@@ -6,6 +6,7 @@ import { updateUserProfile } from '../../lib/chessFirebase';
 import { haptics } from '../../lib/haptics';
 import { GameHeader, SignInCard } from '../gameUi';
 import { BackButton, Skeleton } from '../ui';
+import { cleanPhone, phoneError, phoneMaxLen, storedPhone } from '../forms';
 
 const CODES = ['+91', '+1', '+44', '+971', '+61', '+7', '+86'];
 
@@ -30,7 +31,7 @@ export default function DetailsScreen() {
     if (!userProfile || filled) return;
     setName(userProfile.fullName || userProfile.username || '');
     setCode(userProfile.countryCode || '+91');
-    setPhone(userProfile.phone || '');
+    setPhone(storedPhone(userProfile.phone, userProfile.countryCode || '+91'));
     setAddress(userProfile.shippingAddress || '');
     setFilled(true);
   }, [userProfile, filled]);
@@ -41,9 +42,8 @@ export default function DetailsScreen() {
     setError(null);
     setSaved(false);
     if (!name.trim()) return setError('Please enter your full name.');
-    if (code === '+91' ? phone.length !== 10 : phone.length < 6) {
-      return setError(code === '+91' ? 'Indian phone numbers must be exactly 10 digits.' : 'Please enter a valid phone number.');
-    }
+    const phoneMsg = phoneError(phone, code);
+    if (phoneMsg) return setError(phoneMsg);
     if (address.trim().length < 10) return setError('Please enter your full address with city and pincode.');
     haptics.light();
     setSaving(true);
@@ -92,7 +92,7 @@ export default function DetailsScreen() {
               <div className="flex gap-2">
                 <select
                   value={code}
-                  onChange={(e) => { setCode(e.target.value); setSaved(false); }}
+                  onChange={(e) => { setCode(e.target.value); setPhone((p) => cleanPhone(p, e.target.value)); setSaved(false); }}
                   aria-label="Country code"
                   className="rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-3 text-base text-white focus:outline-none focus:border-green-500"
                 >
@@ -100,7 +100,8 @@ export default function DetailsScreen() {
                 </select>
                 <input
                   value={phone}
-                  onChange={(e) => { setPhone(e.target.value.replace(/\D/g, '').slice(0, 15)); setSaved(false); }}
+                  onChange={(e) => { setPhone(cleanPhone(e.target.value, code)); setSaved(false); }}
+                  maxLength={phoneMaxLen(code)}
                   placeholder="9876543210"
                   inputMode="numeric"
                   autoComplete="tel-national"
