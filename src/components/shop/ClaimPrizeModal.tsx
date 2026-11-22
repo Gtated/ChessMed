@@ -17,6 +17,7 @@ import {
 import { ShopItem, ShippingAddress, ShopOrder } from '../../data/xpShopData';
 import { formatDisplayPhone } from '../../data/tournamentAdminData';
 import { createShopOrder } from '../../lib/chessFirebase';
+import { cleanPhone as limitPhone, phoneError as checkPhone, phoneMaxLen, storedPhone } from '../../lib/phone';
 import { trackCustomEvent } from '../AnalyticsTracker';
 
 interface ClaimPrizeModalProps {
@@ -43,7 +44,7 @@ export default function ClaimPrizeModal({
   // Form states
   const [fullName, setFullName] = useState(userProfile?.fullName || userProfile?.username || user?.displayName || '');
   const [countryCode, setCountryCode] = useState(userProfile?.countryCode || '+91');
-  const [parentPhone, setParentPhone] = useState(userProfile?.phone || '');
+  const [parentPhone, setParentPhone] = useState(storedPhone(userProfile?.phone, userProfile?.countryCode || '+91'));
   const [addressLine1, setAddressLine1] = useState('');
   const [addressLine2, setAddressLine2] = useState('');
   const [city, setCity] = useState('');
@@ -80,8 +81,9 @@ export default function ClaimPrizeModal({
       return;
     }
 
-    if (!parentPhone.trim()) {
-      setError("Please enter a valid phone number for courier delivery updates.");
+    const phoneMsg = checkPhone(parentPhone, countryCode);
+    if (phoneMsg) {
+      setError(phoneMsg);
       return;
     }
 
@@ -317,7 +319,7 @@ export default function ClaimPrizeModal({
                     <div className="flex gap-2">
                       <select
                         value={countryCode}
-                        onChange={(e) => setCountryCode(e.target.value)}
+                        onChange={(e) => { setCountryCode(e.target.value); setParentPhone((p) => limitPhone(p, e.target.value)); }}
                         className="bg-slate-950/80 border border-white/10 rounded-xl px-2.5 py-2.5 text-xs text-white focus:outline-none focus:border-brand-accent shrink-0"
                       >
                         <option value="+91">🇮🇳 +91</option>
@@ -331,7 +333,9 @@ export default function ClaimPrizeModal({
                         type="tel"
                         required
                         value={parentPhone}
-                        onChange={(e) => setParentPhone(e.target.value)}
+                        onChange={(e) => setParentPhone(limitPhone(e.target.value, countryCode))}
+                        maxLength={phoneMaxLen(countryCode)}
+                        inputMode="numeric"
                         placeholder="10-digit mobile number"
                         className="w-full bg-slate-950/80 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-brand-accent"
                       />

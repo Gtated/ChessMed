@@ -3,6 +3,7 @@ import { ShieldCheck, MessageSquare, Clock, Globe, ArrowRight, Loader2, Check } 
 import React, { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { addLead } from '../lib/firebase';
+import { cleanPhone, phoneError, phoneMaxLen } from '../lib/phone';
 import SEO from '../components/SEO';
 
 const countries = [
@@ -54,6 +55,12 @@ export default function BookFreeTrial() {
     setIsSubmitting(true);
 
     const formData = new FormData(e.currentTarget);
+    const phoneMsg = phoneError(String(formData.get('phone') || ''), String(formData.get('countryCode') || ''));
+    if (phoneMsg) {
+      alert(phoneMsg);
+      setIsSubmitting(false);
+      return;
+    }
     const data = {
       parentName: formData.get('parentName'),
       studentAge: formData.get('studentAge'),
@@ -204,7 +211,10 @@ export default function BookFreeTrial() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
                 <div className="sm:col-span-1 space-y-2">
                   <label className="text-xs font-bold text-gray-500 uppercase tracking-widest px-1">Code</label>
-                  <select name="countryCode" className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-brand-accent text-white appearance-none cursor-pointer">
+                  <select name="countryCode" onChange={(e) => {
+                    const phoneEl = e.currentTarget.form?.elements.namedItem('phone') as HTMLInputElement | null;
+                    if (phoneEl) { phoneEl.value = cleanPhone(phoneEl.value, e.currentTarget.value); phoneEl.maxLength = phoneMaxLen(e.currentTarget.value); }
+                  }} className="w-full bg-slate-900 border border-white/10 rounded-xl px-4 py-3 focus:outline-none focus:border-brand-accent text-white appearance-none cursor-pointer">
                     {countries.map(c => (
                       <option key={c.name} value={c.code} className="bg-slate-900">{c.code} ({c.name})</option>
                     ))}
@@ -219,7 +229,8 @@ export default function BookFreeTrial() {
                     inputMode="numeric"
                     pattern="[0-9]*" 
                     onInput={(e) => {
-                      e.currentTarget.value = e.currentTarget.value.replace(/[^0-9]/g, '');
+                      const codeEl = e.currentTarget.form?.elements.namedItem('countryCode') as HTMLSelectElement | null;
+                      e.currentTarget.value = cleanPhone(e.currentTarget.value, codeEl?.value ?? '+91');
                     }}
                     className="w-full bg-white/5 border border-white/10 rounded-xl px-5 py-3 focus:outline-none focus:border-brand-accent text-white" 
                     placeholder="9425782019" 

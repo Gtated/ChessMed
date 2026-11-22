@@ -51,6 +51,7 @@ import {
 import { Download, Edit3, ShieldCheck, Phone, MapPin, Save, Loader2 } from 'lucide-react';
 import { PWAInstallButton } from '../../components/PWAInstallButton';
 import { publicOrigin } from '../../lib/devicePlatform';
+import { cleanPhone, phoneError as checkPhone, phoneMaxLen, storedPhone } from '../../lib/phone';
 import GameEntryConfirmationModal, { GAME_XP_FEES, GameEntryFeeConfig } from '../../components/GameEntryConfirmationModal';
 
 export default function PlayZoneHome() {
@@ -94,8 +95,9 @@ export default function PlayZoneHome() {
       setPhoneError('Phone number is required.');
       return;
     }
-    if (modalCountryCode === '+91' && cleanedPhone.length !== 10) {
-      setPhoneError('Indian phone number must be exactly 10 digits.');
+    const modalPhoneMsg = checkPhone(cleanedPhone, modalCountryCode);
+    if (modalPhoneMsg) {
+      setPhoneError(modalPhoneMsg);
       return;
     }
 
@@ -182,7 +184,7 @@ export default function PlayZoneHome() {
               setFullNameInput(userProfile.username);
             }
             if (userProfile?.phone) {
-              setPhoneInput(userProfile.phone);
+              setPhoneInput(storedPhone(userProfile.phone, userProfile.countryCode || '+91'));
             }
             if (userProfile?.countryCode) {
               setCountryCodeInput(userProfile.countryCode);
@@ -255,6 +257,11 @@ export default function PlayZoneHome() {
   const handleUpdateProfileDetails = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    const phoneMsg = checkPhone(phoneInput, countryCodeInput);
+    if (phoneMsg) {
+      alert(phoneMsg);
+      return;
+    }
     setSavingName(true);
     setUpdatingSuccess(false);
     try {
@@ -1534,7 +1541,7 @@ export default function PlayZoneHome() {
                   <div className="flex gap-2">
                     <select
                       value={countryCodeInput}
-                      onChange={(e) => setCountryCodeInput(e.target.value)}
+                      onChange={(e) => { setCountryCodeInput(e.target.value); setPhoneInput((p) => cleanPhone(p, e.target.value)); }}
                       className="rounded-xl border border-slate-850 bg-slate-900 px-2 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-purple-500 cursor-pointer"
                     >
                       <option value="+91">🇮🇳 +91</option>
@@ -1550,7 +1557,8 @@ export default function PlayZoneHome() {
                       required
                       placeholder="e.g. 9876543210"
                       value={phoneInput}
-                      onChange={(e) => setPhoneInput(e.target.value.replace(/\D/g, ''))}
+                      onChange={(e) => setPhoneInput(cleanPhone(e.target.value, countryCodeInput))}
+                      maxLength={phoneMaxLen(countryCodeInput)}
                       className="flex-1 rounded-xl border border-slate-850 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-purple-500"
                     />
                   </div>

@@ -43,6 +43,7 @@ import {
   getNextLichessPuzzle 
 } from '../../services/lichessPuzzleService';
 import { puzzleAudio } from '../../lib/puzzleAudio';
+import { cleanPhone, phoneError, phoneMaxLen, storedPhone } from '../../lib/phone';
 import { 
   PuzzleTournamentRegistration, 
   PuzzleTournamentConfig,
@@ -187,7 +188,7 @@ export default function PuzzleTournamentPage() {
     if (userProfile) {
       if (!studentName && userProfile.fullName) setStudentName(userProfile.fullName);
       if (!email && userProfile.email) setEmail(userProfile.email);
-      if (!phone && userProfile.phone) setPhone(userProfile.phone);
+      if (!phone && userProfile.phone) setPhone(storedPhone(userProfile.phone, userProfile.countryCode || countryCode));
       if (!shippingAddress && userProfile.shippingAddress) setShippingAddress(userProfile.shippingAddress);
     }
   }, [userProfile]);
@@ -511,8 +512,9 @@ export default function PuzzleTournamentPage() {
       setFormError('Please enter a valid email address.');
       return;
     }
-    if (!phone.trim() || phone.trim().length < 8) {
-      setFormError('Please enter a valid WhatsApp contact number.');
+    const phoneMsg = phoneError(phone, countryCode);
+    if (phoneMsg) {
+      setFormError(phoneMsg);
       return;
     }
     if (!shippingAddress.trim() || shippingAddress.trim().length < 10) {
@@ -1160,7 +1162,7 @@ export default function PuzzleTournamentPage() {
                           <input
                             type="text"
                             value={countryCode}
-                            onChange={e => setCountryCode(e.target.value)}
+                            onChange={e => { setCountryCode(e.target.value); setPhone(p => cleanPhone(p, e.target.value)); }}
                             className="w-20 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white text-center font-mono"
                           />
                           <input
@@ -1168,7 +1170,9 @@ export default function PuzzleTournamentPage() {
                             required
                             placeholder="9876543210"
                             value={phone}
-                            onChange={e => setPhone(e.target.value)}
+                            onChange={e => setPhone(cleanPhone(e.target.value, countryCode))}
+                            maxLength={phoneMaxLen(countryCode)}
+                            inputMode="numeric"
                             className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-amber-500 font-mono"
                           />
                         </div>

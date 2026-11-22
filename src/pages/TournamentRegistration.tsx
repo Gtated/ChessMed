@@ -21,6 +21,7 @@ import SEO from '../components/SEO';
 import { usePlayAuth } from '../context/PlayAuthContext';
 import { addTournamentRegistration } from '../lib/firebase';
 import { formatDisplayPhone } from '../data/tournamentAdminData';
+import { cleanPhone, phoneError, phoneMaxLen, storedPhone } from '../lib/phone';
 import { trackCustomEvent } from '../components/AnalyticsTracker';
 
 const LICHESS_TOURNAMENT_URL = 'https://lichess.org/tournament/HcugPUZ2';
@@ -168,7 +169,7 @@ export default function TournamentRegistration() {
     if (userProfile) {
       if (!rapidStudentName && userProfile.fullName) setRapidStudentName(userProfile.fullName);
       if (!rapidEmail && userProfile.email) setRapidEmail(userProfile.email);
-      if (!rapidPhone && userProfile.phone) setRapidPhone(userProfile.phone);
+      if (!rapidPhone && userProfile.phone) setRapidPhone(storedPhone(userProfile.phone, userProfile.countryCode || rapidCountryCode));
       if (userProfile.countryCode) setRapidCountryCode(userProfile.countryCode);
     }
   }, [userProfile]);
@@ -326,8 +327,9 @@ export default function TournamentRegistration() {
       setRapidError('Please enter a valid email address.');
       return;
     }
-    if (!rapidPhone.trim() || rapidPhone.trim().length < 7) {
-      setRapidError('Please enter a valid WhatsApp contact number for tournament pairings & start updates.');
+    const rapidPhoneMsg = phoneError(rapidPhone, rapidCountryCode);
+    if (rapidPhoneMsg) {
+      setRapidError(rapidPhoneMsg);
       return;
     }
     if (!rapidLichessUsername.trim()) {
@@ -883,7 +885,7 @@ export default function TournamentRegistration() {
                         <input
                           type="text"
                           value={rapidCountryCode}
-                          onChange={e => setRapidCountryCode(e.target.value)}
+                          onChange={e => { setRapidCountryCode(e.target.value); setRapidPhone(p => cleanPhone(p, e.target.value)); }}
                           className="w-20 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white text-center font-mono"
                         />
                         <input
@@ -891,7 +893,9 @@ export default function TournamentRegistration() {
                           required
                           placeholder="9876543210"
                           value={rapidPhone}
-                          onChange={e => setRapidPhone(e.target.value)}
+                          onChange={e => setRapidPhone(cleanPhone(e.target.value, rapidCountryCode))}
+                          maxLength={phoneMaxLen(rapidCountryCode)}
+                          inputMode="numeric"
                           className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 font-mono"
                         />
                       </div>

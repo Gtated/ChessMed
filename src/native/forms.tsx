@@ -32,27 +32,8 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
   );
 }
 
-/** Most digits allowed for a country code (India: exactly 10). */
-export const phoneMaxLen = (code: string) => (code === '+91' ? 10 : 15);
-
-/** Keeps only digits and stops at the country's length while typing. */
-export const cleanPhone = (raw: string, code: string) => raw.replace(/\D/g, '').slice(0, phoneMaxLen(code));
-
-/** A saved number (may be "+91 98765 43210" or "919876543210") as plain digits for the form. */
-export const storedPhone = (raw: string | undefined, code: string) => {
-  const d = String(raw || '').replace(/\D/g, '');
-  return code === '+91' ? d.slice(-10) : d.slice(0, 15);
-};
-
-/** null if OK, otherwise the message to show. */
-export function phoneError(digits: string, code: string): string | null {
-  if (code === '+91') {
-    if (digits.length !== 10) return 'Indian phone numbers must be exactly 10 digits.';
-    if (!/^[6-9]/.test(digits)) return 'Indian mobile numbers start with 6, 7, 8 or 9.';
-    return null;
-  }
-  return digits.length >= 6 && digits.length <= 15 ? null : 'Please enter a valid phone number.';
-}
+// Phone rules are shared with the website forms.
+export { phoneMaxLen, cleanPhone, storedPhone, phoneError } from '../lib/phone';
 
 export const isEmail =(s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 
