@@ -21,7 +21,6 @@ const BasicsScreen = lazy(() => import('./screens/BasicsScreen'));
 const ArenaScreen = lazy(() => import('./screens/ArenaScreen'));
 const PuzzlesScreen = lazy(() => import('./screens/PuzzlesScreen'));
 const StormScreen = lazy(() => import('./screens/StormScreen'));
-const PuzzleTournamentPage = lazy(() => import('../pages/PlayZone/PuzzleTournamentPage'));
 const TriviaScreen = lazy(() => import('./screens/TriviaScreen'));
 const QuizScreen = lazy(() => import('./screens/QuizScreen'));
 const GuessPlayerScreen = lazy(() => import('./screens/GuessPlayerScreen'));
@@ -58,8 +57,9 @@ export default function NativeApp() {
             <Route path="play-zone/tactics" element={<PuzzlesScreen />} />
             <Route path="play-zone/storm" element={<StormScreen />} />
             <Route path="storm" element={<StormScreen />} />
-            <Route path="play-zone/puzzle-tournament" element={<PuzzleTournamentPage />} />
-            <Route path="puzzle-tournament" element={<PuzzleTournamentPage />} />
+            {/* Google Play: no real-money purchases in the app. The paid (₹) Puzzle Tournament stays website-only. */}
+            <Route path="play-zone/puzzle-tournament" element={<Navigate to="/play-zone" replace />} />
+            <Route path="puzzle-tournament" element={<Navigate to="/play-zone" replace />} />
             <Route path="play-zone/coin-rush" element={<CoinRushScreen />} />
 
             {/* Ranks */}
