@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Browser } from '@capacitor/browser';
-import { Gift, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users } from 'lucide-react';
+import { Package, Award, ShieldCheck, UserCog, GraduationCap, CalendarCheck, Mail, HelpCircle, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { CHESS_BADGES } from '../../types/chessPlay';
@@ -10,6 +10,7 @@ import { PUBLIC_ORIGIN } from '../runtime';
 import { Avatar, ScreenHeader, Skeleton } from '../ui';
 import { shareAchievement } from '../share';
 import { getReferralState } from '../referral';
+import { useMyOrders } from '../orders';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -31,6 +32,11 @@ export default function ProfileScreen() {
     getReferralState().then((s) => { if (alive) setReferOn(s.enabled); });
     return () => { alive = false; };
   }, [user]);
+
+  // "Your orders" row: show how many claimed prizes are still on their way.
+  const [orders] = useMyOrders();
+  const pending = (orders || []).filter((o) => o.status !== 'delivered').length;
+  const orderHint = pending > 0 ? `${pending} prize${pending === 1 ? '' : 's'} on the way` : undefined;
 
   const open = (path: string) => { haptics.light(); navigate(path); };
   const external = (path: string) => { haptics.light(); Browser.open({ url: PUBLIC_ORIGIN + path }).catch(() => {}); };
@@ -80,6 +86,10 @@ export default function ProfileScreen() {
         )}
       </div>
 
+      <button onClick={() => external('/book-free-trial')} className="native-press mx-4 mt-3 w-[calc(100%-2rem)] py-3.5 rounded-2xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-green-900/30">
+        <CalendarCheck className="w-5 h-5" /> Book a free class <ExternalLink className="w-4 h-4 opacity-70" />
+      </button>
+
       {p && (
         <div className="mx-4 mt-3 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
           <h2 className="text-sm font-semibold text-slate-300 mb-2">Badges</h2>
@@ -103,7 +113,7 @@ export default function ProfileScreen() {
       <Group title="Your account">
         <Row icon={<UserCog />} label="Prizes, address & details" hint={p && user && (!p.phone || !p.shippingAddress) ? 'Add your address so we can send prizes' : undefined} onClick={() => open('/me/details')} />
         {referOn && <Row icon={<Users />} label="Refer & Earn" hint="Invite a friend, you both get 1,000 XP" onClick={() => open('/me/refer')} />}
-        <Row icon={<Gift />} label="XP rewards" onClick={() => open('/rewards')} />
+        <Row icon={<Package />} label="Your orders" hint={orderHint} onClick={() => open('/me/orders')} />
         <Row icon={<Award />} label="My certificates" onClick={() => open('/me/certificates')} />
         <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/me/verify')} />
       </Group>
@@ -123,26 +133,13 @@ export default function ProfileScreen() {
         </li>
       </Group>
 
-      {/* ChessMed Academy: these open the website (chessmed.com) in an in-app browser tab */}
+      {/* ChessMed website links: open chessmed.com in an in-app browser tab */}
       <section className="mt-5">
-        <h2 className="px-5 mb-2 text-xs font-semibold text-slate-500">ChessMed Academy</h2>
-        <div className="mx-4 relative overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-green-500/25 via-slate-900 to-slate-900 border border-green-500/30">
-          <span aria-hidden className="absolute -right-3 -top-4 text-[110px] leading-none text-green-400/10 select-none">♞</span>
-          <span className="relative inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-green-500/15 text-green-300 text-[10px] font-extrabold tracking-widest">
-            <GraduationCap className="w-3.5 h-3.5" /> LIVE COACHING
-          </span>
-          <p className="relative mt-2 text-lg font-extrabold text-white leading-tight">Learn with a ChessMed coach</p>
-          <p className="relative mt-1 text-sm text-slate-400">Online classes with expert coaches. Try your first class free.</p>
-          <button onClick={() => external('/book-free-trial')} className="native-press relative mt-4 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
-            <CalendarCheck className="w-5 h-5" /> Book a free trial class
-          </button>
-          <button onClick={() => external('/pricing')} className="native-press relative mt-2 w-full py-2.5 rounded-xl border border-slate-700 bg-slate-900/60 text-slate-200 font-semibold flex items-center justify-center gap-2">
-            <GraduationCap className="w-4 h-4" /> See coaching plans
-          </button>
-        </div>
-        <div className="mx-4 mt-3 grid grid-cols-2 gap-3">
-          <WebTile icon={<Mail />} label="Contact us" sub="Talk to our team" onClick={() => external('/contact')} />
-          <WebTile icon={<HelpCircle />} label="FAQ" sub="Common questions" onClick={() => external('/faq')} />
+        <h2 className="px-5 mb-2 text-xs font-semibold text-slate-500">ChessMed</h2>
+        <div className="mx-4 grid grid-cols-3 gap-3">
+          <WebTile icon={<GraduationCap />} label="Coaching plans" onClick={() => external('/pricing')} />
+          <WebTile icon={<Mail />} label="Contact us" onClick={() => external('/contact')} />
+          <WebTile icon={<HelpCircle />} label="FAQ" onClick={() => external('/faq')} />
         </div>
         <p className="mt-2 px-5 text-[11px] text-slate-500 flex items-center gap-1"><ExternalLink className="w-3 h-3" /> These open chessmed.com</p>
       </section>
@@ -171,13 +168,12 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function WebTile({ icon, label, sub, onClick }: { icon: React.ReactNode; label: string; sub: string; onClick: () => void }) {
+function WebTile({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="native-press relative rounded-2xl p-4 text-left bg-slate-900/80 border border-slate-800">
-      <ExternalLink className="absolute top-3 right-3 w-3.5 h-3.5 text-slate-500" />
+    <button onClick={onClick} className="native-press relative rounded-2xl px-2 py-4 flex flex-col items-center text-center bg-slate-900/80 border border-slate-800">
+      <ExternalLink className="absolute top-2 right-2 w-3 h-3 text-slate-500" />
       <span className="w-10 h-10 rounded-xl bg-green-500/10 text-green-400 flex items-center justify-center [&>svg]:w-5 [&>svg]:h-5">{icon}</span>
-      <span className="mt-3 block font-bold text-white">{label}</span>
-      <span className="block text-xs text-slate-400">{sub}</span>
+      <span className="mt-2 block text-xs font-bold text-white leading-tight">{label}</span>
     </button>
   );
 }
