@@ -291,7 +291,8 @@ export default function StormScreen() {
   const side = puzzle?.playerColor === 'black' ? 'Black' : 'White';
   const low = timeLeft <= 15 && phase === 'playing';
   return (
-    <div className="flex flex-col min-h-[calc(100dvh-var(--sat,0px)-var(--sab,0px))]">
+    <div className="native-wide flex flex-col min-h-[calc(100dvh-var(--sat,0px)-var(--sab,0px))]">
+      <div className="nl-top">
       {/* Scoreboard */}
       <div className="flex items-center gap-3 px-3 pt-3 pb-2">
         <button aria-label="End run" onClick={() => { haptics.light(); if (phase === 'playing') setConfirmQuit(true); else navigate('/play-zone'); }} className="native-press w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300">
@@ -319,14 +320,17 @@ export default function StormScreen() {
         </span>
       </div>
 
-      {/* Board */}
-      <div className={`relative transition-shadow ${flash === 'good' ? 'shadow-[0_0_0_3px_rgba(52,211,153,.8)]' : flash === 'bad' ? 'shadow-[0_0_0_3px_rgba(244,63,94,.9)] native-shake' : ''}`}>
+      </div>
+
+      {/* Board (landscape: left half) */}
+      <div className={`nl-board relative transition-shadow ${flash === 'good' ? 'shadow-[0_0_0_3px_rgba(52,211,153,.8)]' : flash === 'bad' ? 'shadow-[0_0_0_3px_rgba(244,63,94,.9)] native-shake' : ''}`}>
         {puzzle && (
           <ChessBoard key={puzzle.puzzleId} chess={chess} orientation={puzzle.playerColor} onMove={onMove}
             interactive={phase === 'playing' && !thinking} movableColor={puzzle.playerColor} />
         )}
       </div>
 
+      <div className="nl-side">
       <div className="mt-auto grid grid-cols-2 gap-2 px-3 pt-3" style={{ paddingBottom: 'calc(12px + var(--sab, 0px))' }}>
         <button onClick={() => { if (phase === 'playing' && !thinking && !advancingRef.current) strike(true); }} disabled={phase !== 'playing'} className="native-press py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40">
           <SkipForward className="w-4 h-4" /> Skip (1 strike)
@@ -334,6 +338,7 @@ export default function StormScreen() {
         <button onClick={() => { haptics.selection(); setMuted(puzzleAudio.toggleMute()); }} className="native-press py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center justify-center gap-1.5">
           {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />} {muted ? 'Muted' : 'Sound'}
         </button>
+      </div>
       </div>
 
       {/* Quit confirmation */}

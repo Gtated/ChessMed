@@ -241,7 +241,8 @@ export default function PuzzlesScreen() {
   }
 
   return (
-    <div className="pb-40">
+    <div className="native-wide pb-40">
+      <div className="nl-top">
       <GameHeader title="Puzzles" subtitle={`Practice · +${REWARD} XP each`} right={muteBtn} />
 
       {/* Turn line */}
@@ -256,8 +257,10 @@ export default function PuzzlesScreen() {
         </span>
       </div>
 
-      {/* Board, edge to edge */}
-      <div className={`relative ${shake ? 'native-shake' : ''}`}>
+      </div>
+
+      {/* Board, edge to edge (landscape: left half) */}
+      <div className={`nl-board relative ${shake ? 'native-shake' : ''}`}>
         {loading ? (
           <Skeleton className="aspect-square w-full !rounded-none" />
         ) : loadError || !puzzle ? (
@@ -271,6 +274,8 @@ export default function PuzzlesScreen() {
         )}
       </div>
 
+      {/* Below the board (landscape: right-hand panel) */}
+      <div className="nl-side">
       {/* Hint + status */}
       <div className="mx-4 mt-3 space-y-2">
         {hint && (
@@ -299,6 +304,7 @@ export default function PuzzlesScreen() {
             Next <ChevronRight className="w-4 h-4" />
           </button>
         </div>
+      </div>
       </div>
 
       <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)}>

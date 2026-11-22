@@ -68,7 +68,7 @@ export function BottomSheet({ open, onClose, children }: { open: boolean; onClos
     <div className="fixed inset-0 z-[80] flex items-end" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div
-        className="relative w-full max-w-md mx-auto rounded-t-3xl bg-[#0f1524] border-t border-slate-700 px-5 pt-3"
+        className="relative w-full max-w-md mx-auto max-h-[100dvh] overflow-y-auto rounded-t-3xl bg-[#0f1524] border-t border-slate-700 px-5 pt-3"
         style={{ paddingBottom: 'calc(20px + var(--sab, 0px))', animation: 'native-sheet-up .22s ease-out' }}
       >
         <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-600" />

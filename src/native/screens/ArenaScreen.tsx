@@ -252,7 +252,7 @@ export default function ArenaScreen() {
   const movableColor: 'white' | 'black' | 'none' = !isPlaying || gameResult ? 'none' : orientation;
   const moves = chess.history();
   const moveStripRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { moveStripRef.current?.scrollTo({ left: moveStripRef.current.scrollWidth, behavior: 'smooth' }); }, [moves.length]);
+  useEffect(() => { moveStripRef.current?.scrollTo({ left: moveStripRef.current.scrollWidth, top: moveStripRef.current.scrollHeight, behavior: 'smooth' }); }, [moves.length]);
 
   if (authLoading) {
     return <div className="px-4 pt-2 space-y-3" aria-busy="true"><div className="-ml-2"><BackButton /></div><Skeleton className="h-10 w-1/2" /><Skeleton className="h-28" /><Skeleton className="h-40" /></div>;
@@ -372,18 +372,22 @@ export default function ArenaScreen() {
     : null;
 
   return (
-    <div className="flex flex-col min-h-[calc(100dvh-var(--sat,0px)-var(--sab,0px))]">
-      {/* Top: opponent */}
+    <div className="native-wide flex flex-col min-h-[calc(100dvh-var(--sat,0px)-var(--sab,0px))]">
+      {/* Top: opponent (landscape: top of the right-hand panel) */}
+      <div className="nl-top">
       {renderBar({ emoji: bot.emoji, name: bot.name, sub: `${bot.rating}`, time: botTime, active: !playerTurn && isPlaying, caps: botCaps, adv: -playerAdv > 0 ? -playerAdv : 0 })}
+      </div>
 
-      {/* Board, edge to edge */}
-      <div className="relative">
+      {/* Board, edge to edge (landscape: left half) */}
+      <div className="nl-board relative">
         <ChessBoard chess={chess} orientation={orientation} interactive={isPlaying && !gameResult} onMove={handleBoardMove} movableColor={movableColor} />
         {chess.isCheck() && isPlaying && (
           <span className="absolute top-2 left-2 z-10 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-extrabold tracking-wide">CHECK</span>
         )}
       </div>
 
+      {/* Everything below the board (landscape: right-hand panel) */}
+      <div className="nl-side">
       {/* Bottom: you */}
       {renderBar({ emoji: '🧑', name: playerName, sub: userProfile ? `${userProfile.rating}` : 'Guest', time: playerTime, active: playerTurn && isPlaying, caps: playerCaps, adv: playerAdv > 0 ? playerAdv : 0 })}
 
@@ -391,7 +395,7 @@ export default function ArenaScreen() {
       {botChat && <div className="mx-3 mb-1 px-3 py-2 rounded-xl bg-slate-800 text-slate-100 text-sm">{botChat}</div>}
 
       {/* Move strip */}
-      <div ref={moveStripRef} className="arena-scroll flex gap-3 overflow-x-auto px-3 py-2 text-sm text-slate-300 border-y border-slate-800/80 whitespace-nowrap">
+      <div ref={moveStripRef} className="nl-moves arena-scroll flex gap-3 overflow-x-auto px-3 py-2 text-sm text-slate-300 border-y border-slate-800/80 whitespace-nowrap">
         {moves.length === 0 ? <span className="text-slate-500">Your move…</span> : moves.map((m, i) => (
           <span key={i} className={i === moves.length - 1 ? 'text-green-400 font-bold' : ''}>
             {i % 2 === 0 && <span className="text-slate-500 mr-1">{i / 2 + 1}.</span>}{m}
@@ -405,6 +409,7 @@ export default function ArenaScreen() {
         <ActionBtn icon={<Handshake className="w-5 h-5" />} label="Draw" onClick={offerDraw} disabled={!isPlaying} />
         <ActionBtn icon={pgnCopied ? <Check className="w-5 h-5 text-emerald-400" /> : <Copy className="w-5 h-5" />} label={pgnCopied ? 'Copied' : 'PGN'} onClick={copyPgn} />
         <ActionBtn icon={soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />} label={soundOn ? 'Sound' : 'Muted'} onClick={() => { haptics.selection(); setSoundOn((s) => !s); }} />
+      </div>
       </div>
 
       {/* Resign / leave confirmation */}

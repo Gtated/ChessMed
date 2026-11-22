@@ -349,3 +349,80 @@ html.native-app {
     transform: translateX(-50%);
   }
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+ * Landscape game layout (Arena, Puzzles, Storm): board on the left, everything else in a panel on the right.
+ * Screens mark their parts: .native-wide (root) > .nl-top, .nl-board, .nl-side. In portrait .nl-top/.nl-side
+ * are invisible wrappers, so the normal top-to-bottom layout is unchanged.
+ * ------------------------------------------------------------------------------------------------------------- */
+.nl-top, .nl-side { display: contents; }
+
+/* Sheets and pop-ups never taller than the screen (phones in landscape are short). */
+.arena-sheet { max-height: 100dvh; overflow-y: auto; }
+
+@media (orientation: landscape) and (min-width: 600px) {
+  .native-main:has(.native-wide) { max-width: none; }
+  .native-root:has(.native-wide) { padding-bottom: var(--sab); }
+  .native-root:has(.native-wide) .native-nav { display: none; }
+
+  .native-wide {
+    --board-max: max(240px, calc(100dvh - var(--sat, 0px) - var(--sab, 0px) - 16px));
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 16px;
+    height: calc(100dvh - var(--sat, 0px) - var(--sab, 0px));
+    min-height: 0 !important;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 8px max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px)) !important;
+    overflow: hidden;
+  }
+  .native-wide > .nl-board {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: center;
+    width: min(var(--board-max), 62vw);
+  }
+  .native-wide > .nl-top {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .native-wide > .nl-side {
+    display: flex;
+    flex-direction: column;
+    grid-column: 2;
+    grid-row: 2;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  /* Arena move list: a scrolling block instead of a one-line strip. */
+  .native-wide .nl-moves {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    white-space: normal;
+    overflow-x: hidden;
+    overflow-y: auto;
+    min-height: 48px;
+    row-gap: 4px;
+  }
+  /* Bottom action bars sit at the bottom of the panel instead of floating over the screen. */
+  .native-wide .native-dock {
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    background: none !important;
+    margin-top: auto;
+  }
+}
+
+/* Portrait game screens with the tab bar showing: keep the action buttons above the tab bar (no scrolling). */
+.native-root:not(.no-nav) .native-wide.flex {
+  min-height: calc(100dvh - var(--sat, 0px) - var(--sab, 0px) - 64px) !important;
+}
