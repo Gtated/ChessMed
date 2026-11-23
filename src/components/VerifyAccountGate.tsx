@@ -434,7 +434,7 @@ export default function VerifyAccountGate() {
               />
             </div>
             <button type="submit" disabled={busy || phone.replace(/\D/g, '').length < 6} className={primaryButton}>
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send SMS code'}
+              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Send OTP'}
             </button>
           </form>
         )}
@@ -456,7 +456,7 @@ export default function VerifyAccountGate() {
             </button>
             <div className="flex items-center justify-between">
               <button type="button" onClick={() => sendSms()} disabled={busy || cooldown > 0} className={linkButton}>
-                {cooldown > 0 ? 'Resend SMS in ' + cooldown + 's' : 'Resend SMS'}
+                {cooldown > 0 ? 'Resend OTP in ' + cooldown + 's' : 'Resend OTP'}
               </button>
               <button type="button" onClick={changeNumber} disabled={busy} className={linkButton}>
                 Change number
