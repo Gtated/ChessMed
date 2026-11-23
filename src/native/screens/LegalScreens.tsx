@@ -105,7 +105,7 @@ export function PrivacyPolicyScreen() {
       <Section heading="Your choices and rights">
         <List items={[
           'You can ask to see, correct or delete your information.',
-          'You can delete your account at any time from Profile → Delete account in the app, or on the Delete Account page of our website.',
+          'You can delete your account at any time in the app (bottom of your Profile → Delete account), or on the Delete Account page of our website.',
           'You can turn off app notifications in your phone settings.',
           'You can unsubscribe from newsletters using the link in any newsletter email.',
         ]} />
@@ -179,7 +179,7 @@ export function DeleteAccountInfoScreen() {
         <p>Records of payments, orders and reward deliveries may be kept for accounting and legal reasons. Deleting your account cannot be undone, and any unused XP is lost.</p>
       </Section>
       <Section heading="Delete in the ChessMed app">
-        <p>Go to your Profile and choose Delete account{canDelete ? ', or use the button below' : ''}.</p>
+        <p>Scroll to the bottom of your Profile and tap Delete account{canDelete ? ', or use the button below' : ''}.</p>
         {canDelete && (
           <button
             onClick={() => { haptics.light(); setOpen(true); }}
