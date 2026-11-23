@@ -1,25 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { Zap, Gift, Lock, CheckCircle2, ChevronRight, Package, Truck, Medal, Watch, Crown, Info } from 'lucide-react';
+import { Zap, Lock, CheckCircle2, ChevronRight, Info } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import ClaimPrizeModal from '../../components/shop/ClaimPrizeModal';
-import { PHYSICAL_SHOP_ITEMS, ShopItem, ShopOrder } from '../../data/xpShopData';
+import type { ShopItem } from '../../data/xpShopData';
 import { haptics } from '../../lib/haptics';
 import { ScreenHeader, Skeleton } from '../ui';
 import { BottomSheet } from '../gameUi';
 import { prizeProgress } from '../progress';
 import { useMyOrders, OrderRow } from '../orders';
-
-const ITEM_ICON: Record<ShopItem['imageType'], { icon: typeof Gift; tone: string }> = {
-  wristband: { icon: Watch, tone: 'text-green-400 bg-green-500/10' },
-  silver_medal: { icon: Medal, tone: 'text-slate-200 bg-slate-400/10' },
-  gold_medal: { icon: Medal, tone: 'text-yellow-300 bg-yellow-400/10' },
-  chess_set: { icon: Crown, tone: 'text-emerald-300 bg-emerald-400/10' },
-};
+import { APP_PRIZES, PrizeArt, PRIZE_GLOW, shortPrizeName } from '../prizes';
 
 /**
  * Rewards tab: XP balance, progress to the next 25,000 XP prize, the physical prizes and past orders.
  * Claiming uses the existing ClaimPrizeModal (same createShopOrder flow as the website's XPShopPage).
+ * Prices and prize pictures come from ../prizes (app-only prices; the website's xpShopData is not changed).
  * There is intentionally no way to buy XP here.
  */
 export default function RewardsScreen() {
@@ -40,7 +35,8 @@ export default function RewardsScreen() {
   const signedIn = !!user && !!userProfile;
   const points = userProfile?.points ?? 0;
   const prog = prizeProgress(points);
-  const items = [...PHYSICAL_SHOP_ITEMS].sort((a, b) => a.xpCost - b.xpCost);
+  const items = APP_PRIZES;
+  const nextPrize = items.find((it) => it.inStock && points < it.xpCost);
 
   const claim = (item: ShopItem) => {
     haptics.light();
@@ -68,6 +64,16 @@ export default function RewardsScreen() {
               <div className="h-full rounded-full bg-gradient-to-r from-green-600 to-yellow-300 transition-all duration-500" style={{ width: `${prog.pct}%` }} />
             </div>
             <p className="mt-2 text-xs text-slate-400">Every 25,000 XP unlocks a physical prize milestone.</p>
+            {nextPrize && (
+              <button onClick={() => { haptics.light(); setInfo(nextPrize); }} className="native-press mt-3 w-full flex items-center gap-3 rounded-xl bg-slate-950/50 border border-white/5 p-2 text-left">
+                <span className={`w-11 h-11 shrink-0 rounded-lg bg-gradient-to-br ${PRIZE_GLOW[nextPrize.imageType]} p-1`}><PrizeArt type={nextPrize.imageType} /></span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[11px] text-slate-400">Next prize</span>
+                  <span className="block text-sm font-semibold text-white truncate">{shortPrizeName(nextPrize.title)}</span>
+                </span>
+                <span className="shrink-0 text-xs font-bold text-green-400">{(nextPrize.xpCost - points).toLocaleString()} XP to go</span>
+              </button>
+            )}
           </>
         ) : (
           <>
@@ -86,32 +92,38 @@ export default function RewardsScreen() {
         {items.map((item) => {
           const unlocked = signedIn && points >= item.xpCost;
           const pct = Math.min(100, (points / item.xpCost) * 100);
-          const { icon: Icon, tone } = ITEM_ICON[item.imageType] || ITEM_ICON.wristband;
           return (
-            <li key={item.id} className={`rounded-2xl border p-4 bg-slate-900/80 ${unlocked ? 'border-green-500/40' : 'border-slate-800'}`}>
-              <div className="flex items-start gap-3">
-                <span className={`w-12 h-12 shrink-0 rounded-xl flex items-center justify-center ${tone}`}><Icon className="w-6 h-6" /></span>
-                <button onClick={() => { haptics.light(); setInfo(item); }} className="flex-1 min-w-0 text-left">
-                  <p className="font-semibold text-white leading-snug">{item.title}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{item.shortDesc} <span className="text-green-400/90 font-medium whitespace-nowrap">Details</span></p>
-                  <p className="mt-1.5 text-sm font-bold text-green-400">{item.xpCost.toLocaleString()} XP</p>
-                </button>
-                {unlocked
-                  ? <span className="shrink-0 px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300">Unlocked</span>
-                  : <Lock className="shrink-0 w-4 h-4 text-slate-500 mt-1" aria-label="Locked" />}
-              </div>
+            <li key={item.id} className={`rounded-2xl border overflow-hidden bg-slate-900/80 ${unlocked ? 'border-green-500/50 shadow-lg shadow-green-500/10' : 'border-slate-800'}`}>
+              <button onClick={() => { haptics.light(); setInfo(item); }} className="native-press w-full flex items-stretch gap-3 p-3 text-left">
+                <span className={`relative w-24 h-24 shrink-0 rounded-xl bg-gradient-to-br ${PRIZE_GLOW[item.imageType]} border border-white/5 p-2`}>
+                  <PrizeArt type={item.imageType} className="w-full h-full drop-shadow-lg" />
+                  {!unlocked && <span className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-slate-950/80 flex items-center justify-center"><Lock className="w-3 h-3 text-slate-400" aria-label="Locked" /></span>}
+                </span>
+                <span className="flex-1 min-w-0 flex flex-col">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400/90">{item.badge}</span>
+                  <span className="mt-0.5 font-semibold text-white leading-snug">{shortPrizeName(item.title)}</span>
+                  <span className="mt-auto pt-2 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/10 text-sm font-extrabold text-green-400">
+                      <Zap className="w-3.5 h-3.5" />{item.xpCost.toLocaleString()} XP
+                    </span>
+                    {unlocked
+                      ? <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-300">Unlocked</span>
+                      : <span className="flex items-center text-[11px] text-slate-500">Details <ChevronRight className="w-3 h-3" /></span>}
+                  </span>
+                </span>
+              </button>
               {signedIn && !unlocked && (
-                <div className="mt-3">
-                  <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full bg-green-500/70" style={{ width: `${pct}%` }} /></div>
-                  <p className="mt-1 text-xs text-slate-500">{(item.xpCost - points).toLocaleString()} XP more to unlock</p>
+                <div className="px-3 pb-3">
+                  <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-green-600 to-yellow-300" style={{ width: `${pct}%` }} /></div>
+                  <p className="mt-1 flex justify-between text-[11px] text-slate-500"><span>{Math.floor(pct)}% there</span><span>{(item.xpCost - points).toLocaleString()} XP more</span></p>
                 </div>
               )}
               {unlocked && item.inStock && (
-                <button onClick={() => claim(item)} className="native-press mt-3 w-full py-2.5 rounded-xl border border-green-500/60 text-green-400 font-bold">
-                  Claim this prize
-                </button>
+                <div className="px-3 pb-3">
+                  <button onClick={() => claim(item)} className="native-press w-full py-2.5 rounded-xl bg-green-500 text-slate-950 font-bold">Claim this prize</button>
+                </div>
               )}
-              {!item.inStock && <p className="mt-2 text-xs text-slate-500">Out of stock right now</p>}
+              {!item.inStock && <p className="px-3 pb-3 text-xs text-slate-500">Out of stock right now</p>}
             </li>
           );
         })}
@@ -168,6 +180,9 @@ export default function RewardsScreen() {
             </>
           ) : info ? (
             <>
+              <div className={`h-40 mb-4 rounded-2xl bg-gradient-to-br ${PRIZE_GLOW[info.imageType]} border border-white/5 flex items-center justify-center`}>
+                <PrizeArt type={info.imageType} className="w-32 h-32 drop-shadow-xl" />
+              </div>
               <p className="text-xs font-semibold text-green-400">{info.badge}</p>
               <p className="mt-0.5 text-lg font-bold text-white leading-snug">{info.title}</p>
               <p className="mt-1 text-sm font-bold text-green-400">{info.xpCost.toLocaleString()} XP · Delivery {info.deliveryTimeDays}</p>
