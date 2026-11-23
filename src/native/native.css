@@ -426,3 +426,12 @@ html.native-app {
 .native-root:not(.no-nav) .native-wide.flex {
   min-height: calc(100dvh - var(--sat, 0px) - var(--sab, 0px) - 64px) !important;
 }
+
+/* Phone OTP gate (src/components/VerifyAccountGate.tsx) - keep the card clear of the status bar and gesture bar */
+.native-verify-gate > div {
+  padding-top: calc(var(--sat) + 12px);
+  padding-bottom: calc(var(--sab) + 12px);
+}
+.native-verify-gate > div > div:last-child {
+  max-height: calc(100dvh - var(--sat) - var(--sab) - 24px);
+}

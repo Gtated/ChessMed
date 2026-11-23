@@ -111,7 +111,7 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
       } else if (mode === 'signup') {
         // Same arguments as the website's PlayAuthModal.
         await registerWithEmail(em, password, username.trim(), fullName.trim() || username.trim(), 18, '', '+91');
-        done('Account created. Welcome to ChessMed!');
+        done("Account created! Next, let's verify your phone number.");
       } else {
         await loginWithEmail(em, password);
         done('Welcome back!');

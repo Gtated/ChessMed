@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { PlayAuthProvider } from '../context/PlayAuthContext';
 import AnalyticsTracker from '../components/AnalyticsTracker';
 import NativeShell from './NativeShell';
+import VerifyAccountGate from '../components/VerifyAccountGate';
 import './native.css';
 
 // New app-first screens
@@ -38,6 +39,10 @@ const RanksScreen = lazy(() => import('./screens/RanksScreen'));
 export default function NativeApp() {
   return (
     <PlayAuthProvider>
+      {/* Phone OTP check for new accounts (same component as the website). The wrapper only adds safe-area padding. */}
+      <div className="native-verify-gate">
+        <VerifyAccountGate />
+      </div>
       <BrowserRouter>
         <AnalyticsTracker />
         <Routes>

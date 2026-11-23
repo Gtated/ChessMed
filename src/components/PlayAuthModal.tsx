@@ -181,7 +181,7 @@ function WebPlayAuthModal({ isOpen, onClose }: PlayAuthModalProps) {
           '', 
           '+91'
         );
-        setSuccessMsg("Account created! Welcome to ChessMed.");
+        setSuccessMsg("Account created! Next, let's verify your phone number.");
       } else {
         if (!email.trim()) throw new Error("Please enter your email");
         if (!password.trim()) throw new Error("Please enter your password");

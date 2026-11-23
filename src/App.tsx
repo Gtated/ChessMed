@@ -18,6 +18,7 @@ import TournamentRegistration from './pages/TournamentRegistration';
 import Foundation from './pages/Foundation';
 import TournamentAdmin from './pages/TournamentAdmin';
 import { PlayAuthProvider } from './context/PlayAuthContext';
+import VerifyAccountGate from './components/VerifyAccountGate';
 import PlayZoneHome from './pages/PlayZone/PlayZoneHome';
 import QuizSection from './pages/PlayZone/QuizSection';
 import GuessPlayerSection from './pages/PlayZone/GuessPlayerSection';
@@ -62,6 +63,7 @@ function AssetLinksRenderer() {
 export default function App() {
   return (
     <PlayAuthProvider>
+      <VerifyAccountGate />
       <BrowserRouter>
         <AnalyticsTracker />
         <Routes>
