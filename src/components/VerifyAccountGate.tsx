@@ -11,6 +11,7 @@ import { ShieldCheck, Mail, Phone, Loader2, AlertCircle, CheckCircle2, LogOut } 
 import { auth } from '../lib/firebase';
 import { usePlayAuth } from '../context/PlayAuthContext';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { isNativePlatform } from '../lib/devicePlatform';
 
 // New accounts (email/password or Google) created from this date must verify a phone number.
 const VERIFY_REQUIRED_FROM = Date.parse('2026-11-23T00:00:00Z');
@@ -73,6 +74,9 @@ export default function VerifyAccountGate() {
   const [phone, setPhone] = useState('');
   const [smsCode, setSmsCode] = useState('');
   const [confirmation, setConfirmation] = useState<ConfirmationResult | null>(null);
+  // Android app only: the native SMS flow (the website's reCAPTCHA does not work inside the app).
+  const [nativeConfirm, setNativeConfirm] = useState<((code: string) => Promise<string>) | null>(null);
+  const nativeNumber = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -218,6 +222,28 @@ export default function VerifyAccountGate() {
       const digits = phone.replace(/\D/g, '').replace(/^0+/, '');
       if (digits.length < 6 || digits.length > 14) throw new Error('Please enter a valid mobile number.');
       const fullNumber = countryCode + digits;
+      if (isNativePlatform()) {
+        const { nativeSendSmsCode } = await import('../native/nativePhone');
+        const resend = !!nativeConfirm && nativeNumber.current === fullNumber;
+        const start = await nativeSendSmsCode(fullNumber, {
+          resend,
+          onAutoVerified: (token) => {
+            setBusy(true);
+            completePhone(token).finally(() => setBusy(false));
+          },
+        });
+        nativeNumber.current = fullNumber;
+        if (!('confirm' in start)) {
+          await completePhone(start.phoneIdToken);
+          return;
+        }
+        const confirmCode = start.confirm;
+        setNativeConfirm(() => confirmCode);
+        setSmsCode('');
+        setCooldown(60);
+        setInfo('We sent a 6-digit code by SMS to ' + fullNumber + '.');
+        return;
+      }
       if (!recaptchaRef.current) {
         recaptchaRef.current = new RecaptchaVerifier(phoneAuth, 'verify-recaptcha-' + recaptchaKey, { size: 'invisible' });
       }
@@ -228,14 +254,41 @@ export default function VerifyAccountGate() {
       setInfo('We sent a 6-digit code by SMS to ' + fullNumber + '.');
     } catch (err: any) {
       setError(phoneErrorMessage(err));
-      resetRecaptcha();
+      if (!isNativePlatform()) resetRecaptcha();
     } finally {
       setBusy(false);
     }
   };
 
+  // Android app: send the native phone token to the server, same endpoint as the website.
+  const completePhone = async (phoneIdToken: string) => {
+    try {
+      await callVerifyApi('/api/verify/phone/confirm', { phoneIdToken });
+      await auth.currentUser?.getIdToken(true);
+      finish();
+    } catch (err: any) {
+      setError(phoneErrorMessage(err));
+    }
+  };
+
   const confirmSms = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (nativeConfirm) {
+      if (smsCode.trim().length !== 6) {
+        setError('Please enter the 6-digit code.');
+        return;
+      }
+      setBusy(true);
+      setError(null);
+      try {
+        await completePhone(await nativeConfirm(smsCode.trim()));
+      } catch (err: any) {
+        setError(phoneErrorMessage(err));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!confirmation) return;
     if (smsCode.trim().length !== 6) {
       setError('Please enter the 6-digit code.');
@@ -263,6 +316,8 @@ export default function VerifyAccountGate() {
 
   const changeNumber = () => {
     setConfirmation(null);
+    setNativeConfirm(null);
+    nativeNumber.current = null;
     setSmsCode('');
     setInfo(null);
     setError(null);
@@ -350,7 +405,7 @@ export default function VerifyAccountGate() {
           </form>
         )}
 
-        {step === 'phone' && !confirmation && (
+        {step === 'phone' && !confirmation && !nativeConfirm && (
           <form onSubmit={sendSms} className="space-y-4">
             <div className="flex items-start gap-2 text-sm text-slate-300">
               <Phone className="w-4 h-4 mt-0.5 text-slate-500 shrink-0" />
@@ -384,7 +439,7 @@ export default function VerifyAccountGate() {
           </form>
         )}
 
-        {step === 'phone' && confirmation && (
+        {step === 'phone' && (confirmation || nativeConfirm) && (
           <form onSubmit={confirmSms} className="space-y-4">
             <input
               type="text"

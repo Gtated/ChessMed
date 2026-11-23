@@ -33,7 +33,7 @@ const config: CapacitorConfig = {
     FirebaseAuthentication: {
       // Google sign-in returns an ID token to JS; your existing Firebase Auth session is created there.
       skipNativeAuth: true,
-      providers: ['google.com'],
+      providers: ['google.com', 'phone'],
     },
   },
 };
