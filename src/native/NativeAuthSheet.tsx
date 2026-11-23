@@ -41,11 +41,13 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
   const [showPw, setShowPw] = useState(false);
   const [busy, setBusy] = useState<null | 'google' | 'email' | 'guest'>(null);
   const [error, setError] = useState<string | null>(null);
+  // Guest errors show under the guest button (it sits below the form, so the form's error box is easy to miss).
+  const [guestError, setGuestError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
 
   useEffect(() => {
-    const up = () => setOnline(true), down = () => setOnline(false);
+    const up = () => { setOnline(true); setGuestError(null); }, down = () => setOnline(false);
     window.addEventListener('online', up); window.addEventListener('offline', down);
     return () => { window.removeEventListener('online', up); window.removeEventListener('offline', down); };
   }, []);
@@ -57,7 +59,7 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
   }, [isOpen, onClose]);
 
   // Reset messages each time it opens.
-  useEffect(() => { if (isOpen) { setError(null); setSuccess(null); setBusy(null); } }, [isOpen]);
+  useEffect(() => { if (isOpen) { setError(null); setGuestError(null); setSuccess(null); setBusy(null); } }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -81,14 +83,25 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
     } catch (e) { fail(e); } finally { setBusy(null); }
   };
 
+  const GUEST_OFFLINE = 'You’re offline. Connect to Wi-Fi or mobile data once to start playing as a guest.';
   const guest = async () => {
     haptics.light();
-    setError(null); setSuccess(null); setBusy('guest');
+    setError(null); setGuestError(null); setSuccess(null);
+    // A guest account is created on Firebase's servers, so the very first guest start needs internet.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      haptics.error();
+      setGuestError(GUEST_OFFLINE);
+      return;
+    }
+    setBusy('guest');
     try {
       const u = await loginAsGuest();
       if (u) done('You’re playing as a guest');
-      else setError('Could not start a guest session. Check your internet connection and try again.');
-    } catch (e) { fail(e); } finally { setBusy(null); }
+      else { haptics.error(); setGuestError('Could not start a guest session. Check your internet connection and try again.'); }
+    } catch (e) {
+      haptics.error();
+      setGuestError(friendlyError(e, mode));
+    } finally { setBusy(null); }
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -119,7 +132,7 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
     } catch (err) { fail(err); } finally { setBusy(null); }
   };
 
-  const switchMode = (m: Mode) => { haptics.selection(); setMode(m); setError(null); setSuccess(null); };
+  const switchMode = (m: Mode) => { haptics.selection(); setMode(m); setError(null); setGuestError(null); setSuccess(null); };
   const disabled = !!busy;
 
   return (
@@ -233,6 +246,11 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
             {busy === 'guest' && <Loader2 className="w-4 h-4 animate-spin" />}
             Play as guest
           </button>
+        )}
+        {mode !== 'reset' && guestError && (
+          <div className="mt-3 rounded-xl p-3 bg-rose-500/10 border border-rose-500/25 flex items-start gap-2 text-sm text-rose-200" role="alert">
+            {online ? <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" /> : <WifiOff className="w-4 h-4 shrink-0 mt-0.5" />} <span>{guestError}</span>
+          </div>
         )}
 
         <p className="mt-auto pt-6 text-center text-xs text-slate-500">
