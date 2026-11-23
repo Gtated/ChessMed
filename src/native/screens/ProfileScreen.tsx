@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, Award, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users } from 'lucide-react';
+import { Package, Award, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift, Trash2 } from 'lucide-react';
+import { Browser } from '@capacitor/browser';
+import { PUBLIC_ORIGIN } from '../runtime';
+import DeleteAccountSheet from '../DeleteAccountSheet';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
@@ -15,6 +18,9 @@ export default function ProfileScreen() {
   const navigate = useNavigate();
   const { user, userProfile, loading, logout } = usePlayAuth();
   const [authOpen, setAuthOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  // Policy pages open in an in-app browser tab (Chrome Custom Tab) on chessmed.com.
+  const openPage = (path: string) => { haptics.light(); Browser.open({ url: PUBLIC_ORIGIN + path }).catch(() => {}); };
   const [vibration, setVibration] = useState(() => { try { return localStorage.getItem(HAPTICS_OFF_KEY) !== '1'; } catch { return true; } });
   const toggleVibration = () => {
     const on = !vibration;
@@ -168,9 +174,12 @@ export default function ProfileScreen() {
         </li>
       </Group>
 
-      {/* Everything here stays inside the app (no website links, so players can't reach paid website pages). */}
+      {/* Only the policy pages open chessmed.com (required for Google Play); everything else stays inside the app. */}
       <Group title="ChessMed">
         <Row icon={<Mail />} label="Contact us" hint="WhatsApp, email or send a message" onClick={() => open('/me/contact')} />
+        <Row icon={<Gift />} label="XP rewards rules" onClick={() => openPage('/rewards-rules')} external />
+        <Row icon={<FileText />} label="Privacy policy" onClick={() => openPage('/privacy-policy')} external />
+        <Row icon={<Trash2 />} label="How to delete your account" onClick={() => openPage('/delete-account')} external />
       </Group>
 
       {user && (
@@ -181,6 +190,21 @@ export default function ProfileScreen() {
           <LogOut className="w-4 h-4" /> Sign out
         </button>
       )}
+
+      {/* Guests have no server account to delete (same as the website's delete page). */}
+      {user && !user.isAnonymous && (
+        <button
+          onClick={() => { haptics.light(); setDeleteOpen(true); }}
+          className="native-press mx-4 mt-3 w-[calc(100%-2rem)] flex items-center justify-center gap-2 py-3 rounded-xl text-rose-400/90 text-sm font-semibold"
+        >
+          <Trash2 className="w-4 h-4" /> Delete account
+        </button>
+      )}
+      <DeleteAccountSheet
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        onDeleted={async () => { await logout(); setDeleteOpen(false); navigate('/', { replace: true }); }}
+      />
 
       <p className="text-center text-xs text-slate-600 mt-6">ChessMed</p>
       <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
