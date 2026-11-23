@@ -33,7 +33,10 @@ export function tabForPath(path: string): TabId {
     path.startsWith('/me') ||
     path.startsWith('/hub') ||
     path.startsWith('/certificates') ||
-    path.startsWith('/play-zone/verify')
+    path.startsWith('/play-zone/verify') ||
+    path === '/privacy-policy' ||
+    path === '/rewards-rules' ||
+    path === '/delete-account'
   ) return 'profile';
   return 'play';
 }

@@ -30,6 +30,9 @@ const QuizScreen = lazy(() => import('./screens/QuizScreen'));
 const GuessPlayerScreen = lazy(() => import('./screens/GuessPlayerScreen'));
 const CoinRushScreen = lazy(() => import('./screens/CoinRushScreen'));
 const RanksScreen = lazy(() => import('./screens/RanksScreen'));
+const PrivacyPolicyScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.PrivacyPolicyScreen })));
+const RewardsRulesScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.RewardsRulesScreen })));
+const DeleteAccountInfoScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.DeleteAccountInfoScreen })));
 
 /**
  * The Android app's router. Existing screens keep their original URLs, so every internal navigate('/play-zone/...')
@@ -92,6 +95,10 @@ export default function NativeApp() {
             <Route path="contact" element={<Navigate to="/me/contact" replace />} />
             <Route path="me/certificates" element={<CertificatesScreen />} />
             <Route path="me/verify" element={<VerifyScreen />} />
+            {/* Policy pages: in-app copies of the website pages (same URLs), no links out to the website. */}
+            <Route path="privacy-policy" element={<PrivacyPolicyScreen />} />
+            <Route path="rewards-rules" element={<RewardsRulesScreen />} />
+            <Route path="delete-account" element={<DeleteAccountInfoScreen />} />
             {/* Old website URLs (links, notifications) open the app screens */}
             <Route path="hub" element={<Navigate to="/me/details" replace />} />
             <Route path="certificates" element={<CertificatesScreen />} />

@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Package, Award, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift, Trash2 } from 'lucide-react';
-import { Browser } from '@capacitor/browser';
-import { PUBLIC_ORIGIN } from '../runtime';
 import DeleteAccountSheet from '../DeleteAccountSheet';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
@@ -19,8 +17,6 @@ export default function ProfileScreen() {
   const { user, userProfile, loading, logout } = usePlayAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  // Policy pages open in an in-app browser tab (Chrome Custom Tab) on chessmed.com.
-  const openPage = (path: string) => { haptics.light(); Browser.open({ url: PUBLIC_ORIGIN + path }).catch(() => {}); };
   const [vibration, setVibration] = useState(() => { try { return localStorage.getItem(HAPTICS_OFF_KEY) !== '1'; } catch { return true; } });
   const toggleVibration = () => {
     const on = !vibration;
@@ -174,12 +170,12 @@ export default function ProfileScreen() {
         </li>
       </Group>
 
-      {/* Only the policy pages open chessmed.com (required for Google Play); everything else stays inside the app. */}
+      {/* Everything here stays inside the app (no website links, so players can't reach paid website pages). */}
       <Group title="ChessMed">
         <Row icon={<Mail />} label="Contact us" hint="WhatsApp, email or send a message" onClick={() => open('/me/contact')} />
-        <Row icon={<Gift />} label="XP rewards rules" onClick={() => openPage('/rewards-rules')} external />
-        <Row icon={<FileText />} label="Privacy policy" onClick={() => openPage('/privacy-policy')} external />
-        <Row icon={<Trash2 />} label="How to delete your account" onClick={() => openPage('/delete-account')} external />
+        <Row icon={<Gift />} label="XP rewards rules" onClick={() => open('/rewards-rules')} />
+        <Row icon={<FileText />} label="Privacy policy" onClick={() => open('/privacy-policy')} />
+        <Row icon={<Trash2 />} label="How to delete your account" onClick={() => open('/delete-account')} />
       </Group>
 
       {user && (
