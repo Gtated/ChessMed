@@ -25,8 +25,10 @@ writeFileSync(manifest, m);
 
 if (existsSync(gradle)) {
   let g = readFileSync(gradle, 'utf8');
-  const code = process.env.ANDROID_VERSION_CODE || '100'; // must be higher than your last Play upload
-  const name = process.env.ANDROID_VERSION_NAME || '1.0.0';
+  // Keep the version already in build.gradle unless one is given (a default used to reset it to 100 on every sync,
+  // which Play rejects). Raise it in build.gradle before each upload; it must beat the last Play upload.
+  const code = process.env.ANDROID_VERSION_CODE || g.match(/versionCode\s+(\d+)/)?.[1] || '100';
+  const name = process.env.ANDROID_VERSION_NAME || g.match(/versionName\s+"([^"]*)"/)?.[1] || '1.0.0';
   g = g.replace(/versionCode\s+\d+/, `versionCode ${code}`).replace(/versionName\s+"[^"]*"/, `versionName "${name}"`);
   writeFileSync(gradle, g);
   console.log(`versionCode=${code} versionName=${name}`);
