@@ -25,6 +25,7 @@ import {
   QuizType
 } from '../types/chessPlay';
 import { TRIVIA_QUESTIONS } from '../data/triviaQuestions';
+import { isNativePlatform } from './devicePlatform';
 import { CHESSMED_REGISTERED_PLAYERS } from '../data/registeredPlayersData';
 
 // Helper to check if two dates are the same day (local time based)
@@ -188,6 +189,13 @@ export async function getOrCreateUserProfile(user: {
           points: 3000,
           timestamp: serverTimestamp()
         }).catch(() => {});
+      } else if (isNativePlatform() && !profile.starterXpGranted && typeof profile.points === 'number' && profile.points >= 3000) {
+        // App only: older accounts already hold at least the starter XP, so mark the grant as done.
+        // Otherwise spending XP (e.g. earning a title) later drops them below 3,000 and the grant above
+        // wrongly tops them back up to 3,000.
+        profile.starterXpGranted = true;
+        updates.starterXpGranted = true;
+        needsUpdate = true;
       }
 
       if (needsUpdate) {
