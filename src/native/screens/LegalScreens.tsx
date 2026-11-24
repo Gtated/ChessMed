@@ -10,7 +10,7 @@ import DeleteAccountSheet from '../DeleteAccountSheet';
  * App-only copies of the website's policy pages (chessmed.com/privacy-policy, /delete-account, /rewards-rules).
  * They stay inside the app on purpose: no links out to the website. Keep the wording in step with the website.
  */
-const LAST_UPDATED = '23 November 2026';
+const LAST_UPDATED = '24 November 2026';
 const EMAIL = 'hello@chessmed.com';
 const WHATSAPP = '+91 94257 82019';
 
@@ -64,7 +64,7 @@ export function PrivacyPolicyScreen() {
           <><B>Phone number:</B> used to verify new accounts with a one-time SMS code. It is stored privately and is not shown to other users.</>,
           <><B>Optional profile details:</B> such as full name, age and country, if you provide them.</>,
           <><B>Learning and game activity:</B> puzzles and quizzes attempted, XP points, streaks, game results and leaderboard positions.</>,
-          <><B>Reward deliveries:</B> the name, postal address and phone number you give us when you claim a physical reward.</>,
+          <><B>Past reward deliveries:</B> if you claimed a physical reward before 24 November 2026, the name, postal address and phone number you gave us. ChessMed no longer gives physical prizes; rewards are virtual titles and badges.</>,
           <><B>Class and tournament enquiries:</B> parent and student names, phone number, email, student age, chess level, country and any message you send us.</>,
           <><B>Payments on our website:</B> handled by Razorpay. We receive confirmation of the payment but never your card or bank details.</>,
           <><B>Usage information:</B> we use Google Analytics to understand how the website is used (for example pages visited, device type and approximate location). This uses cookies or similar technology.</>,
@@ -100,7 +100,7 @@ export function PrivacyPolicyScreen() {
         <p>ChessMed is made for children to use with their parents' or guardians' permission. If you are under 18, please ask a parent or guardian before creating an account or sharing personal details such as a phone number or address. Parents can contact us at any time to see, correct or delete their child's information.</p>
       </Section>
       <Section heading="How long we keep information">
-        <p>We keep account information while the account is active. When an account is deleted, its profile and game activity are deleted. We may keep records of payments, orders and reward deliveries for as long as needed for accounting and legal reasons.</p>
+        <p>We keep account information while the account is active. When an account is deleted, its profile and game activity are deleted. We may keep records of website payments, orders and reward deliveries for as long as needed for accounting and legal reasons.</p>
       </Section>
       <Section heading="Your choices and rights">
         <List items={[
@@ -123,39 +123,52 @@ export function PrivacyPolicyScreen() {
 
 export function RewardsRulesScreen() {
   return (
-    <Page title="XP Rewards Rules">
-      <p>ChessMed players earn XP points by learning and playing, and can exchange XP for physical rewards such as wristbands, medals and chess sets. These rules explain how it works.</p>
+    <Page title="XP Titles Rules">
+      <p>ChessMed players earn XP points by learning and playing, and can use their XP to earn titles that show before their name, plus badges such as Daily Champion. All rewards are virtual. These rules explain how it works.</p>
+      <p><b className="text-white">No physical prizes:</b> from 24 November 2026, ChessMed no longer gives physical prizes (such as medals, wristbands or chess sets) or coupons for XP, streaks or leaderboard places. Rewards are virtual titles and badges only. If you claimed a physical prize before this date, please contact us about it.</p>
       <Section heading="1. Free to take part">
-        <p>No purchase or payment is necessary to earn XP or to claim a reward. XP is earned by playing and learning on ChessMed.</p>
+        <p>No purchase or payment is needed to earn XP or titles. XP is only earned by playing and learning on ChessMed, and it can never be bought.</p>
       </Section>
       <Section heading="2. Earning XP">
         <p>You earn XP for activities such as solving daily puzzles, completing quizzes, playing games, keeping your daily streak and taking part in free events. The amount of XP for each activity is shown in ChessMed and may change over time.</p>
       </Section>
-      <Section heading="3. Claiming a reward">
+      <Section heading="3. The titles">
         <List items={[
-          'When your XP balance reaches the XP price shown for a reward, you can claim it and enter a delivery address.',
-          'The XP price is deducted from your balance when you submit the claim.',
-          'Each reward page shows the estimated delivery time.',
+          'Cookie Master (CM): unlocks at 5,000 XP.',
+          'Fun Master (FM): unlocks at 15,000 XP.',
+          'International Master (IM): unlocks at 25,000 XP.',
+          'Grandmaster (GM): unlocks at 50,000 XP.',
+          'Super Grandmaster (Super GM): unlocks at 100,000 XP.',
         ]} />
       </Section>
-      <Section heading="4. Delivery">
-        <p>Rewards are delivered within India only. Delivery is free, by courier with tracking. Rewards cannot be shipped to addresses outside India.</p>
+      <Section heading="4. Earning a title">
+        <List items={[
+          'When your XP balance reaches a title\'s XP, tap "Get title" on the Rewards tab and confirm.',
+          'Earning a title uses up that amount of XP from your balance.',
+          'Leaderboards rank players by their current XP balance, so your rank may go down after you earn a title.',
+          'Titles are permanent. You can earn several; your highest title is shown before your name, for example on the leaderboard and your profile.',
+          'Guest accounts cannot earn titles. Sign in with Google or email first.',
+        ]} />
       </Section>
-      <Section heading="5. Players under 18">
-        <p>A parent or guardian must agree to the claim and provide or approve the delivery address and contact number.</p>
+      <Section heading="5. Daily Champion badge">
+        <List items={[
+          'Each day (India time, resetting at midnight IST), the player who earns the most XP that day gets the Daily Champion badge on their profile.',
+          'The badge is virtual. It does not use up XP and has no cash value.',
+          'Winners are worked out by ChessMed and the badge may take a little while to appear after midnight.',
+        ]} />
       </Section>
       <Section heading="6. Fair play">
         <List items={[
           'One account per person.',
-          'XP gained by cheating, using chess engines or bots, or using several accounts may be removed, and related reward claims cancelled.',
+          'XP gained by cheating, using chess engines or bots, or using several accounts may be removed, and titles or badges earned with it may be taken away.',
         ]} />
       </Section>
       <Section heading="7. General">
         <List items={[
-          'XP has no cash value. It cannot be exchanged for money or transferred to another account.',
-          'Rewards depend on availability. If a reward is unavailable, we may offer a similar reward of equal or greater value.',
-          'We may change XP prices, the rewards on offer or these rules, and will update this page when we do.',
-          'Google is not a sponsor of, and is not responsible for, the ChessMed rewards programme.',
+          'Titles, badges and XP are for fun inside ChessMed. They have no cash value and cannot be exchanged for money, goods or anything outside the app, or moved to another account.',
+          'ChessMed titles are not official chess titles (such as FIDE titles).',
+          'We may change the titles, their XP or these rules, and will update this page when we do.',
+          'Google is not a sponsor of, and is not responsible for, ChessMed XP, titles or badges.',
         ]} />
       </Section>
       <Section heading="Questions"><Contact /></Section>
@@ -176,7 +189,7 @@ export function DeleteAccountInfoScreen() {
           'Your verified phone number.',
           'Your XP, streaks, puzzle and quiz history, game activity and leaderboard entries.',
         ]} />
-        <p>Records of payments, orders and reward deliveries may be kept for accounting and legal reasons. Deleting your account cannot be undone, and any unused XP is lost.</p>
+        <p>Records of website payments, orders and reward deliveries may be kept for accounting and legal reasons. Deleting your account cannot be undone, and any unused XP is lost.</p>
       </Section>
       <Section heading="Delete in the ChessMed app">
         <p>Scroll to the bottom of your Profile and tap Delete account{canDelete ? ', or use the button below' : ''}.</p>

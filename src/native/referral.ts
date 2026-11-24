@@ -47,4 +47,4 @@ export async function completeReferral(): Promise<{ rewarded: boolean; badge?: s
 
 /** Message sent when sharing a code. */
 export const inviteMessage = (code: string) =>
-  `Join me on ChessMed, play chess and earn XP for real prizes! Enter my code ${code} in the app (Profile → Refer & Earn), play one game and you unlock the Invited Player badge.`;
+  `Join me on ChessMed, play chess, earn XP and unlock chess titles! Enter my code ${code} in the app (Profile → Refer & Earn), play one game and you unlock the Invited Player badge.`;

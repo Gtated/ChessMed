@@ -39,6 +39,9 @@ export interface UserProfile {
   starterXpGranted?: boolean;
   milestonesClaimed?: number[];
   prizeCustomNotes?: Record<string, string>;
+  /** XP titles (app). Written by the server (/api/titles/claim) only - never by the client. */
+  title?: string;
+  ownedTitles?: string[];
   prizeStatus?: Record<string, 'pending' | 'approved' | 'shipped' | 'delivered'>;
   completedSuperstars?: string[]; // Keys/names of superstars already completed by the user
 }

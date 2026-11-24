@@ -10,6 +10,8 @@ import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { BackButton, ScreenHeader, Skeleton, useGoBack } from '../ui';
 import '../arena.css';
+import type { UserProfile } from '../../types/chessPlay';
+import { PlayerName } from '../titles';
 
 /**
  * App version of the Arena. The game rules, bot engine (getBestAIMove), clocks, draw/resign handling and
@@ -349,11 +351,11 @@ export default function ArenaScreen() {
   const botCaps = playerIsWhite ? captured.byBlack : captured.byWhite;
   const playerAdv = playerIsWhite ? captured.advantage : -captured.advantage;
 
-  const renderBar = ({ emoji, name, sub, time, active, caps, adv }: { emoji: string; name: string; sub: string; time: number; active: boolean; caps: { pieces: string[] }; adv: number }) => (
+  const renderBar = ({ emoji, name, who, sub, time, active, caps, adv }: { emoji: string; name: string; who?: UserProfile | null; sub: string; time: number; active: boolean; caps: { pieces: string[] }; adv: number }) => (
     <div className="flex items-center gap-3 px-3 py-2">
       <span className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-2xl">{emoji}</span>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-white truncate">{name} <span className="text-xs font-normal text-slate-500">{sub}</span></p>
+        <p className="text-sm font-bold text-white truncate">{who ? <PlayerName user={who} name={name} /> : name} <span className="text-xs font-normal text-slate-500">{sub}</span></p>
         <p className="text-sm leading-tight text-slate-300 h-5 truncate">
           {caps.pieces.map((t, i) => <span key={i}>{GLYPH[t]}</span>)}
           {adv > 0 && <span className="ml-1 text-xs text-slate-400">+{adv}</span>}
@@ -389,7 +391,7 @@ export default function ArenaScreen() {
       {/* Everything below the board (landscape: right-hand panel) */}
       <div className="nl-side">
       {/* Bottom: you */}
-      {renderBar({ emoji: '🧑', name: playerName, sub: userProfile ? `${userProfile.rating}` : 'Guest', time: playerTime, active: playerTurn && isPlaying, caps: playerCaps, adv: playerAdv > 0 ? playerAdv : 0 })}
+      {renderBar({ emoji: '🧑', name: playerName, who: userProfile, sub: userProfile ? `${userProfile.rating}` : 'Guest', time: playerTime, active: playerTurn && isPlaying, caps: playerCaps, adv: playerAdv > 0 ? playerAdv : 0 })}
 
       {/* Bot chat bubble */}
       {botChat && <div className="mx-3 mb-1 px-3 py-2 rounded-xl bg-slate-800 text-slate-100 text-sm">{botChat}</div>}

@@ -7,6 +7,7 @@ import { GameHeader, SignInCard } from '../gameUi';
 import { shareAchievement } from '../share';
 import { getReferralState, claimReferralCode, completeReferral, inviteMessage, ReferralState } from '../referral';
 import { REFERRAL_BADGES, BadgeEmblem, nextReferralBadge } from '../badges';
+import { topTitle } from '../titles';
 
 /** App-only Refer & Earn screen (/me/refer). Rewards are badges; the server decides when a referral counts. */
 export default function ReferScreen() {
@@ -42,6 +43,7 @@ export default function ReferScreen() {
     shareAchievement({
       emoji: '🛡️', big: state.code, label: 'Use my code on ChessMed',
       name: userProfile?.fullName || userProfile?.username || 'ChessMed player',
+      title: topTitle(userProfile)?.short,
       message: inviteMessage(state.code),
     });
   };

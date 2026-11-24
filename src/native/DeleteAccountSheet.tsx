@@ -56,7 +56,7 @@ export default function DeleteAccountSheet({ open, onClose, onDeleted }: { open:
         <li>Your XP, streaks, puzzle and quiz history, games and leaderboard entries.</li>
       </ul>
       <p className="mt-3 text-sm text-slate-400">
-        This cannot be undone and any unused XP is lost. Records of payments, orders and prize deliveries may be kept for legal reasons.
+        This cannot be undone and any unused XP is lost. Records of website payments and orders may be kept for legal reasons.
       </p>
       <p className="mt-4 text-sm text-slate-300">Type <b className="text-white">DELETE</b> to confirm.</p>
       <input

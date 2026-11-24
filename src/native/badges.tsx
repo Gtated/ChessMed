@@ -54,6 +54,16 @@ export const REFERRAL_BADGES: AppBadge[] = [
   { id: 'ref_25', title: 'ChessMed Legend', description: 'Invite 25 friends who join and play a game.', shape: 'trophy', tier: 'diamond', icon: Gem, referrals: 25 },
 ];
 
+/**
+ * Daily Challenge winner (#1 XP earner of the IST day). Virtual only - no physical prize.
+ * The SERVER adds 'daily_champion' to play_users/{uid}.badges at IST midnight; the app only reads it.
+ */
+export const DAILY_CHAMPION_BADGE: AppBadge = {
+  id: 'daily_champion', title: 'Daily Champion',
+  description: 'Finish #1 on the Daily Challenge: earn the most XP of anyone in one day (India time).',
+  shape: 'trophy', tier: 'gold', icon: Crown,
+};
+
 export const ALL_BADGES: AppBadge[] = [
   ...CHESS_BADGES.map((b) => ({
     id: b.id,
@@ -61,6 +71,7 @@ export const ALL_BADGES: AppBadge[] = [
     description: b.description,
     ...(GAME_ART[b.id] || { shape: 'medal' as const, tier: 'bronze' as const, icon: Star }),
   })),
+  DAILY_CHAMPION_BADGE,
   ...REFERRAL_BADGES,
 ];
 

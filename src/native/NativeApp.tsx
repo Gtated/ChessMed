@@ -14,7 +14,6 @@ const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 
 const DetailsScreen = lazy(() => import('./screens/DetailsScreen'));
 const ReferScreen = lazy(() => import('./screens/ReferScreen'));
-const OrdersScreen = lazy(() => import('./screens/OrdersScreen'));
 const BookClassScreen = lazy(() => import('./screens/BookClassScreen'));
 const ContactScreen = lazy(() => import('./screens/ContactScreen'));
 const CertificatesScreen = lazy(() => import('./screens/CertificatesScreen'));
@@ -77,7 +76,7 @@ export default function NativeApp() {
             <Route path="play-zone/leaderboard" element={<RanksScreen />} />
             <Route path="ranks" element={<Navigate to="/play-zone/leaderboard" replace />} />
 
-            {/* Rewards (the app's own prize screen; the website's shop URLs open it too) */}
+            {/* Rewards (XP titles; the website's shop URLs open it too) */}
             <Route path="rewards" element={<RewardsScreen />} />
             <Route path="shop" element={<Navigate to="/rewards" replace />} />
             <Route path="play/shop" element={<Navigate to="/rewards" replace />} />
@@ -87,7 +86,8 @@ export default function NativeApp() {
             <Route path="me" element={<ProfileScreen />} />
             <Route path="me/details" element={<DetailsScreen />} />
             <Route path="me/refer" element={<ReferScreen />} />
-            <Route path="me/orders" element={<OrdersScreen />} />
+            {/* No prize orders in the app (titles replaced physical prizes) */}
+            <Route path="me/orders" element={<Navigate to="/rewards" replace />} />
             <Route path="me/book-class" element={<BookClassScreen />} />
             <Route path="me/contact" element={<ContactScreen />} />
             {/* Website pages people may reach by link: show the in-app versions instead */}

@@ -4,21 +4,18 @@ import { Heart, Timer, Footprints, Coins, Volume2, VolumeX, X, Play, Trophy, Rot
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
 import { RUSH_LEVELS, Enemy } from '../../pages/PlayZone/CoinRushGame';
-import { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
-import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard, useLiveProfile } from '../gameUi';
+import { GameHeader, SignInCard, BottomSheet, FeeRules, useLiveProfile } from '../gameUi';
 import '../arena.css';
 
 /**
  * App version of Knight Coin Rush. Levels (RUSH_LEVELS), knight moves, guard patrols, damage rules, lives,
  * score and XP are the SAME as the website's CoinRushGame:
- *  - 100 XP entry when starting level 1 (later levels continue without a new fee, like the website),
- *  - level cleared: min(level reward + score/500, 40) XP,
- *  - all 3 hearts lost: -100 XP (the website's "entry fee lost").
+ *  - level cleared: min(level reward + score/500, 40) XP.
+ * Unlike the website, the APP version is free: no entry fee and no XP lost when all hearts are gone.
  * Only the screen is rebuilt (no browser alert() pop-ups). Mirror logic fixes in both files.
  */
-const FEE = GAME_XP_FEES['coin-rush'].entryFee;
 const KNIGHT = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
 type Phase = 'lobby' | 'intro' | 'playing' | 'cleared' | 'over' | 'finished';
 
@@ -38,7 +35,7 @@ function beep(freq: number, dur = 0.1, type: OscillatorType = 'sine') {
 export default function CoinRushScreen() {
   const navigate = useNavigate();
   const { user, userProfile, loading: authLoading } = usePlayAuth();
-  const { profileRef, payFee, remember } = useLiveProfile();
+  const { profileRef, remember } = useLiveProfile();
 
   const [phase, setPhase] = useState<Phase>('lobby');
   const [levelIdx, setLevelIdx] = useState(0);
@@ -55,8 +52,6 @@ export default function CoinRushScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const [hitSq, setHitSq] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [feeError, setFeeError] = useState<string | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const livesRef = useRef(3);
   const toastTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -116,18 +111,8 @@ export default function CoinRushScreen() {
     setTimeLeft(level.timeLimit);
     if (left > 0) { showToast(`${reason}. Back to the start, ${left} heart${left === 1 ? '' : 's'} left.`); return; }
 
+    // App: free to play, so no XP is lost here.
     setPhase('over');
-    const profile = profileRef.current;
-    if (user && profile) {
-      // Same as the website: losing every heart costs 100 XP.
-      const points = Math.max(0, (profile.points || 0) - 100);
-      addActivityLog({
-        userId: user.uid, type: 'coin_rush_defeat', title: `Coin Rush: Defeated in Level ${level.number} ❌`,
-        description: `Depleted all hearts in "${level.name}". Entry fee (-100 XP) lost.`, points: -100, timestamp: new Date(),
-      }).catch(() => {});
-      updateUserProfile(user.uid, { points }).catch(() => {});
-      remember({ ...profile, points });
-    }
   };
 
   const clearLevel = async (scoreBefore: number, timeAtClear: number, movesAtClear: number) => {
@@ -201,13 +186,7 @@ export default function CoinRushScreen() {
     if (moves <= 0) loseLife('Out of moves');
   };
 
-  const payAndStart = async () => {
-    if (paying) return;
-    setPaying(true); setFeeError(null);
-    const r = await payFee(FEE, 'Knight Coin Rush');
-    setPaying(false);
-    if (r === 'low') { haptics.error(); setFeeError(`You need ${FEE} XP to start.`); return; }
-    if (r === 'error') { setFeeError('Could not start. Check your connection and try again.'); return; }
+  const start = () => {
     haptics.medium(); sound(523, 0.15);
     livesRef.current = 3; setLives(3); setScore(0); setRunXp(0);
     setupLevel(0);
@@ -220,7 +199,7 @@ export default function CoinRushScreen() {
     else setPhase('finished');
   };
 
-  // Retrying a later level is free (same as the website); level 1 goes back to the paid start.
+  // Retrying is free; level 1 goes back to the lobby.
   const retry = () => {
     haptics.light();
     if (levelIdx === 0) { setPhase('lobby'); return; }
@@ -244,8 +223,6 @@ export default function CoinRushScreen() {
         )}
         {authLoading ? null : !user ? (
           <SignInCard game="Knight Coin Rush" blurb="Leap the knight through mazes, grab every coin and reach the castle gate." />
-        ) : userProfile && balance < FEE ? (
-          <NotEnoughXpCard fee={FEE} points={balance} />
         ) : (
           <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
             <span className="w-12 h-12 rounded-xl bg-orange-400/10 text-orange-300 flex items-center justify-center text-2xl">♞</span>
@@ -261,15 +238,14 @@ export default function CoinRushScreen() {
             </ol>
             <div className="mt-4">
               <FeeRules rows={[
-                { label: 'Entry fee (start at level 1)', value: `${FEE} XP`, tone: 'text-slate-100' },
+                { label: 'Entry', value: 'Free', tone: 'text-emerald-300' },
                 { label: 'Each level cleared', value: 'up to +40 XP', tone: 'text-emerald-300' },
-                { label: 'Lose all 3 hearts', value: '-100 XP', tone: 'text-rose-300' },
+                { label: 'Lose all 3 hearts', value: 'No XP lost', tone: 'text-slate-100' },
               ]} />
             </div>
             <p className="mt-3 text-xs text-slate-500">You have {balance.toLocaleString()} XP.</p>
-            {feeError && <p className="mt-2 text-sm text-rose-300">{feeError}</p>}
-            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
-              <Play className="w-4 h-4 fill-slate-950" /> {paying ? 'Starting…' : `Start · ${FEE} XP`}
+            <button onClick={start} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2">
+              <Play className="w-4 h-4 fill-slate-950" /> Start · Free
             </button>
           </div>
         )}
@@ -351,7 +327,7 @@ export default function CoinRushScreen() {
 
       <BottomSheet open={confirmQuit} onClose={() => setConfirmQuit(false)}>
         <p className="text-lg font-bold text-white">Quit Coin Rush?</p>
-        <p className="mt-1 text-sm text-slate-400">XP from cleared levels is kept. Starting again from level 1 costs {FEE} XP.</p>
+        <p className="mt-1 text-sm text-slate-400">XP from cleared levels is kept.</p>
         <div className="mt-4 grid grid-cols-2 gap-3">
           <button onClick={() => setConfirmQuit(false)} className="native-press py-3 rounded-xl bg-slate-800 text-white font-semibold">Keep playing</button>
           <button onClick={quit} className="native-press py-3 rounded-xl bg-rose-600 text-white font-bold">Quit</button>
@@ -375,7 +351,7 @@ export default function CoinRushScreen() {
         <div className="text-center">
           <span className="text-5xl">💔</span>
           <p className="mt-2 text-2xl font-extrabold text-white">Out of hearts</p>
-          <p className="mt-1 text-sm text-slate-400">You reached level {level.number}. {user ? '100 XP was lost.' : ''}</p>
+          <p className="mt-1 text-sm text-slate-400">You reached level {level.number}. No XP was lost.</p>
           <button onClick={retry} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2">
             <RotateCcw className="w-4 h-4" /> {levelIdx === 0 ? 'Try again' : `Retry level ${level.number}`}
           </button>

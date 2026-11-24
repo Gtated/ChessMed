@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, ChevronRight, Gift, Loader2, MapPin, Phone, User } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Gift, Loader2, Phone, User } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile } from '../../lib/chessFirebase';
 import { haptics } from '../../lib/haptics';
@@ -11,8 +11,8 @@ import { cleanPhone, phoneError, phoneMaxLen, storedPhone } from '../forms';
 const CODES = ['+91', '+1', '+44', '+971', '+61', '+7', '+86'];
 
 /**
- * App version of the website hub's "Reward Dispatch Address & Profile" form (PlayZoneHome > Profile tab).
- * Saves the same fields with the same function: fullName, phone, countryCode, shippingAddress.
+ * App version of the website hub's profile form (PlayZoneHome > Profile tab): name and phone only.
+ * The app has no physical prizes, so it never asks for (or changes) a postal address.
  */
 export default function DetailsScreen() {
   const navigate = useNavigate();
@@ -20,7 +20,6 @@ export default function DetailsScreen() {
   const [name, setName] = useState('');
   const [code, setCode] = useState('+91');
   const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +31,6 @@ export default function DetailsScreen() {
     setName(userProfile.fullName || userProfile.username || '');
     setCode(userProfile.countryCode || '+91');
     setPhone(storedPhone(userProfile.phone, userProfile.countryCode || '+91'));
-    setAddress(userProfile.shippingAddress || '');
     setFilled(true);
   }, [userProfile, filled]);
 
@@ -44,7 +42,6 @@ export default function DetailsScreen() {
     if (!name.trim()) return setError('Please enter your full name.');
     const phoneMsg = phoneError(phone, code);
     if (phoneMsg) return setError(phoneMsg);
-    if (address.trim().length < 10) return setError('Please enter your full address with city and pincode.');
     haptics.light();
     setSaving(true);
     try {
@@ -52,7 +49,6 @@ export default function DetailsScreen() {
         fullName: name.trim(),
         phone: phone.trim(),
         countryCode: code,
-        shippingAddress: address.trim(),
       });
       await refreshProfile().catch(() => {});
       haptics.success();
@@ -71,10 +67,10 @@ export default function DetailsScreen() {
 
   return (
     <div className="pb-10">
-      <GameHeader title="Prizes, address & details" subtitle="Where we send your medals and prizes" />
+      <GameHeader title="Your details" subtitle="Your name and phone number" />
 
       {!user || !userProfile ? (
-        <SignInCard game="ChessMed" blurb="Sign in to save your name, phone and delivery address." />
+        <SignInCard game="ChessMed" blurb="Sign in to save your name and phone number." />
       ) : (
         <>
           <form onSubmit={save} className="mx-4 rounded-2xl bg-slate-900/80 border border-slate-800 p-4 space-y-4">
@@ -110,17 +106,6 @@ export default function DetailsScreen() {
               </div>
             </Field>
 
-            <Field icon={<MapPin className="w-4 h-4" />} label="Delivery address">
-              <textarea
-                value={address}
-                onChange={(e) => { setAddress(e.target.value); setSaved(false); }}
-                placeholder="House / flat, street, landmark, city, state, pincode"
-                rows={4}
-                autoComplete="street-address"
-                className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-base text-white placeholder:text-slate-600 focus:outline-none focus:border-green-500 resize-none"
-              />
-            </Field>
-
             {error && <p className="text-sm text-rose-300" role="alert">{error}</p>}
 
             <button
@@ -130,7 +115,7 @@ export default function DetailsScreen() {
             >
               {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving…</> : saved ? <><CheckCircle2 className="w-5 h-5" /> Saved</> : 'Save details'}
             </button>
-            <p className="text-xs text-slate-500 text-center">Only the ChessMed team sees these details, to deliver your prizes.</p>
+            <p className="text-xs text-slate-500 text-center">Only the ChessMed team sees these details.</p>
           </form>
 
           <button
@@ -139,7 +124,7 @@ export default function DetailsScreen() {
           >
             <Gift className="w-5 h-5 text-green-500" />
             <span className="flex-1 min-w-0">
-              <span className="block text-white">Prizes & your orders</span>
+              <span className="block text-white">Rewards & titles</span>
               <span className="block text-xs text-slate-500">{userProfile.points.toLocaleString()} XP available</span>
             </span>
             <ChevronRight className="w-4 h-4 text-slate-500" />

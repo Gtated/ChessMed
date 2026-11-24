@@ -36,14 +36,16 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
 - Users: Firestore `play_users/{uid}` (`points` = XP, `streak`, `dailyXpEarned`, `lastXpDate`, `badges`, `rating`...).
 - Streak: kept by the daily quiz (more than ~36h gap resets). Bonus XP at 7/14/21/28 days = 500/1200/2000/3500
   (`calculateStreakMilestones` in `src/lib/chessFirebase.ts`; badges `streak_7` etc.).
-- Physical prize milestones every 25,000 XP (see `PlayZoneHome.tsx`). Every new user starts with 3,000 XP.
-- XP shop items cost 1,200-7,500 XP (`src/data/xpShopData.ts`); orders via `createShopOrder`.
+- NO PHYSICAL PRIZES from 24 Nov 2026 (owner's decision): rewards are virtual only. XP Titles CM/FM/IM/GM/Super GM =
+  5k/15k/25k/50k/100k XP, earned via server `POST /api/titles/claim` (uses up the XP; server writes `title`/`ownedTitles`).
+  App: `src/native/titles.tsx` (`<PlayerName>` shows the red badge before names everywhere). Every new user starts with 3,000 XP.
+- The website still has the old XP shop / 25k prize milestones until AI Studio applies `docs/website-xp-titles-for-AI-Studio.md`.
 - Games charge XP entry fees (`GAME_XP_FEES` in `src/components/GameEntryConfirmationModal.tsx`).
-- Daily Challenge: top XP earner of the IST day wins a medal, ranks 2-5 a 30% coupon; resets at midnight IST.
+- Daily Challenge: top XP earner of the IST day gets the `daily_champion` badge (awarded by the server; no medal/coupon); resets at midnight IST.
 - Refer & Earn (app, `/api/referral/*` in server.ts) gives BADGES only, never XP (XP could be farmed into prizes).
   Referral badges (1/3/5/10/25 friends + "Invited Player") are worked out in `src/native/badges.tsx` from the
   server's counts. Badge artwork (medal / shield / trophy) also lives there.
-- Core product idea: users return DAILY, build streaks, earn XP, and redeem XP for real prizes.
+- Core product idea: users return DAILY, build streaks, earn XP, and use XP to earn titles and badges.
 
 ## Compliance (Google Play / India) - flag, don't decide
 - XP can NOT be bought anywhere (website or app) - it is only earned by playing. The XP top-up feature

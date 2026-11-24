@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, Award, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift } from 'lucide-react';
+import { Award, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
@@ -9,7 +9,7 @@ import { shareAchievement } from '../share';
 import { getReferralState, ReferralState } from '../referral';
 import { ALL_BADGES, AppBadge, BadgeEmblem, badgeEmoji, earnedBadgeIds } from '../badges';
 import { BottomSheet } from '../gameUi';
-import { useMyOrders } from '../orders';
+import { PlayerName, topTitle } from '../titles';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -34,11 +34,6 @@ export default function ProfileScreen() {
   // (Refer & Earn is always listed; the screen itself says "coming soon" until the server has it switched on.)
   const [badgeOpen, setBadgeOpen] = useState<AppBadge | null>(null);
 
-  // "Your orders" row: show how many claimed prizes are still on their way.
-  const [orders] = useMyOrders();
-  const pending = (orders || []).filter((o) => o.status !== 'delivered').length;
-  const orderHint = pending > 0 ? `${pending} prize${pending === 1 ? '' : 's'} on the way` : undefined;
-
   const open = (path: string) => { haptics.light(); navigate(path); };
 
   if (loading && !userProfile) {
@@ -51,12 +46,13 @@ export default function ProfileScreen() {
   const badgeList = [...ALL_BADGES.filter((b) => earnedIds.has(b.id)), ...ALL_BADGES.filter((b) => !earnedIds.has(b.id))];
   const collected = ALL_BADGES.filter((b) => earnedIds.has(b.id)).length;
   const myName = p ? p.fullName || p.username || 'ChessMed player' : '';
+  const myTitle = topTitle(p)?.short;
   const shareStreak = () => p && shareAchievement({
-    emoji: '🔥', big: `${p.streak} day${p.streak === 1 ? '' : 's'}`, label: 'daily chess streak', name: myName,
-    message: `🔥 I'm on a ${p.streak}-day chess streak on ChessMed! Join me and earn XP for real prizes.`,
+    emoji: '🔥', big: `${p.streak} day${p.streak === 1 ? '' : 's'}`, label: 'daily chess streak', name: myName, title: myTitle,
+    message: `🔥 I'm on a ${p.streak}-day chess streak on ChessMed! Join me and earn XP and chess titles.`,
   });
   const shareBadge = (b: AppBadge) => shareAchievement({
-    emoji: badgeEmoji(b), big: b.title, label: b.description.replace(/\s*\(.*?\)\s*/g, ' ').trim(), name: myName,
+    emoji: badgeEmoji(b), big: b.title, label: b.description.replace(/\s*\(.*?\)\s*/g, ' ').trim(), name: myName, title: myTitle,
     message: `${badgeEmoji(b)} I just earned the "${b.title}" badge on ChessMed!`,
   });
 
@@ -70,7 +66,7 @@ export default function ProfileScreen() {
             <div className="flex items-center gap-4">
               <Avatar src={p.photoURL || user.photoURL} name={myName} size={64} className="border-2 border-green-500/60" />
               <div className="min-w-0 flex-1">
-                <p className="text-lg font-bold text-white truncate">{p.fullName || p.username}</p>
+                <p className="text-lg font-bold text-white truncate"><PlayerName user={p} /></p>
                 <p className="text-sm text-slate-400 truncate">{user.isAnonymous ? 'Guest account' : p.email}</p>
                 <p className="text-xs text-green-500 mt-1">Rating {p.rating} · {p.points.toLocaleString()} XP · {p.streak}-day streak</p>
               </div>
@@ -146,9 +142,8 @@ export default function ProfileScreen() {
       </BottomSheet>
 
       <Group title="Your account">
-        <Row icon={<UserCog />} label="Prizes, address & details" hint={p && user && (!p.phone || !p.shippingAddress) ? 'Add your address so we can send prizes' : undefined} onClick={() => open('/me/details')} />
+        <Row icon={<UserCog />} label="Your details" hint={p && user && !user.isAnonymous && !p.phone ? 'Add your phone number' : undefined} onClick={() => open('/me/details')} />
         <Row icon={<Users />} label="Refer & Earn" hint="Invite friends and unlock badges" onClick={() => open('/me/refer')} />
-        <Row icon={<Package />} label="Your orders" hint={orderHint} onClick={() => open('/me/orders')} />
         <Row icon={<Award />} label="My certificates" onClick={() => open('/me/certificates')} />
         <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/me/verify')} />
       </Group>
@@ -171,7 +166,7 @@ export default function ProfileScreen() {
       {/* Everything here stays inside the app (no website links, so players can't reach paid website pages). */}
       <Group title="ChessMed">
         <Row icon={<Mail />} label="Contact us" hint="WhatsApp, email or send a message" onClick={() => open('/me/contact')} />
-        <Row icon={<Gift />} label="XP rewards rules" onClick={() => open('/rewards-rules')} />
+        <Row icon={<Gift />} label="XP titles rules" onClick={() => open('/rewards-rules')} />
         <Row icon={<FileText />} label="Privacy policy" onClick={() => open('/privacy-policy')} />
       </Group>
 

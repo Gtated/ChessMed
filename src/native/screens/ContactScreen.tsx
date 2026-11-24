@@ -7,7 +7,7 @@ import { haptics } from '../../lib/haptics';
 import { GameHeader } from '../gameUi';
 import { Field, Checkbox, INPUT, WHATSAPP_URL, SUPPORT_EMAIL, isEmail, openExternal } from '../forms';
 
-const SUBJECTS = ['General Inquiry', 'App or Game Help', 'Prizes & Orders', 'Program Recommendation', 'School Partnerships', 'Careers / Coaching'];
+const SUBJECTS = ['General Inquiry', 'App or Game Help', 'Program Recommendation', 'School Partnerships', 'Careers / Coaching'];
 
 /**
  * Contact us, inside the app. Saves the same lead as the website's /contact form (addLead, source "contact_form"),

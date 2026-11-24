@@ -88,7 +88,7 @@ export default function PlayHubScreen() {
 
   return (
     <div className="pb-6">
-      <ScreenHeader title="Play" subtitle="Pick a game · every game earns XP for real prizes" />
+      <ScreenHeader title="Play" subtitle="Pick a game · every game earns XP for titles" />
 
       {user && points !== null && (
         <div className="mx-4 mb-3 flex items-center gap-2 rounded-xl bg-slate-900/80 border border-slate-800 px-3 py-2 text-sm">

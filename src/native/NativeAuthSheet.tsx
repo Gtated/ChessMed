@@ -152,13 +152,13 @@ export default function NativeAuthSheet({ isOpen, onClose }: { isOpen: boolean; 
             {mode === 'signup' ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Sign in to ChessMed'}
           </h2>
           <p className="mt-1 text-sm text-slate-400">
-            {mode === 'reset' ? 'We’ll email you a link to set a new password.' : 'Save your streak, XP and prizes on every device.'}
+            {mode === 'reset' ? 'We’ll email you a link to set a new password.' : 'Save your streak, XP and titles on every device.'}
           </p>
           {mode !== 'reset' && (
             <div className="mt-4 flex justify-center gap-4 text-xs text-slate-400">
               <span className="flex items-center gap-1"><Flame className="w-3.5 h-3.5 text-orange-400" /> Streaks</span>
               <span className="flex items-center gap-1"><Zap className="w-3.5 h-3.5 text-green-500" /> XP</span>
-              <span className="flex items-center gap-1"><Gift className="w-3.5 h-3.5 text-emerald-400" /> Real prizes</span>
+              <span className="flex items-center gap-1"><Gift className="w-3.5 h-3.5 text-emerald-400" /> Titles</span>
             </div>
           )}
         </div>

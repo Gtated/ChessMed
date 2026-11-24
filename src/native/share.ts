@@ -17,6 +17,8 @@ export interface Achievement {
   emoji?: string;
   /** Player name shown on the card. */
   name: string;
+  /** Short title label drawn as a red badge before the name, e.g. "GM" (optional). */
+  title?: string;
   /** Message text sent with the image. The link is added automatically. */
   message: string;
 }
@@ -41,6 +43,32 @@ function wrapCenter(ctx: CanvasRenderingContext2D, text: string, y: number, maxW
 function fit(ctx: CanvasRenderingContext2D, text: string, weight: string, start: number, maxWidth: number) {
   let size = start;
   do { ctx.font = `${weight} ${size}px system-ui, sans-serif`; size -= 8; } while (ctx.measureText(text).width > maxWidth && size > 40);
+}
+
+/** The player name at y=860, with a red title badge (same style as the app's TitleBadge) before it. */
+function drawName(ctx: CanvasRenderingContext2D, name: string, title?: string) {
+  const y = 860;
+  if (!title) {
+    ctx.fillStyle = '#22C55E'; fit(ctx, name, '700', 56, SIZE - 200);
+    ctx.fillText(name, SIZE / 2, y);
+    return;
+  }
+  ctx.font = '700 40px system-ui, sans-serif';
+  const badgeW = ctx.measureText(title).width + 28;
+  const gap = 18;
+  ctx.fillStyle = '#22C55E'; fit(ctx, name, '700', 56, SIZE - 200 - badgeW - gap);
+  const nameFont = ctx.font;
+  const nameW = ctx.measureText(name).width;
+  const x0 = SIZE / 2 - (badgeW + gap + nameW) / 2;
+  ctx.fillStyle = '#B71C1C';
+  ctx.beginPath();
+  if ((ctx as any).roundRect) (ctx as any).roundRect(x0, y - 48, badgeW, 60, 8); else ctx.rect(x0, y - 48, badgeW, 60);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.font = '700 40px system-ui, sans-serif';
+  ctx.fillText(title, x0 + badgeW / 2, y - 4);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#22C55E'; ctx.font = nameFont;
+  ctx.fillText(name, x0 + badgeW + gap, y);
+  ctx.textAlign = 'center';
 }
 
 /** Returns the card as base64 PNG (without the data: prefix). */
@@ -76,11 +104,10 @@ function drawCard(a: Achievement): string {
   ctx.fillStyle = '#e2e8f0'; ctx.font = '600 54px system-ui, sans-serif';
   wrapCenter(ctx, a.label, a.emoji ? 690 : 660, SIZE - 200, 66);
 
-  ctx.fillStyle = '#22C55E'; fit(ctx, a.name, '700', 56, SIZE - 200);
-  ctx.fillText(a.name, SIZE / 2, 860);
+  drawName(ctx, a.name, a.title);
 
   ctx.fillStyle = '#94a3b8'; ctx.font = '500 40px system-ui, sans-serif';
-  ctx.fillText('Play chess · Earn XP · Win real prizes', SIZE / 2, 940);
+  ctx.fillText('Play chess · Earn XP · Earn titles', SIZE / 2, 940);
   ctx.fillStyle = '#cbd5e1'; ctx.font = '700 40px system-ui, sans-serif';
   ctx.fillText(shareLink().replace(/^https?:\/\//, ''), SIZE / 2, 995);
 

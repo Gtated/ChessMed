@@ -435,3 +435,7 @@ html.native-app {
 .native-verify-gate > div > div:last-child {
   max-height: calc(100dvh - var(--sat) - var(--sab) - 24px);
 }
+
+/* Rewards: confetti when a title is earned */
+.native-confetti { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; opacity: 0; animation-name: native-confetti-fall; animation-timing-function: ease-in; animation-iteration-count: 2; }
+@keyframes native-confetti-fall { 0% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 340px; rotate: 540deg; } }

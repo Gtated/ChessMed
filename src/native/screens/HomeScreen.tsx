@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Medal, Trophy, Gift, HelpCircle } from 'lucide-react';
+import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { getDailyQuizForDate, checkQuizAttemptToday, getUserActivities, getGlobalRatingLeaderboard } from '../../lib/chessFirebase';
@@ -8,7 +8,8 @@ import type { ActivityLog } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Avatar, Skeleton } from '../ui';
 import { istCountdown, istDayKey, toDate, gameDayStr } from '../time';
-import { prizeProgress, nextStreakMilestone } from '../progress';
+import { nextStreakMilestone } from '../progress';
+import { PlayerName, TitleBadge, nextTitle } from '../titles';
 
 const DAY_MS = 86400000;
 /** The streak resets when the gap between daily quizzes is more than ~36h (see submitQuizAnswer). */
@@ -137,7 +138,8 @@ export default function HomeScreen() {
     return { key, lit, today: key === todayKey, label };
   });
 
-  const prog = prizeProgress(p?.points ?? 0);
+  const goal = nextTitle(p);
+  const goalPct = goal ? Math.min(100, ((p?.points ?? 0) / goal.xp) * 100) : 100;
 
   return (
     <div className="px-4 pt-4 pb-6 space-y-4">
@@ -146,7 +148,7 @@ export default function HomeScreen() {
         <Avatar src={p?.photoURL || user?.photoURL} name={p ? p.fullName || p.username : undefined} size={48} className="border-2 border-green-500/60" />
         <div className="min-w-0">
           <p className="text-xs text-slate-400">{greeting()}</p>
-          <h1 className="text-xl font-bold text-white truncate">{signedIn ? (p!.fullName?.split(' ')[0] || p!.username || 'Player') : 'Welcome to ChessMed'}</h1>
+          <h1 className="text-xl font-bold text-white truncate">{signedIn ? <PlayerName user={p} name={p!.fullName?.split(' ')[0] || p!.username || 'Player'} /> : 'Welcome to ChessMed'}</h1>
         </div>
       </div>
 
@@ -223,7 +225,7 @@ export default function HomeScreen() {
             <ChevronRight className="w-5 h-5" />
           </button>
 
-          {/* XP, prize progress, rank, rating */}
+          {/* XP, next title, rank, rating */}
           <section className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
             <button onClick={() => go('/rewards')} className="native-press w-full text-left">
               <div className="flex items-center justify-between">
@@ -232,9 +234,13 @@ export default function HomeScreen() {
               </div>
               <p className="mt-1 text-2xl font-extrabold text-white">{p!.points.toLocaleString()}</p>
               <div className="mt-2 h-2.5 rounded-full bg-slate-800 overflow-hidden">
-                <div className="h-full rounded-full bg-gradient-to-r from-green-600 to-yellow-300 transition-all duration-500" style={{ width: `${prog.pct}%` }} />
+                <div className="h-full rounded-full bg-gradient-to-r from-green-600 to-yellow-300 transition-all duration-500" style={{ width: `${goalPct}%` }} />
               </div>
-              <p className="mt-1.5 text-xs text-slate-400">{prog.left.toLocaleString()} XP to the {(prog.next / 1000).toLocaleString()}k prize milestone</p>
+              <p className="mt-1.5 text-xs text-slate-400 flex items-center gap-1.5">
+                {!goal ? 'Every title earned!' : p!.points >= goal.xp
+                  ? <>Ready to earn <TitleBadge title={goal} /> {goal.name}</>
+                  : <>{(goal.xp - p!.points).toLocaleString()} XP to <TitleBadge title={goal} /> {goal.name}</>}
+              </p>
             </button>
             <div className="mt-4 grid grid-cols-2 gap-3">
               <button onClick={() => go('/play-zone/leaderboard')} className="native-press rounded-xl bg-slate-950/50 p-3 text-left">
@@ -278,11 +284,11 @@ export default function HomeScreen() {
         <>
           {/* Signed out: explain the daily loop, one strong button */}
           <section className="rounded-2xl p-4 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30">
-            <p className="font-semibold text-white">Play a little every day, win real prizes</p>
+            <p className="font-semibold text-white">Play a little every day, earn chess titles</p>
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li className="flex items-center gap-2"><Flame className="w-4 h-4 text-orange-400" /> Build a daily streak — bonus XP at 7, 14, 21 and 28 days</li>
               <li className="flex items-center gap-2"><Zap className="w-4 h-4 text-green-500" /> Earn XP from quizzes, puzzles and games</li>
-              <li className="flex items-center gap-2"><Gift className="w-4 h-4 text-emerald-400" /> Redeem XP for medals, wristbands and chess sets</li>
+              <li className="flex items-center gap-2"><Gift className="w-4 h-4 text-emerald-400" /> Use XP to earn titles like GM that show before your name</li>
             </ul>
             <button onClick={signIn} className="native-press mt-4 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-bold">
               Sign in / Play as guest
@@ -325,10 +331,10 @@ function DailyChallenge({ clock, onClick }: { clock: string; onClick: () => void
   return (
     <button onClick={onClick} className="native-press w-full rounded-2xl p-4 bg-slate-900/80 border border-slate-800 text-left">
       <span className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-sm font-bold text-green-400"><Medal className="w-4 h-4" /> Daily Challenge</span>
+        <span className="flex items-center gap-1.5 text-sm font-bold text-green-400"><Flame className="w-4 h-4" /> Daily Challenge</span>
         <span className="flex items-center gap-1 text-xs text-slate-300"><Clock className="w-3.5 h-3.5" /> ends in {clock}</span>
       </span>
-      <span className="block mt-1.5 text-sm text-slate-400">Top XP earner today wins a real medal. Ranks 2–5 get a 30% coupon.</span>
+      <span className="block mt-1.5 text-sm text-slate-400">Earn the most XP today. #1 earns the Daily Champion badge.</span>
     </button>
   );
 }
