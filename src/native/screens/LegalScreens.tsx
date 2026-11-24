@@ -147,6 +147,7 @@ export function RewardsRulesScreen() {
           'Earning a title uses up that amount of XP from your balance.',
           'Leaderboards rank players by their current XP balance, so your rank may go down after you earn a title.',
           'Titles are permanent. You can earn several; your highest title is shown before your name, for example on the leaderboard and your profile.',
+          'Each title comes with a personal certificate with your name, which you can view, save or share from Profile > My certificates.',
           'Guest accounts cannot earn titles. Sign in with Google or email first.',
         ]} />
       </Section>

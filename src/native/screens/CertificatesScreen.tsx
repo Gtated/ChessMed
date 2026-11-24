@@ -1,18 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { Award, Copy, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Award, ChevronRight, Copy, ExternalLink, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { db } from '../../lib/firebase';
 import { getUserCertificates } from '../../lib/certificateService';
 import { haptics } from '../../lib/haptics';
 import { AppCert, copyText, fromIssued, fromRegistration, openPdf, verifyLink } from '../certificates';
-import { GameHeader, SignInCard } from '../gameUi';
+import { BottomSheet, GameHeader, SignInCard } from '../gameUi';
+import { TITLES, TitleBadge, TitleDef, TitleId, ownedTitleIds } from '../titles';
+import { drawTitleCertificate, formatCertDate, shareTitleCertificate, titleCertId, titleEarnedDates } from '../titleCertificates';
 import { BackButton, Skeleton, Toast } from '../ui';
 
 /**
  * "My certificates": the certificates issued to this account (play_certificates, like the website hub) plus
- * tournament registrations found by the account's email (like the website's /certificates portal).
+ * tournament registrations found by the account's email (like the website's /certificates portal),
+ * plus one personal certificate for each XP title the player owns (drawn in the app, see titleCertificates.ts).
  */
 export default function CertificatesScreen() {
   const navigate = useNavigate();
@@ -22,6 +25,46 @@ export default function CertificatesScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const [reload, setReload] = useState(0);
+  const [params, setParams] = useSearchParams();
+
+  // Title certificates (CM, FM, ...) come straight from the profile, highest first.
+  const ownedKey = Array.from(ownedTitleIds(userProfile)).sort().join(',');
+  const titles = useMemo(() => TITLES.filter((t) => ownedKey.split(',').includes(t.id)).reverse(), [ownedKey]);
+  const [dates, setDates] = useState<Partial<Record<TitleId, Date>>>({});
+  const [viewing, setViewing] = useState<TitleDef | null>(null);
+  const [image, setImage] = useState<string | null>(null);
+  const certName = userProfile?.fullName || userProfile?.username || 'ChessMed Player';
+
+  useEffect(() => {
+    if (!user || !titles.length) return;
+    let alive = true;
+    titleEarnedDates(user.uid, titles.map((t) => t.id)).then((d) => { if (alive) setDates(d); });
+    return () => { alive = false; };
+  }, [user?.uid, ownedKey]);
+
+  // Opened from the Rewards celebration: /me/certificates?title=gm
+  useEffect(() => {
+    const id = params.get('title');
+    const t = id ? titles.find((x) => x.id === id) : null;
+    if (t) { setViewing(t); params.delete('title'); setParams(params, { replace: true }); }
+  }, [titles.length]);
+
+  useEffect(() => {
+    if (!viewing || !user) { setImage(null); return; }
+    setImage(null);
+    // Let the sheet open first, then draw (takes a moment on slower phones).
+    const id = window.setTimeout(() => {
+      try { setImage(drawTitleCertificate({ uid: user.uid, name: certName, title: viewing, earned: dates[viewing.id] })); }
+      catch (e) { console.warn('Certificate draw:', e); }
+    }, 30);
+    return () => window.clearTimeout(id);
+  }, [viewing?.id, dates, certName]);
+
+  const shareCert = async () => {
+    if (!viewing || !user) return;
+    const ok = await shareTitleCertificate({ uid: user.uid, name: certName, title: viewing, earned: dates[viewing.id] }, image || undefined);
+    if (!ok) say('Could not share the certificate');
+  };
 
   const say = (m: string) => {
     setToast(m);
@@ -87,7 +130,7 @@ export default function CertificatesScreen() {
     <div className="pb-10">
       <GameHeader
         title="My certificates"
-        subtitle="Tournament certificates for your account"
+        subtitle="Your title and tournament certificates"
         right={user ? (
           <button onClick={() => { haptics.light(); setReload((n) => n + 1); }} aria-label="Refresh" className="native-press w-11 h-11 rounded-full flex items-center justify-center text-slate-300">
             <RefreshCw className="w-5 h-5" />
@@ -95,10 +138,39 @@ export default function CertificatesScreen() {
         ) : undefined}
       />
 
+      {user && titles.length > 0 && (
+        <section className="px-4 mb-5">
+          <h2 className="mb-2 text-sm font-semibold text-slate-300">Title certificates</h2>
+          <ul className="space-y-2.5">
+            {titles.map((t) => (
+              <li key={t.id}>
+                <button
+                  onClick={() => { haptics.light(); setViewing(t); }}
+                  className="native-press w-full flex items-center gap-3 rounded-2xl p-3.5 text-left bg-gradient-to-br from-amber-400/10 to-slate-900 border border-amber-400/25"
+                >
+                  <span className="w-14 h-11 shrink-0 rounded-xl bg-slate-950/60 border border-white/5 flex items-center justify-center text-base"><TitleBadge title={t} /></span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-semibold text-white truncate">{t.name}</span>
+                    <span className="block text-xs text-slate-400 truncate">{dates[t.id] ? `Earned ${formatCertDate(dates[t.id]!)}` : 'Earned'} · {titleCertId(user.uid, t.id)}</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 shrink-0 text-slate-500" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {user && titles.length > 0 && certs !== null && certs.length > 0 && (
+        <h2 className="px-4 mb-2 text-sm font-semibold text-slate-300">Tournament certificates</h2>
+      )}
+
       {!user ? (
         <SignInCard game="ChessMed" blurb="Sign in with the email you used for the tournament to see your certificates." />
       ) : certs === null ? (
         <div className="px-4 space-y-3" aria-busy="true"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>
+      ) : certs.length === 0 && titles.length > 0 && !failed ? (
+        <p className="px-4 text-xs text-slate-500">Certificates from ChessMed tournaments will also show up here.</p>
       ) : certs.length === 0 ? (
         <div className="mx-4 rounded-2xl p-6 bg-slate-900/80 border border-slate-800 text-center">
           <span className="mx-auto w-14 h-14 rounded-2xl bg-green-500/10 flex items-center justify-center text-green-500"><Award className="w-7 h-7" /></span>
@@ -106,7 +178,7 @@ export default function CertificatesScreen() {
           <p className="mt-1 text-sm text-slate-400">
             {failed
               ? 'Check your internet connection and tap refresh.'
-              : <>Certificates from ChessMed tournaments show up here automatically{user.email ? <> for <b className="text-slate-200">{user.email}</b></> : ''}.</>}
+              : <>Earn a title on the Rewards tab to get your own certificate. Certificates from ChessMed tournaments also show up here automatically{user.email ? <> for <b className="text-slate-200">{user.email}</b></> : ''}.</>}
           </p>
           {user.isAnonymous && <p className="mt-2 text-xs text-slate-500">You are playing as a guest. Sign in with your email to find your certificates.</p>}
         </div>
@@ -142,6 +214,25 @@ export default function CertificatesScreen() {
           <p className="text-xs text-slate-500 text-center pt-1">The PDF opens in your browser, where you can save or share it.</p>
         </ul>
       )}
+      {/* Title certificate viewer */}
+      <BottomSheet open={!!viewing} onClose={() => setViewing(null)}>
+        {viewing && (
+          <div className="text-center">
+            <p className="text-lg font-bold text-white flex items-center justify-center gap-2"><TitleBadge title={viewing} /> {viewing.name}</p>
+            <div className="mt-3 rounded-lg overflow-hidden border border-slate-700 bg-[#F3E9D2] aspect-[1600/1130]">
+              {image
+                ? <img src={image} alt={`${viewing.name} certificate for ${certName}`} className="w-full h-full object-contain" />
+                : <Skeleton className="w-full h-full rounded-none" />}
+            </div>
+            <button onClick={shareCert} disabled={!image} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 disabled:opacity-60">
+              <Share2 className="w-4 h-4" /> Share or save
+            </button>
+            <p className="mt-2 text-xs text-slate-500">Pick Photos, Drive or Files to save it, or send it to a friend.</p>
+            <button onClick={() => setViewing(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
+          </div>
+        )}
+      </BottomSheet>
+
       <Toast message={toast} />
     </div>
   );

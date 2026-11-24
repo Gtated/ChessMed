@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Zap, Lock, CheckCircle2, ChevronRight, Info, Loader2 } from 'lucide-react';
+import { Zap, Lock, CheckCircle2, ChevronRight, Info, Loader2, Award } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { haptics } from '../../lib/haptics';
 import { ScreenHeader, Skeleton } from '../ui';
 import { BottomSheet } from '../gameUi';
 import { TITLES, TitleDef, TitleBadge, PlayerName, ownedTitleIds, nextTitle, claimTitle } from '../titles';
+import { rememberTitleEarned } from '../titleCertificates';
 
 /**
  * Rewards tab: players use XP they earned by playing to earn titles (CM, FM, IM, GM, Super GM).
@@ -53,6 +54,7 @@ export default function RewardsScreen() {
     try {
       const r = await claimTitle(confirm.id);
       setFresh({ xp: r.xp, ownedTitles: r.ownedTitles || [...owned, confirm.id] });
+      if (user) rememberTitleEarned(user.uid, confirm.id);
       haptics.success();
       setWon(confirm);
       setConfirm(null);
@@ -112,7 +114,18 @@ export default function RewardsScreen() {
       </div>
 
       {/* Titles */}
-      <h2 className="px-4 mt-6 mb-2 text-sm font-semibold text-slate-300">Titles</h2>
+      <h2 className="px-4 mt-6 mb-1 text-sm font-semibold text-slate-300">Titles</h2>
+      <div className="mx-4 mb-3 rounded-xl bg-slate-900/60 border border-slate-800 px-3.5 py-3 text-[13px] leading-relaxed text-slate-400">
+        <p>
+          Use your XP to earn a title. It shows as a badge before your name, like{' '}
+          <span className="font-semibold text-white whitespace-nowrap"><PlayerName user={{ ownedTitles: [TITLES[3].id] }} name={signedIn ? name.split(' ')[0] : 'Player'} /></span>,
+          on leaderboards, your profile and share cards.
+        </p>
+        <p className="mt-1.5 flex items-start gap-1.5">
+          <Award className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
+          <span>Every title also gives you a personal certificate in Profile › My certificates.</span>
+        </p>
+      </div>
       <ul className="px-4 space-y-3">
         {TITLES.map((t) => {
           const has = owned.has(t.id);
@@ -180,8 +193,14 @@ export default function RewardsScreen() {
             <p className="text-5xl">🎉</p>
             <p className="mt-2 text-2xl font-extrabold text-white">You're now a{/^[aeiou]/i.test(won.name) ? 'n' : ''} {won.name}!</p>
             <p className="mt-3 text-xl font-bold text-white flex justify-center"><PlayerName user={{ ownedTitles: [won.id] }} name={name} /></p>
-            <p className="mt-2 text-sm text-slate-400">Your title now shows on the leaderboard and your profile.</p>
-            <button onClick={() => setWon(null)} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold">Awesome</button>
+            <p className="mt-2 text-sm text-slate-400">Your title now shows on the leaderboard and your profile, and your certificate is ready.</p>
+            <button
+              onClick={() => { haptics.light(); const id = won.id; setWon(null); navigate(`/me/certificates?title=${id}`); }}
+              className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2"
+            >
+              <Award className="w-5 h-5" /> View my certificate
+            </button>
+            <button onClick={() => setWon(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Awesome</button>
           </div>
         )}
       </BottomSheet>
