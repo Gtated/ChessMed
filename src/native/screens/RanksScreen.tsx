@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Crown, Clock, Medal, Search, RefreshCw, X, WifiOff, Share2 } from 'lucide-react';
+import { Crown, Clock, Flame, Search, RefreshCw, X, WifiOff, Share2 } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { getGlobalRatingLeaderboard, getDailyXpLeaderboard } from '../../lib/chessFirebase';
@@ -8,12 +8,29 @@ import { haptics } from '../../lib/haptics';
 import { Avatar as PhotoAvatar, Skeleton } from '../ui';
 import { istCountdown } from '../time';
 import { shareAchievement } from '../share';
+import { PlayerName, topTitle } from '../titles';
+import { getStreakLeaderboard, hasActiveStreak } from '../streakBoard';
 
-type Tab = 'global' | 'daily';
+type Tab = 'global' | 'daily' | 'streak';
 const PAGE = 30;
 
 const nameOf = (p: UserProfile) => p.fullName || p.username || 'Player';
 const xpOf = (p: UserProfile, tab: Tab) => (tab === 'daily' ? p.dailyXpEarned || 0 : p.points || 0);
+/** Active streak only (a streak whose last XP day is older than yesterday, India time, counts as 0). */
+const streakOf = (p: UserProfile) => (hasActiveStreak(p) ? p.streak : 0);
+const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+
+/** The number on the right of a row: XP, or "🔥 23 days" on the Streaks tab. */
+function Score({ p, tab, small = false }: { p: UserProfile; tab: Tab; small?: boolean }) {
+  if (tab === 'streak') return <>🔥 {days(streakOf(p))}</>;
+  return <>{xpOf(p, tab).toLocaleString()}<span className={`text-[10px] font-semibold ${small ? 'text-slate-400' : 'text-slate-500'}`}> XP</span></>;
+}
+
+const TAB_LIST: { id: Tab; label: string; icon?: typeof Flame }[] = [
+  { id: 'global', label: 'All-time XP' },
+  { id: 'daily', label: "Today's XP" },
+  { id: 'streak', label: 'Streaks', icon: Flame },
+];
 
 function Avatar({ p, size = 40, ring = '', lazy = false }: { p: UserProfile; size?: number; ring?: string; lazy?: boolean }) {
   return <PhotoAvatar src={p.photoURL} name={nameOf(p)} size={size} className={ring} lazy={lazy} />;
@@ -35,7 +52,9 @@ export default function RanksScreen() {
     if (!force && data[which]) { setLoading(false); return; }
     setLoading(true); setFailed(false);
     try {
-      const list = which === 'daily' ? await getDailyXpLeaderboard() : await getGlobalRatingLeaderboard();
+      const list = which === 'daily' ? await getDailyXpLeaderboard()
+        : which === 'streak' ? ((await getStreakLeaderboard(force)) as UserProfile[])
+        : await getGlobalRatingLeaderboard();
       setData((d) => ({ ...d, [which]: list || [] }));
     } catch {
       setFailed(true);
@@ -63,19 +82,29 @@ export default function RanksScreen() {
   const podium = !q && list.length >= 3 ? [list[1], list[0], list[2]] : [];
   const rest = q ? filtered : list.slice(podium.length ? 3 : 0);
   const restOffset = q ? 0 : podium.length ? 3 : 0;
+  // Is my own row on screen right now? (podium, or within the rows shown so far)
+  const meVisible = myIndex >= 0 && (q ? filtered.slice(0, shown).some((p) => p.uid === user?.uid) : myIndex < restOffset + shown);
 
-  const prize = (rank: number) =>
-    tab !== 'daily' ? null : rank === 1 ? 'Medal' : rank >= 2 && rank <= 5 ? '30% off' : null;
+  // My own row uses my live profile, so a title I just earned shows even if the list is cached.
+  const view = (p: UserProfile): UserProfile =>
+    user && userProfile && p.uid === user.uid ? { ...p, title: userProfile.title, ownedTitles: userProfile.ownedTitles } : p;
 
   const shareRank = () => {
     if (!userProfile || myIndex < 0) return;
     const rank = myIndex + 1;
     const xp = xpOf(userProfile, tab).toLocaleString();
     const name = nameOf(userProfile);
+    const title = topTitle(userProfile)?.short;
+    if (tab === 'streak') {
+      const s = streakOf(userProfile);
+      shareAchievement({ emoji: '🔥', big: `#${rank}`, label: `on the ChessMed streak board · ${days(s)}`, name, title,
+        message: `I'm #${rank} on the ChessMed streak board with a ${s}-day streak! 🔥 Can you beat me?` });
+      return;
+    }
     shareAchievement(tab === 'daily'
-      ? { emoji: rank === 1 ? '🏆' : '🔥', big: `#${rank}`, label: "on today's Daily Challenge", name,
+      ? { emoji: rank === 1 ? '🏆' : '🔥', big: `#${rank}`, label: "on today's Daily Challenge", name, title,
           message: `I'm #${rank} on today's ChessMed Daily Challenge with ${xp} XP!${rank === 1 ? ' 🏆' : ''} Can you beat me?` }
-      : { emoji: rank === 1 ? '👑' : '♟️', big: `#${rank}`, label: `of all ChessMed players · ${xp} XP`, name,
+      : { emoji: rank === 1 ? '👑' : '♟️', big: `#${rank}`, label: `of all ChessMed players · ${xp} XP`, name, title,
           message: `I'm ranked #${rank} of all ChessMed players with ${xp} XP! ♟️ Can you beat me?` });
   };
 
@@ -104,11 +133,11 @@ export default function RanksScreen() {
       )}
 
       {/* Segmented control */}
-      <div className="mt-4 p-1 rounded-2xl bg-slate-900 border border-slate-800 grid grid-cols-2 gap-1" role="tablist">
-        {([['global', 'All-time XP'], ['daily', "Today's XP"]] as [Tab, string][]).map(([id, label]) => (
+      <div className="mt-4 p-1 rounded-2xl bg-slate-900 border border-slate-800 grid grid-cols-3 gap-1" role="tablist">
+        {TAB_LIST.map(({ id, label, icon: Icon }) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => switchTab(id)}
-            className={`native-press py-2.5 rounded-xl text-sm font-bold transition-colors ${tab === id ? 'bg-green-500 text-slate-950' : 'text-slate-400'}`}>
-            {label}
+            className={`native-press py-2.5 rounded-xl text-sm font-bold transition-colors flex items-center justify-center gap-1 ${tab === id ? 'bg-green-500 text-slate-950' : 'text-slate-400'}`}>
+            {Icon && <Icon className="w-4 h-4" />}{label}
           </button>
         ))}
       </div>
@@ -117,10 +146,10 @@ export default function RanksScreen() {
       {tab === 'daily' && (
         <div className="mt-3 rounded-2xl p-4 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30">
           <div className="flex items-center justify-between">
-            <span className="flex items-center gap-1.5 text-green-400 font-bold text-sm"><Medal className="w-4 h-4" /> Daily Challenge</span>
+            <span className="flex items-center gap-1.5 text-green-400 font-bold text-sm"><Flame className="w-4 h-4" /> Daily Challenge</span>
             <span className="flex items-center gap-1 text-xs text-slate-300"><Clock className="w-3.5 h-3.5" /> resets in {clock}</span>
           </div>
-          <p className="mt-2 text-sm text-slate-300">Earn the most XP today. <b className="text-white">#1</b> wins a real medal, <b className="text-white">#2–5</b> get a 30% course coupon.</p>
+          <p className="mt-2 text-sm text-slate-300">Earn the most XP today. <b className="text-white">#1</b> earns the <b className="text-white">Daily Champion</b> badge.</p>
         </div>
       )}
 
@@ -136,11 +165,11 @@ export default function RanksScreen() {
             <Avatar p={userProfile} size={44} ring="ring-2 ring-green-500/70" />
             <div className="flex-1 min-w-0">
               <p className="text-xs text-slate-400">Your rank</p>
-              <p className="font-bold text-white truncate">{nameOf(userProfile)}</p>
+              <p className="font-bold text-white truncate"><PlayerName user={userProfile} name={nameOf(userProfile)} /></p>
             </div>
             <div className="text-right">
               <p className="text-xl font-extrabold text-green-500">{myIndex >= 0 ? `#${myIndex + 1}` : '—'}</p>
-              <p className="text-xs text-slate-400">{xpOf(userProfile, tab).toLocaleString()} XP</p>
+              <p className="text-xs text-slate-400">{tab === 'streak' ? `🔥 ${days(streakOf(userProfile))}` : `${xpOf(userProfile, tab).toLocaleString()} XP`}</p>
             </div>
             {myIndex >= 0 && (
               <button aria-label="Share your rank" onClick={shareRank} className="native-press w-10 h-10 rounded-full bg-green-500 text-slate-950 flex items-center justify-center shrink-0">
@@ -150,7 +179,7 @@ export default function RanksScreen() {
           </div>
         )}
         {user && userProfile && myIndex < 0 && !loading && !failed && (
-          <p className="mt-1.5 px-1 text-xs text-slate-500">{tab === 'daily' ? 'Only the top 5 are listed today. Earn more XP to get in!' : 'Play a game or solve a puzzle to get ranked.'}</p>
+          <p className="mt-1.5 px-1 text-xs text-slate-500">{tab === 'daily' ? 'Only the top 5 are listed today. Earn more XP to get in!' : tab === 'streak' ? (streakOf(userProfile) > 0 ? 'Keep your streak going to climb the board.' : 'Start a streak today!') : 'Play a game or solve a puzzle to get ranked.'}</p>
         )}
       </div>
 
@@ -168,7 +197,7 @@ export default function RanksScreen() {
           <button onClick={() => load(tab, true)} className="native-press mt-4 px-6 py-2.5 rounded-xl bg-green-500 text-slate-950 font-bold">Retry</button>
         </div>
       ) : !list.length ? (
-        <p className="mt-10 text-center text-slate-500">{tab === 'daily' ? 'No one has earned XP yet today. Be the first!' : 'No players yet.'}</p>
+        <p className="mt-10 text-center text-slate-500">{tab === 'daily' ? 'No one has earned XP yet today. Be the first!' : tab === 'streak' ? "No active streaks yet. Solve today's puzzle to start one!" : 'No players yet.'}</p>
       ) : (
         <>
           {/* Podium */}
@@ -182,9 +211,9 @@ export default function RanksScreen() {
                   <div key={p.uid} className={`rounded-2xl border bg-slate-900/80 px-2 pb-3 pt-3 text-center ${tone} ${gold ? 'pb-5 -translate-y-2' : ''} ${p.uid === user?.uid ? 'ring-2 ring-green-500/60' : ''}`}>
                     {gold ? <Crown className="w-5 h-5 mx-auto mb-1 text-green-500" /> : <span className="block text-sm font-extrabold mb-1">#{rank}</span>}
                     <div className="flex justify-center"><Avatar p={p} size={gold ? 56 : 48} /></div>
-                    <p className="mt-2 text-xs font-semibold text-white truncate">{nameOf(p)}</p>
-                    <p className="text-sm font-extrabold">{xpOf(p, tab).toLocaleString()}<span className="text-[10px] font-semibold text-slate-400"> XP</span></p>
-                    {prize(rank) && <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-500/15 text-green-400">{prize(rank)}</span>}
+                    <p className="mt-2 text-xs font-semibold text-white truncate"><PlayerName user={view(p)} name={nameOf(p)} /></p>
+                    <p className="text-sm font-extrabold"><Score p={p} tab={tab} small /></p>
+                    {tab === 'daily' && rank === 1 && <span className="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-500/15 text-green-400">Champion badge</span>}
                   </div>
                 );
               })}
@@ -202,10 +231,10 @@ export default function RanksScreen() {
                     <span className="w-8 text-center text-sm font-bold text-slate-400">{rank}</span>
                     <Avatar p={p} size={38} />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">{nameOf(p)}{me && <span className="ml-1.5 text-[10px] text-green-400 font-bold">YOU</span>}</p>
-                      <p className="text-xs text-slate-500">{p.gamesPlayed || 0} games{prize(rank) ? ` · ${prize(rank)}` : ''}</p>
+                      <p className="text-sm font-semibold text-white truncate flex items-center min-w-0"><PlayerName user={view(p)} name={nameOf(p)} className="min-w-0" />{me && <span className="ml-1.5 shrink-0 text-[10px] text-green-400 font-bold">YOU</span>}</p>
+                      {tab !== 'streak' && <p className="text-xs text-slate-500">{p.gamesPlayed || 0} games</p>}
                     </div>
-                    <span className="text-sm font-extrabold text-white">{xpOf(p, tab).toLocaleString()}<span className="text-[10px] text-slate-500 font-semibold"> XP</span></span>
+                    <span className="shrink-0 text-sm font-extrabold text-white"><Score p={p} tab={tab} /></span>
                   </li>
                 );
               })}
@@ -218,6 +247,21 @@ export default function RanksScreen() {
             </button>
           )}
         </>
+      )}
+
+      {/* Streaks: my own row pinned at the bottom when it isn't on screen */}
+      {tab === 'streak' && user && userProfile && !loading && !failed && !meVisible && (
+        <div className="mt-4 rounded-2xl bg-slate-900/80 border border-green-500/30 flex items-center gap-3 px-3 py-3">
+          <span className="w-8 text-center text-sm font-bold text-slate-400">{myIndex >= 0 ? myIndex + 1 : '—'}</span>
+          <Avatar p={userProfile} size={38} />
+          <p className="flex-1 min-w-0 text-sm font-semibold text-white truncate flex items-center">
+            <PlayerName user={userProfile} name={nameOf(userProfile)} className="min-w-0" />
+            <span className="ml-1.5 shrink-0 text-[10px] text-green-400 font-bold">YOU</span>
+          </p>
+          <span className="shrink-0 text-sm font-extrabold text-white">
+            {streakOf(userProfile) > 0 ? `🔥 ${days(streakOf(userProfile))}` : <span className="text-xs font-semibold text-green-400">Start a streak today!</span>}
+          </span>
+        </div>
       )}
 
       <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
