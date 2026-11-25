@@ -3,7 +3,8 @@ import { Chess, Square } from 'chess.js';
 import { Lightbulb, RotateCcw, ChevronRight, Volume2, VolumeX, CheckCircle2, Zap, Trophy, Play, Puzzle } from 'lucide-react';
 import ChessBoard from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
-import { getNextLichessPuzzle, ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
+import { ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
+import { appNextPuzzle as getNextLichessPuzzle } from '../stormPuzzles'; // checked library (no broken puzzles)
 import { submitLichessPuzzleAttempt, recordLichessPuzzleMistake } from '../../lib/chessFirebase';
 import type { UserProfile } from '../../types/chessPlay';
 import { puzzleAudio } from '../../lib/puzzleAudio';

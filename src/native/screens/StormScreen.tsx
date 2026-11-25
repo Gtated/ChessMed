@@ -4,7 +4,8 @@ import { Chess, Square } from 'chess.js';
 import { Zap, Timer, Flame, X, Volume2, VolumeX, Trophy, SkipForward, Play } from 'lucide-react';
 import ChessBoard from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
-import { getInitialStormQueue, getNextLichessPuzzle, markStormPuzzleSeen, ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
+import { markStormPuzzleSeen, ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
+import { appInitialStormQueue as getInitialStormQueue, appNextPuzzle as getNextLichessPuzzle } from '../stormPuzzles'; // checked library (no broken puzzles)
 import { submitPuzzleStormRun } from '../../lib/chessFirebase';
 import { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
 import { puzzleAudio } from '../../lib/puzzleAudio';

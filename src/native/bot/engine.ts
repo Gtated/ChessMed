@@ -762,3 +762,24 @@ export function chooseBotMove(req: BotRequest, rand: () => number = Math.random)
   }
   return toReply(pick.move, reached, s.nodes);
 }
+
+/**
+ * Analysis helper (used by the puzzle checker script, not by the app UI): scores every legal move of a
+ * position with a full-window search to `depth`, best first. Scores are from the side to move's view;
+ * mate scores are near +/-100000.
+ */
+export function analysePosition(fen: string, depth: number, timeMs = 20000): { uci: string; score: number }[] {
+  const pos = new Position(fen);
+  const s = new Searcher(pos);
+  s.deadline = Date.now() + timeMs;
+  let res: { move: number; score: number }[] = [];
+  for (let d = 1; d <= depth; d++) {
+    const r = s.scoreRoot(d);
+    if (s.stop) break;
+    res = r;
+  }
+  return res
+    .sort((a, b) => b.score - a.score)
+    .map((x) => ({ uci: sqName(mFrom(x.move)) + sqName(mTo(x.move)) + (mPromo(x.move) ? ' pnbrqk'[mPromo(x.move)] : ''), score: x.score }));
+}
+export const MATE_SCORE = MATE;
