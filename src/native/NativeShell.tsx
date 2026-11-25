@@ -7,6 +7,7 @@ import BottomNav from './BottomNav';
 import { ScreenLoader, Toast } from './ui';
 import { useNativeBackButton } from './backButton';
 import { initPush } from './push';
+import { syncStreakWidget, listenForWidgetRoutes } from './streakWidget';
 import { App as CapApp } from '@capacitor/app';
 
 const HIDE_NAV = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/; // live game: full-screen board, no tab bar
@@ -14,7 +15,7 @@ const HIDE_NAV = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/; // live game: ful
 export default function NativeShell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { user, userProfile, refreshProfile } = usePlayAuth();
+  const { user, userProfile, refreshProfile, loading: authLoading } = usePlayAuth();
 
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -27,6 +28,10 @@ export default function NativeShell() {
   useNativeBackButton(showToast);
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+
+  // Home-screen streak widget: keep its streak in step with the profile, and open the screen a widget tap asks for.
+  useEffect(() => { if (!authLoading) syncStreakWidget(user ? userProfile : null); }, [authLoading, user, userProfile]);
+  useEffect(() => listenForWidgetRoutes((route) => navigate(route)), [navigate]);
 
   // Ask for notification permission a few seconds after a real (non-guest) player is signed in.
   useEffect(() => {

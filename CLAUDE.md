@@ -24,6 +24,8 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
   `src/pages/PlayZone/PlayChessGamePage.tsx` - if game logic is fixed in one, mirror it in the other.
   Exception: the app's animal bots use their own engine `src/native/bot/engine.ts` (Web Worker, perft-tested)
   and a ladder (Bunny open; beating one unlocks the next + badge `bot_bunny`...`bot_lion`, `src/native/botProgress.ts`).
+- Home-screen streak widget (4x2 + 2x2): native `android/app/src/main/java/com/chessmed/twa/StreakWidget*.java` + `res/layout/widget_streak_*.xml`;
+  the app feeds it via `src/native/streakWidget.ts` (called from NativeShell). Same 36h / IST streak rules as HomeScreen.
 - Native Google sign-in: `src/native/nativeAuth.ts` feeds `PlayAuthContext.loginWithGoogleCredential`.
 - Design: dark navy `#090d16`, amber-400 accent, Tailwind, lucide icons, `haptics` from `src/lib/haptics`,
   safe-area CSS vars `--sat/--sab`, skeleton loaders (`src/native/ui.tsx`), `.native-press` for tap feedback.
