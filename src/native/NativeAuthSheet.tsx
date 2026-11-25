@@ -3,7 +3,7 @@ import { X, Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, F
 import { usePlayAuth } from '../context/PlayAuthContext';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
-import { GOOGLE_NOT_CONFIGURED } from './nativeAuth';
+import { GOOGLE_NOT_CONFIGURED, GOOGLE_UNAVAILABLE } from './nativeAuth';
 
 /**
  * The Android app's sign-in screen. PlayAuthModal renders this instead of the website modal when
@@ -17,6 +17,10 @@ function friendlyError(err: any, mode: Mode): string {
   const msg = String(err?.message || err || '');
   const has = (s: string) => code.includes(s) || msg.includes(s);
   if (code === GOOGLE_NOT_CONFIGURED) return 'Google sign-in isn’t available in this version of the app yet. Please use your email and password.';
+  // Never show the raw Android "credential manager" error text to users.
+  if (code === GOOGLE_UNAVAILABLE || /credential ?manager|doesn.?t support|nocredential/i.test(msg)) {
+    return 'Google sign-in isn’t available on this phone. Please use email instead.';
+  }
   if (has('network-request-failed') || /failed to fetch|network/i.test(msg)) return 'No internet connection. Check your Wi-Fi or mobile data and try again.';
   if (has('invalid-credential') || has('wrong-password') || has('user-not-found')) {
     return mode === 'signup' ? 'Could not create the account. Please check your details.' : 'Wrong email or password. New here? Tap “Create account”.';
