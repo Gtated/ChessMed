@@ -22,6 +22,8 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
 - `src/components/ChessBoard.tsx`: Chessground board; Lichess-style skin in the app only (`src/native/board.css`).
 - `src/native/screens/*`: Home, Play hub, Ranks, Profile, Arena (app-first versions). `ArenaScreen` copies the logic of
   `src/pages/PlayZone/PlayChessGamePage.tsx` - if game logic is fixed in one, mirror it in the other.
+  Exception: the app's animal bots use their own engine `src/native/bot/engine.ts` (Web Worker, perft-tested)
+  and a ladder (Bunny open; beating one unlocks the next + badge `bot_bunny`...`bot_lion`, `src/native/botProgress.ts`).
 - Native Google sign-in: `src/native/nativeAuth.ts` feeds `PlayAuthContext.loginWithGoogleCredential`.
 - Design: dark navy `#090d16`, amber-400 accent, Tailwind, lucide icons, `haptics` from `src/lib/haptics`,
   safe-area CSS vars `--sat/--sab`, skeleton loaders (`src/native/ui.tsx`), `.native-press` for tap feedback.
