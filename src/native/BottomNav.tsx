@@ -38,6 +38,7 @@ export default function BottomNav() {
             <button
               key={id}
               type="button"
+              data-tour={`tab-${id}`}
               onClick={() => onTap(id, root)}
               aria-current={on ? 'page' : undefined}
               className={`native-press flex-1 flex flex-col items-center justify-center gap-0.5 ${on ? 'text-green-500' : 'text-slate-400'}`}

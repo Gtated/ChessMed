@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Award, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift } from 'lucide-react';
+import { Award, Compass, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
@@ -10,6 +10,7 @@ import { getReferralState, ReferralState } from '../referral';
 import { ALL_BADGES, AppBadge, BadgeEmblem, badgeEmoji, earnedBadgeIds } from '../badges';
 import { BottomSheet } from '../gameUi';
 import { PlayerName, topTitle } from '../titles';
+import { replayAppTour } from '../AppTour';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -166,6 +167,7 @@ export default function ProfileScreen() {
       {/* Everything here stays inside the app (no website links, so players can't reach paid website pages). */}
       <Group title="ChessMed">
         <Row icon={<Mail />} label="Contact us" hint="WhatsApp, email or send a message" onClick={() => open('/me/contact')} />
+        <Row icon={<Compass />} label="How ChessMed works" hint="Replay the quick app tour" onClick={() => { haptics.selection(); navigate('/'); replayAppTour(); }} />
         <Row icon={<Gift />} label="XP titles rules" onClick={() => open('/rewards-rules')} />
         <Row icon={<FileText />} label="Privacy policy" onClick={() => open('/privacy-policy')} />
       </Group>

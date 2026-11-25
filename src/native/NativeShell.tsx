@@ -8,6 +8,7 @@ import { ScreenLoader, Toast } from './ui';
 import { useNativeBackButton } from './backButton';
 import { initPush } from './push';
 import { syncStreakWidget, listenForWidgetRoutes } from './streakWidget';
+import AppTour from './AppTour';
 import { App as CapApp } from '@capacitor/app';
 
 const HIDE_NAV = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/; // live game: full-screen board, no tab bar
@@ -77,6 +78,7 @@ export default function NativeShell() {
 
   return (
     <div className={`native-root ${hideNav ? 'no-nav' : ''}`}>
+      <AppTour signedIn={!!user && !!userProfile} ready={!authLoading} />
       <main className="native-main">
         <ErrorBoundary>
           <Suspense fallback={<ScreenLoader />}>

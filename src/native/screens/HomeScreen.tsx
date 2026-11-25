@@ -155,7 +155,7 @@ export default function HomeScreen() {
       {signedIn ? (
         <>
           {/* Streak */}
-          <section className="rounded-2xl p-4 bg-gradient-to-br from-orange-500/15 to-slate-900 border border-orange-500/30">
+          <section data-tour="streak" className="rounded-2xl p-4 bg-gradient-to-br from-orange-500/15 to-slate-900 border border-orange-500/30">
             <div className="flex items-center gap-3">
               <Flame className={`w-10 h-10 ${streak ? 'text-orange-400' : 'text-slate-600'}`} />
               <div className="flex-1 min-w-0">
@@ -216,7 +216,7 @@ export default function HomeScreen() {
           </section>
 
           {/* The one strong green button on this screen */}
-          <button onClick={() => go(nextTask ? nextTask.to : '/play-zone')} className="native-press w-full rounded-2xl p-4 flex items-center gap-3 bg-gradient-to-r from-green-500 to-green-600 text-slate-950 text-left">
+          <button data-tour="continue" onClick={() => go(nextTask ? nextTask.to : '/play-zone')} className="native-press w-full rounded-2xl p-4 flex items-center gap-3 bg-gradient-to-r from-green-500 to-green-600 text-slate-950 text-left">
             {nextTask ? <nextTask.icon className="w-8 h-8" /> : <Swords className="w-8 h-8" />}
             <span className="flex-1">
               <span className="block font-extrabold text-lg leading-tight">{nextTask ? 'Continue' : 'Play now'}</span>
@@ -226,7 +226,7 @@ export default function HomeScreen() {
           </button>
 
           {/* XP, next title, rank, rating */}
-          <section className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
+          <section data-tour="xp" className="rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
             <button onClick={() => go('/rewards')} className="native-press w-full text-left">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-sm text-slate-400"><Zap className="w-4 h-4 text-green-500" /> Your XP</span>
@@ -283,14 +283,14 @@ export default function HomeScreen() {
       ) : (
         <>
           {/* Signed out: explain the daily loop, one strong button */}
-          <section className="rounded-2xl p-4 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30">
+          <section data-tour="intro" className="rounded-2xl p-4 bg-gradient-to-br from-green-600/15 to-slate-900 border border-green-600/30">
             <p className="font-semibold text-white">Play a little every day, earn chess titles</p>
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li className="flex items-center gap-2"><Flame className="w-4 h-4 text-orange-400" /> Build a daily streak — bonus XP at 7, 14, 21 and 28 days</li>
               <li className="flex items-center gap-2"><Zap className="w-4 h-4 text-green-500" /> Earn XP from quizzes, puzzles and games</li>
               <li className="flex items-center gap-2"><Gift className="w-4 h-4 text-emerald-400" /> Use XP to earn titles like GM that show before your name</li>
             </ul>
-            <button onClick={signIn} className="native-press mt-4 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-bold">
+            <button data-tour="signin" onClick={signIn} className="native-press mt-4 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-bold">
               Sign in / Play as guest
             </button>
           </section>
