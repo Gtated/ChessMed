@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, Square } from 'chess.js';
-import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX, ArrowLeft } from 'lucide-react';
+import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX, ArrowLeft, Lock } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import ChessBoard from '../../components/ChessBoard';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { updateUserGamesRating } from '../../lib/chessFirebase';
-import { ChessAiLevel, CHESS_AI_LEVELS, getBestAIMove } from '../../lib/chessEngineAi';
+import { ChessAiLevel, CHESS_AI_LEVELS } from '../../lib/chessEngineAi';
+import { askBot } from '../bot/botClient';
+import { BOT_BADGE_IDS, highestBeaten, isBotUnlocked, recordBotWin } from '../botProgress';
+import { BOT_BADGES, BadgeEmblem } from '../badges';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { BackButton, ScreenHeader, Skeleton, useGoBack } from '../ui';
@@ -14,9 +17,10 @@ import type { UserProfile } from '../../types/chessPlay';
 import { PlayerName } from '../titles';
 
 /**
- * App version of the Arena. The game rules, bot engine (getBestAIMove), clocks, draw/resign handling and
- * Elo settlement (updateUserGamesRating) are the SAME as the website's PlayChessGamePage - only the
- * interface is rebuilt for the phone. The website page itself is untouched.
+ * App version of the Arena. Clocks, draw/resign handling and Elo settlement (updateUserGamesRating) are the
+ * SAME as the website's PlayChessGamePage. Differences (app only, website untouched):
+ *  - the bots use the stronger app engine in src/native/bot (runs in a Web Worker) instead of getBestAIMove;
+ *  - the animals are a ladder: Bunny is open, beating one unlocks the next and earns its badge (botProgress.ts).
  */
 
 const PIECE_VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
@@ -56,7 +60,7 @@ function playAudioNote(type: 'move' | 'check' | 'gameover' | 'start') {
 }
 
 export default function ArenaScreen() {
-  const { user, userProfile, loading: authLoading } = usePlayAuth();
+  const { user, userProfile, loading: authLoading, refreshProfile } = usePlayAuth();
   const goBack = useGoBack();
 
   const [aiLevel, setAiLevel] = useState<ChessAiLevel>(1);
@@ -76,6 +80,26 @@ export default function ArenaScreen() {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [pgnCopied, setPgnCopied] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
+  const [botThinking, setBotThinking] = useState(false);
+  const [lockedHint, setLockedHint] = useState<string | null>(null);
+  // Result of this game for the ladder: a newly earned badge (and the animal it unlocked).
+  const [ladderWin, setLadderWin] = useState<{ level: ChessAiLevel; isNew: boolean } | null>(null);
+  const [localBeaten, setLocalBeaten] = useState(0);
+
+  // Ladder: highest animal beaten (from the profile badges, or this phone when not signed in).
+  const beaten = Math.max(highestBeaten(userProfile?.badges, !!user && !!userProfile), localBeaten);
+  const unlocked = (lvl: ChessAiLevel) => isBotUnlocked(lvl, beaten);
+  // Open the screen on the next animal to beat (or the Lion when all are beaten).
+  const pickedLevelRef = useRef(false);
+  useEffect(() => {
+    if (authLoading || pickedLevelRef.current) return;
+    pickedLevelRef.current = true;
+    setAiLevel(Math.min(5, beaten + 1) as ChessAiLevel);
+  }, [authLoading, beaten]);
+  // Never leave a locked animal selected (e.g. after signing out).
+  useEffect(() => { if (!isPlaying && !unlocked(aiLevel)) setAiLevel(Math.min(5, beaten + 1) as ChessAiLevel); }, [beaten]);
+  const gameTokenRef = useRef(0);
+  const thinkingRef = useRef(false);
 
   const timerInterval = useRef<ReturnType<typeof setInterval> | null>(null);
   const processedRatingsRef = useRef<Record<string, boolean>>({});
@@ -114,7 +138,26 @@ export default function ArenaScreen() {
       console.error('Failed to settle ChessMed rating:', e));
   }, [gameResult, aiLevel, orientation, userProfile, chess]);
 
+  // Ladder: a WIN against an animal earns its badge (first time) and unlocks the next one. Badges only, no XP.
+  const ladderSettledRef = useRef<object | null>(null);
+  useEffect(() => {
+    if (!gameResult || ladderSettledRef.current === gameResult) return;
+    ladderSettledRef.current = gameResult;
+    if (gameResult.winner !== orientation) return;
+    const lvl = aiLevel;
+    const signedIn = !!user && !!userProfile;
+    recordBotWin(lvl, signedIn ? userProfile!.uid : null, userProfile?.badges)
+      .then((isNew) => {
+        setLadderWin({ level: lvl, isNew });
+        if (!signedIn) setLocalBeaten((b) => Math.max(b, lvl));
+        else if (isNew) refreshProfile().catch(() => {});
+        if (isNew) haptics.success();
+      })
+      .catch((e) => { console.error('Could not save the bot badge:', e); setLadderWin({ level: lvl, isNew: false }); });
+  }, [gameResult, orientation, aiLevel, user, userProfile]);
+
   const handleGameOver = (winner: string, reason: string) => {
+    gameTokenRef.current++;
     setGameResult({ winner, reason });
     setIsPlaying(false);
     if (timerInterval.current) clearInterval(timerInterval.current);
@@ -162,14 +205,38 @@ export default function ArenaScreen() {
     }
   };
 
-  const makeAIMove = () => {
+  const makeAIMove = async () => {
     const cur = chessRef.current;
-    if (cur.isGameOver()) return;
-    const selected = getBestAIMove(cur, aiLevel || 1);
-    if (!selected) return;
+    if (cur.isGameOver() || thinkingRef.current) return;
+    const token = gameTokenRef.current;
+    const fenAtStart = cur.fen();
+    const botIsWhite = cur.turn() === 'w';
+    thinkingRef.current = true;
+    setBotThinking(true);
+    const started = Date.now();
+    let selected: { from: string; to: string; promotion?: string } | null = null;
+    try {
+      selected = await askBot({
+        moves: cur.history({ verbose: true }).map((m) => ({ from: m.from, to: m.to, promotion: m.promotion })),
+        level: (aiLevel || 1) as ChessAiLevel,
+        clockSecs: tc.timeLimit > 0 ? (botIsWhite ? whiteTime : blackTime) : 0,
+        incrementSecs: tc.increment,
+      });
+      // Feel natural: never answer faster than ~0.5s (the easy bots compute in a few ms).
+      const minThink = tc.timeLimit === 60 ? 250 : 550;
+      const wait = minThink - (Date.now() - started);
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    } catch (err) {
+      console.error('[AI Move Error]', err);
+    } finally {
+      thinkingRef.current = false;
+      setBotThinking(false);
+    }
+    // The game may have ended, restarted or moved on while the bot was thinking.
+    if (!selected || token !== gameTokenRef.current || chessRef.current !== cur || cur.fen() !== fenAtStart) return;
     try {
       const turnBef = cur.turn();
-      const res = cur.move({ from: selected.from, to: selected.to, promotion: 'q' });
+      const res = cur.move({ from: selected.from, to: selected.to, promotion: selected.promotion || 'q' });
       if (!res) return;
       const next = safeCloneChess(cur);
       if (turnBef === 'w') setWhiteTime((p) => p + tc.increment); else setBlackTime((p) => p + tc.increment);
@@ -203,7 +270,10 @@ export default function ArenaScreen() {
   };
 
   const startMatch = () => {
+    if (!unlocked(aiLevel)) return;
     haptics.medium();
+    gameTokenRef.current++;
+    setLadderWin(null);
     const fresh = new Chess();
     setChess(fresh); chessRef.current = fresh; setFen(fresh.fen()); setActivePlayer('w');
     const side = preferredColor === 'random' ? (Math.random() > 0.5 ? 'white' : 'black') : preferredColor;
@@ -279,16 +349,33 @@ export default function ArenaScreen() {
           {([1, 2, 3, 4, 5] as ChessAiLevel[]).map((lvl) => {
             const b = CHESS_AI_LEVELS[lvl];
             const on = lvl === aiLevel;
+            const open = unlocked(lvl);
+            const done = lvl <= beaten;
             return (
-              <button key={lvl} onClick={() => { haptics.selection(); setAiLevel(lvl); }}
-                className={`arena-snap native-press shrink-0 w-[92px] rounded-2xl py-3 text-center border transition-all ${on ? `${b.colorScheme.activeBg} ring-2 ring-green-500/50` : 'bg-slate-900/70 border-slate-800 text-slate-400'}`}>
-                <span className="block text-4xl leading-none">{b.emoji}</span>
+              <button key={lvl}
+                onClick={() => {
+                  if (!open) {
+                    haptics.light();
+                    const prev = CHESS_AI_LEVELS[(lvl - 1) as ChessAiLevel];
+                    setLockedHint(`Beat ${prev.emoji} ${prev.animal} to unlock ${b.emoji} ${b.animal}.`);
+                    return;
+                  }
+                  haptics.selection(); setLockedHint(null); setAiLevel(lvl);
+                }}
+                aria-label={open ? `${b.animal}, ${b.rating} Elo` : `${b.animal}, locked`}
+                className={`arena-snap native-press relative shrink-0 w-[92px] rounded-2xl py-3 text-center border transition-all ${on ? `${b.colorScheme.activeBg} ring-2 ring-green-500/50` : 'bg-slate-900/70 border-slate-800 text-slate-400'}`}>
+                <span className={`block text-4xl leading-none ${open ? '' : 'grayscale opacity-30'}`}>{b.emoji}</span>
                 <span className="block mt-2 text-sm font-bold">{b.animal}</span>
-                <span className="block text-[11px] opacity-80">{b.rating} Elo</span>
+                <span className="block text-[11px] opacity-80">{open ? `${b.rating} Elo` : 'Locked'}</span>
+                {!open && <Lock className="absolute top-2 right-2 w-3.5 h-3.5 text-slate-500" />}
+                {done && <Check className="absolute top-2 right-2 w-4 h-4 text-green-400" />}
               </button>
             );
           })}
         </div>
+
+        {lockedHint && <p className="mx-4 mt-2 text-xs text-amber-300 flex items-center gap-1.5"><Lock className="w-3.5 h-3.5 shrink-0" />{lockedHint}</p>}
+        <p className="px-4 mt-2 text-[11px] text-slate-500">Beat each animal to earn its badge and unlock the next one · {beaten}/5 beaten</p>
 
         {/* Selected opponent */}
         <div className="mx-4 mt-3 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
@@ -377,7 +464,7 @@ export default function ArenaScreen() {
     <div className="native-wide flex flex-col min-h-[calc(100dvh-var(--sat,0px)-var(--sab,0px))]">
       {/* Top: opponent (landscape: top of the right-hand panel) */}
       <div className="nl-top">
-      {renderBar({ emoji: bot.emoji, name: bot.name, sub: `${bot.rating}`, time: botTime, active: !playerTurn && isPlaying, caps: botCaps, adv: -playerAdv > 0 ? -playerAdv : 0 })}
+      {renderBar({ emoji: bot.emoji, name: bot.name, sub: botThinking ? 'thinking…' : `${bot.rating}`, time: botTime, active: !playerTurn && isPlaying, caps: botCaps, adv: -playerAdv > 0 ? -playerAdv : 0 })}
       </div>
 
       {/* Board, edge to edge (landscape: left half) */}
@@ -435,6 +522,21 @@ export default function ArenaScreen() {
             <div className="arena-pop text-6xl">{sheetResult.icon}</div>
             <p className={`mt-2 text-3xl font-extrabold ${sheetResult.tone}`}>{sheetResult.title}</p>
             <p className="mt-1 text-sm text-slate-400">{gameResult.reason}</p>
+            {ladderWin?.isNew && (() => {
+              const badge = BOT_BADGES.find((x) => x.id === BOT_BADGE_IDS[ladderWin.level]);
+              const next = ladderWin.level < 5 ? CHESS_AI_LEVELS[(ladderWin.level + 1) as ChessAiLevel] : null;
+              if (!badge) return null;
+              return (
+                <div className="mt-4 rounded-2xl bg-amber-400/10 border border-amber-400/30 p-3 flex items-center gap-3 text-left">
+                  <BadgeEmblem badge={badge} size={52} />
+                  <div className="min-w-0">
+                    <p className="text-sm font-extrabold text-amber-300">New badge: {badge.title}</p>
+                    <p className="text-xs text-slate-300">{next ? <>{next.emoji} {next.animal} is now unlocked!</> : <>You beat every animal!</>}</p>
+                    {!user && <p className="text-[11px] text-slate-400 mt-0.5">Sign in to keep badges on your profile.</p>}
+                  </div>
+                </div>
+              );
+            })()}
             {!user && <button onClick={() => setAuthOpen(true)} className="mt-3 text-sm text-green-400 underline">Sign in to save results</button>}
             <div className="mt-5 grid grid-cols-2 gap-3">
               <button onClick={startMatch} className="native-press py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold">Rematch</button>

@@ -4,7 +4,7 @@
  */
 import React, { useId } from 'react';
 import {
-  Compass, Flame, Zap, Award, Crown, BookOpen, Brain, Star, Swords, Handshake, UserPlus, Users, Megaphone, Gem, Lock,
+  Compass, Flame, Zap, Award, Crown, BookOpen, Brain, Star, Swords, Handshake, UserPlus, Users, Megaphone, Gem, Lock, PawPrint,
 } from 'lucide-react';
 import { CHESS_BADGES } from '../types/chessPlay';
 import type { UserProfile } from '../types/chessPlay';
@@ -64,6 +64,18 @@ export const DAILY_CHAMPION_BADGE: AppBadge = {
   shape: 'trophy', tier: 'gold', icon: Crown,
 };
 
+/**
+ * Animal Bot ladder badges (app). Earned by beating each bot in the Arena for the first time; beating one
+ * also unlocks the next animal. Ids must match BOT_BADGE_IDS in ./botProgress.
+ */
+export const BOT_BADGES: AppBadge[] = [
+  { id: 'bot_bunny', title: 'Bunny Beater', description: 'Beat 🐰 Bunny Blitz (800) in the Arena. Unlocks 🦊 Fox.', shape: 'shield', tier: 'bronze', icon: PawPrint },
+  { id: 'bot_fox', title: 'Fox Outfoxed', description: 'Beat 🦊 Fox Tactician (1100) in the Arena. Unlocks 🐻 Bear.', shape: 'shield', tier: 'silver', icon: PawPrint },
+  { id: 'bot_bear', title: 'Bear Tamer', description: 'Beat 🐻 Bear Bruiser (1400) in the Arena. Unlocks 🦅 Eagle.', shape: 'shield', tier: 'gold', icon: PawPrint },
+  { id: 'bot_eagle', title: 'Eagle Grounded', description: 'Beat 🦅 Eagle Eye (1750) in the Arena. Unlocks 🦁 Lion.', shape: 'shield', tier: 'emerald', icon: PawPrint },
+  { id: 'bot_lion', title: 'Lion Slayer', description: 'Beat 🦁 Lion King GM (2150) in the Arena - the top of the animal ladder.', shape: 'trophy', tier: 'diamond', icon: Crown },
+];
+
 export const ALL_BADGES: AppBadge[] = [
   ...CHESS_BADGES.map((b) => ({
     id: b.id,
@@ -72,6 +84,7 @@ export const ALL_BADGES: AppBadge[] = [
     ...(GAME_ART[b.id] || { shape: 'medal' as const, tier: 'bronze' as const, icon: Star }),
   })),
   DAILY_CHAMPION_BADGE,
+  ...BOT_BADGES,
   ...REFERRAL_BADGES,
 ];
 
