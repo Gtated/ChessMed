@@ -18,9 +18,17 @@ export function buildBoards(users: UserProfile[]): LiveBoards {
   const streak = users
     .filter((p) => hasActiveStreak(p, today))
     .sort((a, b) => (b.streak || 0) - (a.streak || 0) || (b.points || 0) - (a.points || 0));
+  // The website's merge joins accounts with the SAME NAME into one row and can carry one account's title
+  // onto the other (bug: a CM bought on one "Ganesh Tated" account showed on the other). Each row gets the
+  // title of its own account back here, so a title only ever shows next to the account that owns it.
+  const byUid = new Map(users.map((u) => [u.uid, u]));
+  const ownTitles = (list: UserProfile[]) => list.map((p) => {
+    const own = byUid.get(p.uid);
+    return own ? { ...p, title: own.title, ownedTitles: own.ownedTitles } : p;
+  });
   return {
-    global: mergeWithMockLegends(users, 'global'),
-    daily: mergeWithMockLegends(users, 'daily', 5),
+    global: ownTitles(mergeWithMockLegends(users, 'global')),
+    daily: ownTitles(mergeWithMockLegends(users, 'daily', 5)),
     streak,
   };
 }
