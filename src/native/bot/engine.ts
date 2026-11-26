@@ -647,14 +647,22 @@ export interface BotStrength {
   /** Chance (0-1) of choosing a weaker-but-plausible move, and how much worse it may be (cp). */
   slipChance: number;
   slipMargin: number;
+  /** On a slip, pick ANY move within slipMargin at random (real beginner blunders, e.g. hanging a piece),
+   *  instead of the best-looking one in that range. Only the two easiest bots use it. */
+  slipRandom?: boolean;
   /** How many opening-book plies to use. */
   bookPlies: number;
 }
 
-/** Tuned so each animal plays roughly at the rating it shows. */
+/**
+ * Playing strength of each animal. Bunny and Fox were made easier on 26 Nov 2026 (owner's request) - the
+ * rating shown in the app is NOT changed, only how well they play:
+ *  - Bunny plays like a ~400-500 beginner (often leaves pieces hanging, misses captures).
+ *  - Fox plays like a ~600-800 player (sees simple threats, still blunders now and then).
+ */
 export const BOT_STRENGTH: Record<1 | 2 | 3 | 4 | 5, BotStrength> = {
-  1: { depth: 2, timeMs: 400, noise: 70, slipChance: 0.18, slipMargin: 220, bookPlies: 2 }, // Bunny ~800
-  2: { depth: 3, timeMs: 600, noise: 35, slipChance: 0.08, slipMargin: 140, bookPlies: 4 }, // Fox ~1100
+  1: { depth: 1, timeMs: 250, noise: 120, slipChance: 0.4, slipMargin: 450, slipRandom: true, bookPlies: 0 }, // Bunny plays ~400-500
+  2: { depth: 2, timeMs: 400, noise: 80, slipChance: 0.22, slipMargin: 300, slipRandom: true, bookPlies: 2 }, // Fox plays ~600-800
   3: { depth: 4, timeMs: 900, noise: 15, slipChance: 0.03, slipMargin: 70, bookPlies: 6 }, // Bear ~1400
   4: { depth: 6, timeMs: 1500, noise: 0, slipChance: 0, slipMargin: 0, bookPlies: 8 }, // Eagle ~1750
   5: { depth: 64, timeMs: 2600, noise: 0, slipChance: 0, slipMargin: 0, bookPlies: 10 }, // Lion ~2150
@@ -751,6 +759,7 @@ export function chooseBotMove(req: BotRequest, rand: () => number = Math.random)
   let pool = scored;
   if (rand() < cfg.slipChance) {
     pool = scored.filter((x) => x.score >= top - cfg.slipMargin);
+    if (cfg.slipRandom) return toReply(pool[Math.floor(rand() * pool.length)].move, reached, s.nodes);
   } else {
     pool = scored.filter((x) => x.score >= top - Math.max(cfg.noise * 2, 1));
   }
