@@ -773,6 +773,26 @@ export function chooseBotMove(req: BotRequest, rand: () => number = Math.random)
 }
 
 /**
+ * Quick evaluation for the animals' reactions (not used to choose moves): a short search (depth 3, ~120 ms)
+ * of the position after `moves`, in centipawns from WHITE's point of view. Because it searches captures,
+ * a piece left hanging already counts as lost. Mates are clamped to +/-2000. Null if the moves are illegal.
+ */
+export function evaluateForReactions(req: { startFen?: string; moves: BotRequest['moves'] }): number | null {
+  const pos = new Position(req.startFen);
+  for (const mv of req.moves) if (!pos.playUci(mv.from, mv.to, mv.promotion)) return null;
+  const legal = pos.legal();
+  let score: number;
+  if (legal.length === 0) score = pos.inCheck() ? -MATE : 0;
+  else {
+    const s = new Searcher(pos);
+    s.deadline = Date.now() + 120;
+    score = s.iterate(3).score;
+  }
+  score = Math.max(-2000, Math.min(2000, score));
+  return pos.side === 0 ? score : -score; // side 0 = white to move
+}
+
+/**
  * Analysis helper (used by the puzzle checker script, not by the app UI): scores every legal move of a
  * position with a full-window search to `depth`, best first. Scores are from the side to move's view;
  * mate scores are near +/-100000.

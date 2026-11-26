@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Chess, Square } from 'chess.js';
-import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX, ArrowLeft, Lock } from 'lucide-react';
+import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX, ArrowLeft, Lock, MessageCircle, MessageCircleOff } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import ChessBoard from '../../components/ChessBoard';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { updateUserGamesRating } from '../../lib/chessFirebase';
 import { ChessAiLevel, CHESS_AI_LEVELS } from '../../lib/chessEngineAi';
-import { askBot } from '../bot/botClient';
+import { askBot, askEval } from '../bot/botClient';
+import { useBotReactions } from '../botReactions';
+import { botVoiceOn, setBotVoice } from '../botVoice';
+import type { ReactionEvent } from '../animalVoices';
 import { BOT_BADGE_IDS, highestBeaten, isBotUnlocked, recordBotWin } from '../botProgress';
 import { BOT_BADGES, BadgeEmblem } from '../badges';
 import { haptics } from '../../lib/haptics';
@@ -113,6 +116,37 @@ export default function ArenaScreen() {
   const isGameActive = isPlaying || !!gameResult;
   const sound = (t: Parameters<typeof playAudioNote>[0]) => { if (soundRef.current) playAudioNote(t); };
 
+  // Talking animals: reactions to moves (bubble + voice). Voice switch saved on the phone, default on.
+  const [voiceOn, setVoiceOn] = useState(botVoiceOn);
+  const reactions = useBotReactions({ level: aiLevel, emoji: bot.emoji, name: bot.name, setBotChat, soundOn, voiceOn });
+  // Position scores (centipawns, White's view) after each ply of the current game, for good-move / blunder.
+  const evalsRef = useRef<Record<number, number>>({ 0: 0 });
+  /** After a move: score the position, then pick at most one reaction (most important first). */
+  const reactToMove = (next: Chess, mv: { captured?: string }, byBot: boolean) => {
+    const token = gameTokenRef.current;
+    const ply = next.history().length;
+    const sign = orientation === 'white' ? 1 : -1; // turns White's view into the player's view
+    const inCheck = next.inCheck();
+    askEval({ moves: next.history({ verbose: true }).map((m) => ({ from: m.from, to: m.to, promotion: m.promotion })) })
+      .then((e) => {
+        if (token !== gameTokenRef.current || next.isGameOver()) return; // game ended / restarted: the end line covers it
+        if (e !== null) evalsRef.current[ply] = e;
+        const now = e === null ? null : e * sign;
+        const p1 = evalsRef.current[ply - 1], p2 = evalsRef.current[ply - 2];
+        const before1 = p1 === undefined ? null : p1 * sign;
+        const before2 = p2 === undefined ? before1 : p2 * sign;
+        const order: ReactionEvent[] = [];
+        if (!byBot && now !== null && before1 !== null && now - before1 <= -200) order.push('player_blunder');
+        if (!byBot && now !== null && ((before1 !== null && now - before1 >= 150) || (mv.captured && before2 !== null && now - before2 >= 150))) order.push('player_good_move');
+        if (inCheck) order.push(byBot ? 'bot_checks' : 'player_checks');
+        if (mv.captured) order.push(byBot ? 'bot_captures' : 'player_captures');
+        if (now !== null && now <= -400) order.push('bot_winning');
+        if (now !== null && now >= 400) order.push('bot_losing');
+        for (const ev of order) if (reactions.say(ev, ply)) break;
+      })
+      .catch(() => {});
+  };
+
   // Hide the tab bar while a match is running (full-screen board)
   useEffect(() => {
     document.documentElement.classList.toggle('arena-live', isPlaying);
@@ -163,6 +197,7 @@ export default function ArenaScreen() {
     if (timerInterval.current) clearInterval(timerInterval.current);
     sound('gameover');
     haptics.success();
+    reactions.say(winner === 'draw' ? 'draw' : winner === orientation ? 'player_wins' : 'bot_wins', -1, true);
   };
 
   // Clocks
@@ -244,6 +279,7 @@ export default function ArenaScreen() {
       if (next.isCheck()) haptics.medium();
       setChess(next); chessRef.current = next; setFen(next.fen()); setActivePlayer(next.turn());
       finishIfOver(next, turnBef, true);
+      reactToMove(next, res, true);
     } catch (err) {
       console.error('[AI Move Error]', err);
     }
@@ -264,6 +300,7 @@ export default function ArenaScreen() {
       if (mv.captured) haptics.medium(); else haptics.light();
       setChess(next); chessRef.current = next; setFen(next.fen()); setActivePlayer(next.turn());
       finishIfOver(next, turnBef, false);
+      reactToMove(next, mv, false);
     } catch (err) {
       console.warn('Illegal move blocked:', err);
     }
@@ -283,6 +320,9 @@ export default function ArenaScreen() {
     setGameResult(null); setBotChat(null); setConfirmLeave(false);
     setIsPlaying(true);
     sound('start');
+    evalsRef.current = { 0: 0 };
+    reactions.reset();
+    reactions.say('game_start', 0, true);
   };
 
   const resign = () => {
@@ -493,11 +533,12 @@ export default function ArenaScreen() {
       </div>
 
       {/* Actions */}
-      <div className="mt-auto grid grid-cols-4 gap-2 px-3 pt-3" style={{ paddingBottom: 'calc(12px + var(--sab, 0px))' }}>
+      <div className="mt-auto grid grid-cols-5 gap-2 px-3 pt-3" style={{ paddingBottom: 'calc(12px + var(--sab, 0px))' }}>
         <ActionBtn icon={<Flag className="w-5 h-5" />} label="Resign" onClick={() => { haptics.light(); setConfirmLeave(true); }} disabled={!isPlaying} />
         <ActionBtn icon={<Handshake className="w-5 h-5" />} label="Draw" onClick={offerDraw} disabled={!isPlaying} />
         <ActionBtn icon={pgnCopied ? <Check className="w-5 h-5 text-emerald-400" /> : <Copy className="w-5 h-5" />} label={pgnCopied ? 'Copied' : 'PGN'} onClick={copyPgn} />
         <ActionBtn icon={soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />} label={soundOn ? 'Sound' : 'Muted'} onClick={() => { haptics.selection(); setSoundOn((s) => !s); }} />
+        <ActionBtn icon={voiceOn ? <MessageCircle className="w-5 h-5" /> : <MessageCircleOff className="w-5 h-5" />} label={voiceOn ? 'Voice' : 'No voice'} onClick={() => { haptics.selection(); setVoiceOn((v) => { setBotVoice(!v); return !v; }); }} />
       </div>
       </div>
 
