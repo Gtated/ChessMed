@@ -10,6 +10,9 @@ import { initPush } from './push';
 import { syncStreakWidget, listenForWidgetRoutes } from './streakWidget';
 import AppTour from './AppTour';
 import { App as CapApp } from '@capacitor/app';
+import { Snowflake } from 'lucide-react';
+import { haptics } from '../lib/haptics';
+import { checkStreakFreeze, MAX_FREEZES } from './streakFreeze';
 
 const HIDE_NAV = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/; // live game: full-screen board, no tab bar
 
@@ -46,12 +49,31 @@ export default function NativeShell() {
   const refreshRef = useRef(refreshProfile);
   refreshRef.current = refreshProfile;
   const signedIn = !!user;
+
+  // Streak Freeze: on open and on every return to the app, use a freeze for a missed day / give an earned one.
+  const [frozen, setFrozen] = useState<{ used: number; streak: number; left: number } | null>(null);
+  const freezeUid = user && !user.isAnonymous ? user.uid : null;
+  const freezeCheck = useRef<() => Promise<void>>(async () => {});
+  freezeCheck.current = async () => {
+    if (!freezeUid) return;
+    try {
+      const r = await checkStreakFreeze(freezeUid);
+      if (!r || !r.changed) return;
+      await refreshRef.current().catch(() => {});
+      if (r.used > 0) { haptics.success(); setFrozen({ used: r.used, streak: r.streak, left: r.left }); }
+      else if (r.earned) showToast(`❄️ You earned a Streak Freeze! (${r.left}/${MAX_FREEZES})`);
+    } catch { /* offline: try again next time */ }
+  };
+  // Re-check when the streak number changes too, so a freeze earned at day 7 shows right after the quiz.
+  const streakNow = userProfile?.streak;
+  useEffect(() => { freezeCheck.current(); }, [freezeUid, streakNow]);
+
   useEffect(() => {
     if (!signedIn) return;
     let stop: (() => void) | undefined;
     let cancelled = false;
     CapApp.addListener('appStateChange', ({ isActive }) => {
-      if (isActive) refreshRef.current().catch(() => {});
+      if (isActive) freezeCheck.current().finally(() => refreshRef.current().catch(() => {}));
     }).then((h) => {
       stop = () => { h.remove(); };
       if (cancelled) stop();
@@ -89,6 +111,25 @@ export default function NativeShell() {
       {!hideNav && <BottomNav />}
       <OfflineIndicator />
       <Toast message={toast} />
+      {frozen && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 px-6" role="dialog" aria-modal="true" onClick={() => setFrozen(null)}>
+          <div className="w-full max-w-sm rounded-3xl bg-slate-900 border border-sky-400/40 p-6 text-center" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto w-16 h-16 rounded-full bg-sky-400/15 flex items-center justify-center">
+              <Snowflake className="w-9 h-9 text-sky-300" />
+            </div>
+            <h2 className="mt-4 text-xl font-extrabold text-white">Streak Freeze used!</h2>
+            <p className="mt-2 text-sm text-slate-300">
+              You missed {frozen.used === 1 ? 'a day' : `${frozen.used} days`}, so {frozen.used === 1 ? 'a freeze' : `${frozen.used} freezes`} kept
+              your <b className="text-white">{frozen.streak}-day streak</b> safe.
+            </p>
+            <p className="mt-1 text-xs text-slate-400">Freezes left: {frozen.left}/{MAX_FREEZES} · earn one every 7 streak days</p>
+            <button onClick={() => { haptics.light(); setFrozen(null); navigate('/play-zone/quiz'); }} className="native-press mt-5 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-bold">
+              Play today’s quiz
+            </button>
+            <button onClick={() => setFrozen(null)} className="native-press mt-2 w-full py-2.5 rounded-xl text-slate-400 font-semibold">Later</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle } from 'lucide-react';
+import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle, Snowflake } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { getDailyQuizForDate, checkQuizAttemptToday, getUserActivities, getGlobalRatingLeaderboard } from '../../lib/chessFirebase';
@@ -8,6 +8,7 @@ import type { ActivityLog } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Avatar, Skeleton } from '../ui';
 import { istCountdown, istDayKey, toDate, gameDayStr } from '../time';
+import { freezesOf, MAX_FREEZES, streakDayMarks, type FreezeFields } from '../streakFreeze';
 import { nextStreakMilestone } from '../progress';
 import { PlayerName, TitleBadge, nextTitle } from '../titles';
 
@@ -125,17 +126,14 @@ export default function HomeScreen() {
   const hoursLeft = Math.max(0, Math.floor(STREAK_GRACE_HOURS - hoursSince));
   const milestone = nextStreakMilestone(streak);
   // Last 7 IST days, oldest first. A day is lit if it falls inside the current streak run.
+  // Days covered by a Streak Freeze show as a snowflake and don't use up a streak day.
   const anchor = streakAlive && lastQuiz ? istDayKey(lastQuiz) : null;
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(now.getTime() - (6 - i) * DAY_MS);
-    const key = istDayKey(d);
-    let lit = false;
-    if (anchor && key <= anchor) {
-      const back = Math.round((Date.parse(anchor) - Date.parse(key)) / DAY_MS);
-      lit = back < streak;
-    }
+  const freezes = freezesOf(p as FreezeFields | null);
+  const dayKeys = Array.from({ length: 7 }, (_, i) => istDayKey(new Date(now.getTime() - (6 - i) * DAY_MS)));
+  const marks = streakDayMarks(anchor, streak, (p as FreezeFields | null)?.streakFreezeDays, dayKeys);
+  const days = dayKeys.map((key) => {
     const label = new Date(Date.parse(key)).toLocaleDateString(undefined, { weekday: 'narrow', timeZone: 'UTC' });
-    return { key, lit, today: key === todayKey, label };
+    return { key, lit: marks.get(key) === 'lit', frozen: marks.get(key) === 'frozen', today: key === todayKey, label };
   });
 
   const goal = nextTitle(p);
@@ -173,12 +171,23 @@ export default function HomeScreen() {
             <div className="mt-4 grid grid-cols-7 gap-1.5">
               {days.map((d) => (
                 <div key={d.key} className="flex flex-col items-center gap-1">
-                  <span className={`w-8 h-8 rounded-full flex items-center justify-center ${d.lit ? 'bg-orange-500 text-slate-950' : d.today ? 'border-2 border-dashed border-orange-400/60 text-orange-300' : 'bg-slate-800/80 text-slate-600'}`}>
-                    {d.lit ? <Flame className="w-4 h-4" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+                  <span className={`w-8 h-8 rounded-full flex items-center justify-center ${d.lit ? 'bg-orange-500 text-slate-950' : d.frozen ? 'bg-sky-400/20 text-sky-300 border border-sky-400/50' : d.today ? 'border-2 border-dashed border-orange-400/60 text-orange-300' : 'bg-slate-800/80 text-slate-600'}`}>
+                    {d.lit ? <Flame className="w-4 h-4" /> : d.frozen ? <Snowflake className="w-4 h-4" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
                   </span>
                   <span className={`text-[10px] ${d.today ? 'text-white font-bold' : 'text-slate-500'}`}>{d.label}</span>
                 </div>
               ))}
+            </div>
+
+            <div className="mt-3 flex items-center gap-2 rounded-xl bg-sky-400/10 border border-sky-400/25 px-3 py-2">
+              <span className="flex gap-1">
+                {Array.from({ length: MAX_FREEZES }, (_, i) => (
+                  <Snowflake key={i} className={`w-4 h-4 ${i < freezes ? 'text-sky-300' : 'text-slate-700'}`} />
+                ))}
+              </span>
+              <span className="text-xs text-slate-300 flex-1">
+                <b className="text-white">{freezes}/{MAX_FREEZES} Streak Freezes</b> · {freezes > 0 ? 'a missed day won’t break your streak' : 'earn one every 7 streak days'}
+              </span>
             </div>
 
             <p className="mt-3 text-sm text-slate-300">

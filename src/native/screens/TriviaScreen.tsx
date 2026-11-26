@@ -6,6 +6,7 @@ import { submitTriviaGameResult } from '../../lib/chessFirebase';
 import { TRIVIA_QUESTIONS, DIFFICULTY_LEVELS, TriviaQuestion } from '../../data/triviaQuestions';
 import { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
 import { haptics } from '../../lib/haptics';
+import { withFreezeApplied } from '../streakFreeze';
 import { registerBackInterceptor } from '../backButton';
 import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard, useLiveProfile } from '../gameUi';
 import '../arena.css';
@@ -144,7 +145,7 @@ export default function TriviaScreen() {
     if (!user || !profile) return;
     setSaving(true);
     try {
-      const r = await submitTriviaGameResult(user.uid, profile, pointsRef.current - 40, played, correct, maxStreak, levelObj.label);
+      const r = await submitTriviaGameResult(user.uid, await withFreezeApplied(user.uid, profile), pointsRef.current - 40, played, correct, maxStreak, levelObj.label);
       remember(r.updatedProfile);
     } catch (e) {
       console.error('Trivia result not saved:', e);
