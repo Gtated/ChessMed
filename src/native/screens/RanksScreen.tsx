@@ -10,6 +10,7 @@ import { istCountdown } from '../time';
 import { shareAchievement } from '../share';
 import { PlayerName, topTitle } from '../titles';
 import { getStreakLeaderboard, hasActiveStreak } from '../streakBoard';
+import { subscribeLiveBoards } from '../liveRanks';
 
 type Tab = 'global' | 'daily' | 'streak';
 const PAGE = 30;
@@ -47,6 +48,9 @@ export default function RanksScreen() {
   const [shown, setShown] = useState(PAGE);
   const [clock, setClock] = useState(istCountdown());
   const [authOpen, setAuthOpen] = useState(false);
+  // Live mode: a Firestore listener keeps all three boards up to date. `liveKey` restarts it (Refresh button).
+  const [live, setLive] = useState(false);
+  const [liveKey, setLiveKey] = useState(0);
 
   const load = useCallback(async (which: Tab, force = false) => {
     if (!force && data[which]) { setLoading(false); return; }
@@ -63,7 +67,18 @@ export default function RanksScreen() {
     }
   }, [data]);
 
-  useEffect(() => { load(tab); /* eslint-disable-next-line */ }, [tab]);
+  useEffect(() => {
+    const unsub = subscribeLiveBoards(
+      (b) => { setData(b); setLive(true); setFailed(false); setLoading(false); },
+      () => { setLive(false); load(tab, true); },
+    );
+    return () => { unsub(); setLive(false); };
+    // eslint-disable-next-line
+  }, [liveKey]);
+  // Before the first live snapshot (or if live fails), show the cached boards.
+  useEffect(() => { if (!live) load(tab); /* eslint-disable-next-line */ }, [tab]);
+
+  const refresh = () => { haptics.light(); setLoading(true); setFailed(false); setLiveKey((k) => k + 1); };
   useEffect(() => {
     if (tab !== 'daily') return;
     const t = setInterval(() => setClock(istCountdown()), 20000);
@@ -79,6 +94,11 @@ export default function RanksScreen() {
   );
 
   const myIndex = user ? list.findIndex((p) => p.uid === user.uid) : -1;
+  // My card shows my live numbers from the board when I'm on it (the profile in memory can lag behind).
+  const myLive = myIndex >= 0 ? list[myIndex] : undefined;
+  const me: UserProfile | null = userProfile && myLive
+    ? { ...userProfile, points: myLive.points, dailyXpEarned: myLive.dailyXpEarned, streak: myLive.streak, lastXpDate: myLive.lastXpDate }
+    : userProfile;
   const podium = !q && list.length >= 3 ? [list[1], list[0], list[2]] : [];
   const rest = q ? filtered : list.slice(podium.length ? 3 : 0);
   const restOffset = q ? 0 : podium.length ? 3 : 0;
@@ -90,13 +110,13 @@ export default function RanksScreen() {
     user && userProfile && p.uid === user.uid ? { ...p, title: userProfile.title, ownedTitles: userProfile.ownedTitles } : p;
 
   const shareRank = () => {
-    if (!userProfile || myIndex < 0) return;
+    if (!me || myIndex < 0) return;
     const rank = myIndex + 1;
-    const xp = xpOf(userProfile, tab).toLocaleString();
-    const name = nameOf(userProfile);
-    const title = topTitle(userProfile)?.short;
+    const xp = xpOf(me, tab).toLocaleString();
+    const name = nameOf(me);
+    const title = topTitle(me)?.short;
     if (tab === 'streak') {
-      const s = streakOf(userProfile);
+      const s = streakOf(me);
       shareAchievement({ emoji: '🔥', big: `#${rank}`, label: `on the ChessMed streak board · ${days(s)}`, name, title,
         message: `I'm #${rank} on the ChessMed streak board with a ${s}-day streak! 🔥 Can you beat me?` });
       return;
@@ -114,12 +134,19 @@ export default function RanksScreen() {
     <div className="px-4 pt-4 pb-6">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight text-white">Ranks</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          Ranks
+          {live && (
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-green-500/15 text-green-400 text-[10px] font-bold uppercase tracking-wide">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" /> Live
+            </span>
+          )}
+        </h1>
         <div className="flex gap-2">
           <button aria-label="Search players" onClick={() => { haptics.light(); setSearching((s) => !s); setQuery(''); }} className="native-press w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300">
             {searching ? <X className="w-5 h-5" /> : <Search className="w-5 h-5" />}
           </button>
-          <button aria-label="Refresh" onClick={() => { haptics.light(); load(tab, true); }} className="native-press w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300">
+          <button aria-label="Refresh" onClick={refresh} className="native-press w-10 h-10 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300">
             <RefreshCw className={`w-5 h-5 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
@@ -169,7 +196,7 @@ export default function RanksScreen() {
             </div>
             <div className="text-right">
               <p className="text-xl font-extrabold text-green-500">{myIndex >= 0 ? `#${myIndex + 1}` : '—'}</p>
-              <p className="text-xs text-slate-400">{tab === 'streak' ? `🔥 ${days(streakOf(userProfile))}` : `${xpOf(userProfile, tab).toLocaleString()} XP`}</p>
+              <p className="text-xs text-slate-400">{tab === 'streak' ? `🔥 ${days(streakOf(me!))}` : `${xpOf(me!, tab).toLocaleString()} XP`}</p>
             </div>
             {myIndex >= 0 && (
               <button aria-label="Share your rank" onClick={shareRank} className="native-press w-10 h-10 rounded-full bg-green-500 text-slate-950 flex items-center justify-center shrink-0">
@@ -194,7 +221,7 @@ export default function RanksScreen() {
           <WifiOff className="w-10 h-10 mx-auto text-slate-600" />
           <p className="mt-3 text-slate-300 font-semibold">Couldn’t load the rankings</p>
           <p className="text-sm text-slate-500">Check your connection and try again.</p>
-          <button onClick={() => load(tab, true)} className="native-press mt-4 px-6 py-2.5 rounded-xl bg-green-500 text-slate-950 font-bold">Retry</button>
+          <button onClick={refresh} className="native-press mt-4 px-6 py-2.5 rounded-xl bg-green-500 text-slate-950 font-bold">Retry</button>
         </div>
       ) : !list.length ? (
         <p className="mt-10 text-center text-slate-500">{tab === 'daily' ? 'No one has earned XP yet today. Be the first!' : tab === 'streak' ? "No active streaks yet. Solve today's puzzle to start one!" : 'No players yet.'}</p>

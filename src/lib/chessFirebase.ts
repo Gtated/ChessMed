@@ -1594,7 +1594,7 @@ function getStudentDedupeKey(p: UserProfile): string {
 }
 
 // Helper to merge all registered users for global and daily rankings strictly by XP
-function mergeWithMockLegends(
+export function mergeWithMockLegends(
   realUsers: UserProfile[],
   metric: 'daily' | 'global',
   limitCount?: number
