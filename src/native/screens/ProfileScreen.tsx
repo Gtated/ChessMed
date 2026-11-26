@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Award, Compass, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift } from 'lucide-react';
+import { Award, Compass, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift, Music } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
@@ -11,12 +11,21 @@ import { ALL_BADGES, AppBadge, BadgeEmblem, badgeEmoji, earnedBadgeIds } from '.
 import { BottomSheet } from '../gameUi';
 import { PlayerName, topTitle } from '../titles';
 import { replayAppTour } from '../AppTour';
+import { playStartupSound, setStartupSound, startupSoundOn } from '../startupSound';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
   const { user, userProfile, loading, logout } = usePlayAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [vibration, setVibration] = useState(() => { try { return localStorage.getItem(HAPTICS_OFF_KEY) !== '1'; } catch { return true; } });
+  const [welcomeSound, setWelcomeSound] = useState(startupSoundOn);
+  const toggleWelcomeSound = () => {
+    const on = !welcomeSound;
+    haptics.selection();
+    setStartupSound(on);
+    setWelcomeSound(on);
+    if (on) playStartupSound(true); // let them hear it
+  };
   const toggleVibration = () => {
     const on = !vibration;
     try { localStorage.setItem(HAPTICS_OFF_KEY, on ? '0' : '1'); } catch {}
@@ -159,6 +168,18 @@ export default function ProfileScreen() {
             </span>
             <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${vibration ? 'bg-green-500' : 'bg-slate-700'}`}>
               <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${vibration ? 'left-6' : 'left-1'}`} />
+            </span>
+          </button>
+        </li>
+        <li>
+          <button role="switch" aria-checked={welcomeSound} onClick={toggleWelcomeSound} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
+            <span className="text-green-500"><Music className="w-5 h-5" /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-white">Welcome sound</span>
+              <span className="block text-xs text-slate-500">A short chime when the app opens</span>
+            </span>
+            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${welcomeSound ? 'bg-green-500' : 'bg-slate-700'}`}>
+              <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${welcomeSound ? 'left-6' : 'left-1'}`} />
             </span>
           </button>
         </li>

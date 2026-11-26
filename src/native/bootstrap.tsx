@@ -38,7 +38,12 @@ export async function bootNative(root: Root): Promise<void> {
 
   // Hide the splash once the first frame is painted, but keep the logo up for at least ~1.2 s after launch
   // so players actually see it; hard fallback so it can never get stuck.
-  const hide = () => SplashScreen.hide({ fadeOutDuration: 300 }).catch(() => {});
+  // The welcome chime plays once per app launch, as the splash fades (not when returning from the background).
+  let chimed = false;
+  const hide = () => {
+    if (!chimed) { chimed = true; import('./startupSound').then((m) => m.playStartupSound()).catch(() => {}); }
+    return SplashScreen.hide({ fadeOutDuration: 300 }).catch(() => {});
+  };
   requestAnimationFrame(() => setTimeout(hide, Math.max(350, 1200 - (performance.now() - bootStart))));
   setTimeout(hide, 4000);
 }
