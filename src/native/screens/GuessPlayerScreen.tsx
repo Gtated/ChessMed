@@ -20,7 +20,10 @@ import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard } from '
  *  - Keep guessing superstars. Each solve pays +150 / +100 / +75 XP by clues used (submitPlayerGuess, unchanged).
  *  - The run ends when a superstar is missed after all 3 clues. No extra XP is taken at that point
  *    (a miss is not sent to submitPlayerGuess, which would charge another 150 XP).
- * Challenge selection and name matching are the SAME as the website's GuessPlayerSection.
+ * Challenge selection is the SAME as the website's GuessPlayerSection.
+ * Answering is a 2-option choice (app only; kids don't need to spell names): the real name + one other legend.
+ * A wrong pick before the 3rd clue opens the next clue with a NEW wrong option, so a miss never gives the
+ * answer away; a wrong pick on the 3rd clue ends the run (same as before).
  */
 const ENTRY_FEE = 150; // = GAME_XP_FEES['guess-player'].entryFee
 const CLUE_XP = [150, 100, 75]; // = submitPlayerGuess's reward for 1 / 2 / 3 clues
@@ -30,23 +33,13 @@ type Status = 'playing' | 'won' | 'lost' | 'done';
 type Result = { correct: boolean; xpDelta: number; alreadyCompleted: boolean };
 type Run = { solved: number; xp: number };
 
-/** Combining accent marks U+0300-U+036F (what NFD splits off "é" etc.) - same range as the website. */
-const ACCENTS = new RegExp(`[${String.fromCharCode(0x300)}-${String.fromCharCode(0x36f)}]`, 'g');
-
-/** Same matching rules as GuessPlayerSection.handleGuessSubmit. */
-function isCorrectGuess(challenge: PlayerGuessChallenge, guess: string): boolean {
-  const norm = (s: string) => s.normalize('NFD').replace(ACCENTS, '').replace(/[^a-z0-9\s]/gi, ' ').replace(/\s+/g, ' ').trim();
-  const g = norm(guess.toLowerCase().trim());
-  const real = norm(challenge.name.toLowerCase().trim());
-  if (g === real) return true;
-  const aliases = (challenge.aliases || []).map((a) => a.toLowerCase().trim());
-  if (aliases.some((a) => { const na = norm(a); return g === na || (g.length >= 3 && na === g); })) return true;
-  const realTokens = real.split(/\s+/).filter((t) => t.length >= 2);
-  const guessTokens = g.split(/\s+/).filter((t) => t.length >= 2);
-  if (realTokens.some((t) => (t.length >= 3 && g === t) || (g.length >= 4 && t.includes(g)) || (t.length >= 4 && g.includes(t)))) return true;
-  if (guessTokens.length > 0 && guessTokens.every((gt) => real.includes(gt))) return true;
-  if (g.length >= 4 && (real.includes(g) || g.includes(real))) return true;
-  return false;
+/** Two buttons in random order: the real name and one other legend (not one already shown as wrong). */
+function makeOptions(answer: string, avoid: string[]): string[] {
+  const pool = [...new Set(SEED_CHALLENGES.map((c) => c.name))].filter((n) => n.toLowerCase() !== answer.toLowerCase());
+  const fresh = pool.filter((n) => !avoid.includes(n));
+  const from = fresh.length ? fresh : pool;
+  const decoy = from[Math.floor(Math.random() * from.length)] || 'Bobby Fischer';
+  return Math.random() < 0.5 ? [answer, decoy] : [decoy, answer];
 }
 
 /** The paid run survives leaving the screen or closing the app (kept on this phone only). */
@@ -66,7 +59,8 @@ export default function GuessPlayerScreen() {
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<Status>('playing');
   const [clues, setClues] = useState(1);
-  const [guess, setGuess] = useState('');
+  const [options, setOptions] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string | null>(null); // briefly shows which button was tapped
   const [wrong, setWrong] = useState<string[]>([]);
   const [shake, setShake] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -90,7 +84,7 @@ export default function GuessPlayerScreen() {
   /** Loads the next superstar to play: today's one, or the next one not solved yet. */
   const load = useCallback(async (after?: number) => {
     if (!user) { setLoading(false); return; }
-    setLoading(true); setError(null); setWrong([]); setGuess(''); setResult(null); setSheetOpen(false); setClues(1);
+    setLoading(true); setError(null); setWrong([]); setPicked(null); setResult(null); setSheetOpen(false); setClues(1);
     try {
       const today = gameDayStr();
       const solved = getAllCompletedSuperstars(user.uid, profileRef.current);
@@ -129,6 +123,7 @@ export default function GuessPlayerScreen() {
         }
       }
       setChallenge(ch);
+      setOptions(makeOptions(ch.name, []));
       setIndex(idx);
 
       const key = getSuperstarKey(ch.name);
@@ -210,27 +205,32 @@ export default function GuessPlayerScreen() {
     setSheetOpen(true);
   };
 
-  const submit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
-    if (!guess.trim() || !challenge || status !== 'playing' || submitting || !run) return;
-    setSubmitting(true); setError(null);
+  const choose = async (name: string) => {
+    if (!challenge || status !== 'playing' || submitting || !run) return;
+    setSubmitting(true); setError(null); setPicked(name);
     try {
-      if (isCorrectGuess(challenge, guess)) {
+      if (name === challenge.name) {
         haptics.success();
         await recordSolve();
       } else {
         haptics.error();
         setShake(true); setTimeout(() => setShake(false), 400);
-        const g = guess.trim();
-        setWrong((w) => (w.includes(g) ? w : [...w, g]));
-        setGuess('');
+        const tried = wrong.includes(name) ? wrong : [...wrong, name];
+        setWrong(tried);
+        await new Promise((res) => setTimeout(res, 450)); // let the red button show for a moment
         if (clues === 3) endRun();
-        else setError('Not quite. Unlock another clue for a bigger hint.');
+        else {
+          // Free miss: open the next clue with a different wrong option.
+          setClues((c) => c + 1);
+          setOptions(makeOptions(challenge.name, tried));
+          setError('Not quite! Here is another clue.');
+        }
       }
     } catch (err) {
       console.error(err);
       setError('Could not record your answer. Please try again.');
     } finally {
+      setPicked(null);
       setSubmitting(false);
     }
   };
@@ -300,7 +300,7 @@ export default function GuessPlayerScreen() {
           <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
             <span className="w-12 h-12 rounded-xl bg-fuchsia-400/10 text-fuchsia-300 flex items-center justify-center"><UserSearch className="w-6 h-6" /></span>
             <p className="mt-3 text-lg font-bold text-white">Pay once, play until you miss</p>
-            <p className="mt-1 text-sm text-slate-400">Name as many chess legends in a row as you can. Unlock clues if you’re stuck.</p>
+            <p className="mt-1 text-sm text-slate-400">Pick the right legend from two names, as many in a row as you can. Unlock clues if you’re stuck.</p>
             <div className="mt-4">
               <FeeRules rows={[
                 { label: 'Entry fee (once per run)', value: `${ENTRY_FEE} XP`, tone: 'text-slate-100' },
@@ -310,7 +310,7 @@ export default function GuessPlayerScreen() {
                 { label: 'Miss after 3 clues', value: 'Run ends', tone: 'text-rose-300' },
               ]} />
             </div>
-            <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. Wrong guesses before the 3rd clue are free.</p>
+            <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. A wrong pick before the 3rd clue is free and opens the next clue.</p>
             {error && <p className="mt-2 text-sm text-rose-300">{error}</p>}
             <button onClick={startRun} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold disabled:opacity-60">
               {paying ? 'Starting…' : `Start run · ${ENTRY_FEE} XP`}
@@ -372,25 +372,28 @@ export default function GuessPlayerScreen() {
       {/* Bottom controls */}
       <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
         {status === 'playing' ? (
-          <form onSubmit={submit} className={shake ? 'native-shake' : ''}>
-            <div className="flex gap-2">
-              <input
-                value={guess} onChange={(e) => setGuess(e.target.value)} placeholder="Type the player’s name"
-                autoCapitalize="words" autoCorrect="off" enterKeyHint="go"
-                className="flex-1 min-w-0 px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-white placeholder:text-slate-500 outline-none focus:border-green-500/60 text-base"
-              />
-              <button type="submit" disabled={!guess.trim() || submitting} className="native-press px-5 rounded-2xl bg-green-500 text-slate-950 font-extrabold disabled:opacity-40">
-                {submitting ? '…' : 'Guess'}
-              </button>
+          <div className={shake ? 'native-shake' : ''}>
+            <p className="mb-2 text-center text-xs font-semibold text-slate-400">Who is this player?</p>
+            <div className="grid grid-cols-2 gap-2">
+              {options.map((name) => {
+                const right = picked === name && name === challenge.name;
+                const bad = picked === name && name !== challenge.name;
+                return (
+                  <button key={name} onClick={() => choose(name)} disabled={submitting}
+                    className={`native-press min-h-[56px] px-3 py-3 rounded-2xl border-2 font-bold text-[15px] leading-tight transition-colors ${right ? 'bg-emerald-500 border-emerald-400 text-slate-950' : bad ? 'bg-rose-500/20 border-rose-500 text-rose-200' : 'bg-slate-900 border-slate-700 text-white'}`}>
+                    {name}
+                  </button>
+                );
+              })}
             </div>
             {clues < 3 ? (
-              <button type="button" onClick={unlockClue} className="native-press mt-2 w-full py-3 rounded-2xl border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-1.5">
+              <button type="button" onClick={unlockClue} disabled={submitting} className="native-press mt-2 w-full py-3 rounded-2xl border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-1.5">
                 <Eye className="w-4 h-4" /> Unlock clue {clues + 1} (reward drops to +{CLUE_XP[clues]} XP)
               </button>
             ) : (
-              <p className="mt-2 text-center text-xs text-rose-300">Last clue: a wrong guess now ends your run.</p>
+              <p className="mt-2 text-center text-xs text-rose-300">Last clue: a wrong pick now ends your run.</p>
             )}
-          </form>
+          </div>
         ) : status === 'done' && run ? (
           <button onClick={nextSuperstar} className="native-press w-full py-4 rounded-2xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
             Next superstar <ChevronRight className="w-4 h-4" />
