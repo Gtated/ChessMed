@@ -10,7 +10,7 @@ import android.widget.RemoteViews;
 
 /**
  * Draws the streak widgets from the data the app saved (StreakWidgetPlugin). Same rules as the app's Home screen:
- * the streak is alive while the last daily quiz was at most 36 hours ago; days are India-time (IST) days.
+ * the streak is alive while the last activity (any game, puzzle or quiz) was at most 36 hours ago; days are India-time (IST) days.
  * Everything is worked out again on each redraw (hourly), so the widget stays right even if the app isn't opened.
  */
 final class StreakWidgetRenderer {
@@ -55,9 +55,9 @@ final class StreakWidgetRenderer {
             ? "That's a " + (shown / 7) + "-week streak!" : "Streak safe for today!";
         else if (alive) {
             long hoursLeft = Math.max(0, (GRACE_MS - (now - last)) / 3_600_000L);
-            sub = hoursLeft <= 12 ? "Only " + hoursLeft + "h left! Play today's quiz" : "Keep your streak alive!";
+            sub = hoursLeft <= 12 ? "Only " + hoursLeft + "h left! Play to keep it" : "Keep your streak alive!";
         } else if (doneToday) sub = "A new streak starts tomorrow";
-        else sub = "Play today's quiz to start a streak";
+        else sub = "Play today to start a streak";
 
         RemoteViews v = new RemoteViews(ctx.getPackageName(), wide ? R.layout.widget_streak_wide : R.layout.widget_streak_small);
         v.setInt(R.id.streak_root, "setBackgroundResource", alive ? R.drawable.widget_bg_fire : R.drawable.widget_bg_cold);
@@ -76,8 +76,8 @@ final class StreakWidgetRenderer {
             }
         }
 
-        // Tap: today's quiz when the streak still needs it, otherwise the Home screen.
-        String route = signedIn && !doneToday ? "/play-zone/quiz" : "/";
+        // Tap: the Play hub when the streak still needs a game today (any game counts), otherwise the Home screen.
+        String route = signedIn && !doneToday ? "/play-zone" : "/";
         Intent open = new Intent(ctx, MainActivity.class)
             .setAction("com.chessmed.twa.STREAK_WIDGET" + route)
             .putExtra(EXTRA_ROUTE, route)

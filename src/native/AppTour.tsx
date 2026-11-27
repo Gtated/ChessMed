@@ -67,7 +67,7 @@ function buildSteps(signedIn: boolean): Step[] {
       title: 'Keep your daily streak',
       body: (
         <>
-          Answer the <b>daily quiz</b> every day to grow your streak. Bonus XP at:
+          <b>Play anything</b> every day (a puzzle, a game or the quiz) to grow your streak. Bonus XP at:
           <span className="mt-2 grid grid-cols-4 gap-1.5 text-center">
             {[[7, 500], [14, 1200], [21, 2000], [28, 3500]].map(([d, xp]) => (
               <span key={d} className="rounded-lg bg-orange-500/15 border border-orange-500/30 py-1">

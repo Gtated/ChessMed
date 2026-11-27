@@ -182,12 +182,12 @@ export default function HomeScreen() {
 
             <p className="mt-3 text-sm text-slate-300">
               {playedToday && !streak
-                ? <>Today’s quiz is done. Answer correctly tomorrow to start a new streak.</>
+                ? <>Play again tomorrow to start a new streak.</>
                 : playedToday
                 ? <>Streak safe for today. {milestone ? <>{milestone.daysLeft} more day{milestone.daysLeft === 1 ? '' : 's'} to the day-{milestone.day} bonus.</> : 'You have reached every streak bonus!'}</>
                 : streakAlive
-                  ? <>Play today’s quiz to keep it — about <b className="text-white">{hoursLeft}h</b> left.</>
-                  : <>Answer today’s quiz to start a new streak.</>}
+                  ? <>Play today to keep your streak — about <b className="text-white">{hoursLeft}h</b> left.</>
+                  : <>Play today to start a new streak.</>}
             </p>
           </section>
 
