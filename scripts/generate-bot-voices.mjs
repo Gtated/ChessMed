@@ -77,6 +77,16 @@ for (const [animal, events] of Object.entries(BOT_LINES)) {
   }
 }
 
+// List of clips that exist, for the app (src/native/botVoice.ts plays only these, no network check).
+const { readdir } = await import('node:fs/promises');
+const list = [];
+for (const animal of Object.keys(BOT_LINES)) {
+  const files = await readdir(path.join(root, 'public', 'audio', 'bots', animal)).catch(() => []);
+  for (const f of files.sort()) if (f.endsWith('.mp3')) list.push(`${animal}/${f.slice(0, -4)}`);
+}
+await writeFile(path.join(root, 'src', 'native', 'botClips.json'), JSON.stringify(list, null, 0) + '\n');
+console.log(`Wrote src/native/botClips.json (${list.length} clips).`);
+
 console.log(`\nDone: ${made} created, ${skipped} skipped (already there), ${failed} failed. Characters sent: ${chars}.`);
 if (failedList.length) console.log(`Failed clips:\n  ${failedList.join('\n  ')}`);
 if (failed) process.exitCode = 1;

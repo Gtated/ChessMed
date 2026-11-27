@@ -9,6 +9,7 @@
  */
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { BOT_VOICES, type BotAnimal, type ReactionEvent } from './animalVoices';
+import BOT_CLIPS from './botClips.json';
 
 export const BOT_VOICE_OFF_KEY = 'chessmed_bot_voice_off';
 export const botVoiceOn = (): boolean => { try { return localStorage.getItem(BOT_VOICE_OFF_KEY) !== '1'; } catch { return true; } };
@@ -17,21 +18,27 @@ export const setBotVoice = (on: boolean): void => { try { localStorage.setItem(B
 /** Level 1-5 -> animal. */
 export const LEVEL_ANIMAL: Record<number, BotAnimal> = { 1: 'bunny', 2: 'fox', 3: 'bear', 4: 'eagle', 5: 'lion' };
 
-// Which clip URLs exist (checked once each).
-const clipExists = new Map<string, Promise<boolean>>();
-function hasClip(url: string): Promise<boolean> {
-  let p = clipExists.get(url);
-  if (!p) {
-    p = fetch(url, { cache: 'force-cache' })
-      // A missing file may come back as the app's index.html, so also check it is really audio.
-      .then((r) => r.ok && (r.headers.get('content-type') || '').startsWith('audio'))
-      .catch(() => false);
-    clipExists.set(url, p);
-  }
-  return p;
+// Which clips ship with the app: written by scripts/generate-bot-voices.mjs, so no network check is needed.
+const CLIPS = new Set<string>(BOT_CLIPS as string[]);
+
+/** Plays a clip. Resolves true once it is really playing, false if it can't play (then we use speech). */
+function playClip(url: string, isCurrent: () => boolean): Promise<boolean> {
+  return new Promise((resolve) => {
+    const a = new Audio(url);
+    let settled = false;
+    const done = (ok: boolean) => { if (!settled) { settled = true; resolve(ok); } };
+    a.onerror = () => { if (current === a) current = null; done(false); };
+    a.onended = () => { if (current === a) current = null; };
+    a.onplaying = () => done(true);
+    if (!isCurrent()) return done(true); // a newer line already started
+    current = a;
+    a.play().then(() => done(true), () => { if (current === a) current = null; done(false); });
+    window.setTimeout(() => done(!a.error), 2500); // never wait longer than this
+  });
 }
 
 let current: HTMLAudioElement | null = null;
+const badVoice = new Set<number>(); // phone voices that turned out silent
 let speakToken = 0;
 let lang: string | null = null;
 
@@ -106,24 +113,24 @@ export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, inde
   stopBotVoice();
   const token = speakToken;
   const url = `/audio/bots/${animal}/${event}-${index}.mp3`;
-  if (await hasClip(url)) {
-    if (token !== speakToken) return;
-    const a = new Audio(url);
-    current = a;
-    a.onended = () => { if (current === a) current = null; };
-    a.play().catch(() => {});
-    return;
+  if (CLIPS.has(`${animal}/${event}-${index}`)) {
+    if (await playClip(url, () => token === speakToken)) return;
+    console.warn('[voice] clip could not play, using speech:', url);
   }
   if (token !== speakToken) return;
   const v = BOT_VOICES[animal];
   const gender = ANIMAL_GENDER[animal];
   const match = gender ? (await findVoices())[gender] : null;
   if (token !== speakToken) return;
-  if (match) {
+  if (match && !badVoice.has(match.index)) {
+    // Some phones list a voice that isn't downloaded: speak() then "finishes" at once and nothing is heard.
+    // A real line takes well over 400 ms, so a faster finish means that voice is silent -> use the default.
+    const t0 = Date.now();
     const ok = await TextToSpeech.speak({ text, rate: v.ttsRate, pitch: v.ttsPitch, volume: 1, category: 'ambient', lang: match.lang, voice: match.index })
-      .then(() => true, () => false);
+      .then(() => Date.now() - t0 > 400, () => false);
     if (ok || token !== speakToken) return;
-    // That voice failed on this phone: fall through to the default voice below.
+    badVoice.add(match.index);
+    console.warn('[voice] phone voice silent or missing, using the default voice');
   }
   const opts = { text, rate: v.ttsRate, pitch: v.ttsPitch, volume: 1, category: 'ambient' };
   try {
