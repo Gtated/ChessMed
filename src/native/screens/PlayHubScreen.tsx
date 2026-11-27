@@ -56,6 +56,8 @@ const GROUPS: { title: string; games: Game[] }[] = [
         card: 'from-cyan-500/25 to-cyan-900/10 border-cyan-400/30', btn: 'bg-cyan-400 text-slate-950' },
       { to: '/play-zone/coin-rush', emoji: '🪙', title: 'Knight Coin Rush', sub: 'Jump the knight, grab every coin', feeKey: 'coin-rush',
         card: 'from-orange-500/25 to-orange-900/10 border-orange-400/30', btn: 'bg-orange-400 text-slate-950' },
+      { to: '/play-zone/square-sprint', emoji: '🎯', title: 'Square Sprint', sub: 'Tap the square the Eagle calls, 60 seconds', reward: 'Up to +30 XP a round', badge: 'NEW',
+        card: 'from-amber-500/25 to-amber-900/10 border-amber-400/30', btn: 'bg-amber-400 text-slate-950' },
     ],
   },
 ];

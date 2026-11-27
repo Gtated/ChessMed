@@ -28,6 +28,7 @@ const TriviaScreen = lazy(() => import('./screens/TriviaScreen'));
 const QuizScreen = lazy(() => import('./screens/QuizScreen'));
 const GuessPlayerScreen = lazy(() => import('./screens/GuessPlayerScreen'));
 const CoinRushScreen = lazy(() => import('./screens/CoinRushScreen'));
+const SquareSprintScreen = lazy(() => import('./screens/SquareSprintScreen'));
 const RanksScreen = lazy(() => import('./screens/RanksScreen'));
 const HallOfFameScreen = lazy(() => import('./screens/HallOfFameScreen'));
 const PrivacyPolicyScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.PrivacyPolicyScreen })));
@@ -72,6 +73,7 @@ export default function NativeApp() {
             <Route path="play-zone/puzzle-tournament" element={<Navigate to="/play-zone" replace />} />
             <Route path="puzzle-tournament" element={<Navigate to="/play-zone" replace />} />
             <Route path="play-zone/coin-rush" element={<CoinRushScreen />} />
+            <Route path="play-zone/square-sprint" element={<SquareSprintScreen />} />
 
             {/* Ranks */}
             <Route path="play-zone/leaderboard" element={<RanksScreen />} />
