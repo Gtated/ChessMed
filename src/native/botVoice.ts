@@ -1,8 +1,10 @@
 /**
  * App-only: makes the Arena animals talk.
- *  1. If a recorded clip exists at /audio/bots/<animal>/<event>-<index>.mp3 it is played.
- *  2. Otherwise the phone's text-to-speech says the line (@capacitor-community/text-to-speech), using the
- *     animal's pitch/rate from animalVoices.ts, in Indian English (en-IN) with US English as fallback.
+ *  1. The animal's ElevenLabs clip at /audio/bots/<animal>/<event>-<index>.mp3 is played
+ *     (made by scripts/generate-bot-voices.mjs, shipped inside the app).
+ *  2. Only if that clip is missing, the phone's text-to-speech says the line (@capacitor-community/text-to-speech)
+ *     with the animal's ttsPitch/ttsRate from animalVoices.ts, in Indian English (en-IN), US English as fallback.
+ * Only one line plays at a time: a new line always stops the one before it.
  * The "voice" switch in the Arena is saved on the phone (default on).
  */
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
@@ -15,7 +17,7 @@ export const setBotVoice = (on: boolean): void => { try { localStorage.setItem(B
 /** Level 1-5 -> animal. */
 export const LEVEL_ANIMAL: Record<number, BotAnimal> = { 1: 'bunny', 2: 'fox', 3: 'bear', 4: 'eagle', 5: 'lion' };
 
-// Which clip URLs exist (checked once each; nothing is shipped yet, so these are normally all "no").
+// Which clip URLs exist (checked once each).
 const clipExists = new Map<string, Promise<boolean>>();
 function hasClip(url: string): Promise<boolean> {
   let p = clipExists.get(url);
@@ -35,12 +37,10 @@ let lang: string | null = null;
 
 // ---- Male / female voice per animal -------------------------------------------------------------
 // The phone's engine has several English voices. Bear and Lion use a male voice (deep and heavy),
-// Bunny and Fox a female one (light), Eagle keeps the phone's default. When the right voice is found the
-// pitch is eased a little, because a male voice is already deep (Lion at 0.6 on top would sound robotic).
-// If no matching voice is on the phone, the animal uses the default voice with the pitch from animalVoices.ts.
+// Bunny and Fox a female one (light), Eagle keeps the phone's default. If no matching voice is on the phone,
+// the animal uses the default voice. Pitch/rate are ttsPitch/ttsRate from animalVoices.ts either way.
 type Gender = 'male' | 'female';
 const ANIMAL_GENDER: Partial<Record<BotAnimal, Gender>> = { bunny: 'female', fox: 'female', bear: 'male', lion: 'male' };
-const PITCH_WITH_MATCH: Partial<Record<BotAnimal, number>> = { bunny: 1.45, fox: 1.15, bear: 0.9, lion: 0.75 };
 // Google Speech Services voice codes (the part after "-x-" in e.g. "en-in-x-end-local").
 const GOOGLE_MALE = new Set(['iol', 'iom', 'tpd', 'enc', 'end', 'gbb', 'gbd', 'rjs', 'aub', 'aud']);
 const GOOGLE_FEMALE = new Set(['sfg', 'iob', 'iog', 'tpc', 'tpf', 'ahp', 'cxx', 'ena', 'gba', 'gbc', 'gbg', 'aua', 'auc', 'afh']);
@@ -110,6 +110,7 @@ export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, inde
     if (token !== speakToken) return;
     const a = new Audio(url);
     current = a;
+    a.onended = () => { if (current === a) current = null; };
     a.play().catch(() => {});
     return;
   }
@@ -119,13 +120,12 @@ export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, inde
   const match = gender ? (await findVoices())[gender] : null;
   if (token !== speakToken) return;
   if (match) {
-    const pitch = PITCH_WITH_MATCH[animal] ?? v.pitch;
-    const ok = await TextToSpeech.speak({ text, rate: v.rate, pitch, volume: 1, category: 'ambient', lang: match.lang, voice: match.index })
+    const ok = await TextToSpeech.speak({ text, rate: v.ttsRate, pitch: v.ttsPitch, volume: 1, category: 'ambient', lang: match.lang, voice: match.index })
       .then(() => true, () => false);
     if (ok || token !== speakToken) return;
     // That voice failed on this phone: fall through to the default voice below.
   }
-  const opts = { text, rate: v.rate, pitch: v.pitch, volume: 1, category: 'ambient' };
+  const opts = { text, rate: v.ttsRate, pitch: v.ttsPitch, volume: 1, category: 'ambient' };
   try {
     await TextToSpeech.speak({ ...opts, lang: await pickLang() });
   } catch {
