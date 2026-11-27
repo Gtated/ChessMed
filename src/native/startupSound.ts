@@ -1,17 +1,10 @@
 /**
  * App-only: ChessMed's welcome chime, played once when the app is opened (cold start), as the splash fades.
  * An original, soft ~1.8 s rising bell arpeggio made with the Web Audio API - no audio file, no npm package.
- * It plays on the phone's MEDIA volume. Players can turn it off in Profile > Settings ("Welcome sound").
+ * It plays on the phone's MEDIA volume, every time (the old on/off switch in Profile was removed by the owner).
  */
-export const STARTUP_SOUND_OFF_KEY = 'chessmed_startup_sound_off';
-
-export function startupSoundOn(): boolean {
-  try { return localStorage.getItem(STARTUP_SOUND_OFF_KEY) !== '1'; } catch { return true; }
-}
-
-export function setStartupSound(on: boolean): void {
-  try { localStorage.setItem(STARTUP_SOUND_OFF_KEY, on ? '0' : '1'); } catch { /* ignore */ }
-}
+// Players who switched it off with the old switch get it back.
+try { localStorage.removeItem('chessmed_startup_sound_off'); } catch { /* ignore */ }
 
 /** One soft bell note: a sine plus a quiet octave overtone, quick attack, long gentle fade. */
 function bell(ctx: AudioContext, out: AudioNode, freq: number, at: number, len: number, vol: number) {
@@ -29,9 +22,8 @@ function bell(ctx: AudioContext, out: AudioNode, freq: number, at: number, len: 
   }
 }
 
-/** Plays the welcome chime (does nothing if turned off or if audio isn't available). */
-export async function playStartupSound(force = false): Promise<void> {
-  if (!force && !startupSoundOn()) return;
+/** Plays the welcome chime (does nothing if audio isn't available). */
+export async function playStartupSound(): Promise<void> {
   try {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
