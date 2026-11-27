@@ -29,6 +29,7 @@ const QuizScreen = lazy(() => import('./screens/QuizScreen'));
 const GuessPlayerScreen = lazy(() => import('./screens/GuessPlayerScreen'));
 const CoinRushScreen = lazy(() => import('./screens/CoinRushScreen'));
 const RanksScreen = lazy(() => import('./screens/RanksScreen'));
+const HallOfFameScreen = lazy(() => import('./screens/HallOfFameScreen'));
 const PrivacyPolicyScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.PrivacyPolicyScreen })));
 const RewardsRulesScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.RewardsRulesScreen })));
 const DeleteAccountInfoScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.DeleteAccountInfoScreen })));
@@ -74,6 +75,7 @@ export default function NativeApp() {
 
             {/* Ranks */}
             <Route path="play-zone/leaderboard" element={<RanksScreen />} />
+            <Route path="play-zone/leaderboard/hall-of-fame" element={<HallOfFameScreen />} />
             <Route path="ranks" element={<Navigate to="/play-zone/leaderboard" replace />} />
 
             {/* Rewards (XP titles; the website's shop URLs open it too) */}

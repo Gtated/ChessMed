@@ -10,7 +10,9 @@ import { istCountdown } from '../time';
 import { shareAchievement } from '../share';
 import { PlayerName, topTitle } from '../titles';
 import { getStreakLeaderboard, hasActiveStreak } from '../streakBoard';
-import { subscribeLiveBoards } from '../liveRanks';
+import { subscribeLiveBoards, type FameGroup } from '../liveRanks';
+import { useNavigate } from 'react-router-dom';
+import { HallOfFameCard } from '../hallOfFameCard';
 
 type Tab = 'global' | 'daily' | 'streak';
 const PAGE = 30;
@@ -51,6 +53,8 @@ export default function RanksScreen() {
   // Live mode: a Firestore listener keeps all three boards up to date. `liveKey` restarts it (Refresh button).
   const [live, setLive] = useState(false);
   const [liveKey, setLiveKey] = useState(0);
+  const [fame, setFame] = useState<FameGroup[] | null>(null);
+  const navigate = useNavigate();
 
   const load = useCallback(async (which: Tab, force = false) => {
     if (!force && data[which]) { setLoading(false); return; }
@@ -69,8 +73,9 @@ export default function RanksScreen() {
 
   useEffect(() => {
     const unsub = subscribeLiveBoards(
-      (b) => { setData(b); setLive(true); setFailed(false); setLoading(false); },
+      ({ global, daily, streak, fame: f }) => { setData({ global, daily, streak }); setFame(f); setLive(true); setFailed(false); setLoading(false); },
       () => { setLive(false); load(tab, true); },
+      liveKey > 0,
     );
     return () => { unsub(); setLive(false); };
     // eslint-disable-next-line
@@ -158,6 +163,9 @@ export default function RanksScreen() {
           className="mt-3 w-full px-4 py-3 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder:text-slate-500 outline-none focus:border-green-500/60"
         />
       )}
+
+      {/* Hall of Fame entry (gold, so players notice it and aim for a title) */}
+      <HallOfFameCard fame={fame} onOpen={() => navigate('/play-zone/leaderboard/hall-of-fame')} className="mt-4" />
 
       {/* Segmented control */}
       <div className="mt-4 p-1 rounded-2xl bg-slate-900 border border-slate-800 grid grid-cols-3 gap-1" role="tablist">

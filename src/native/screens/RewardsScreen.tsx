@@ -8,6 +8,7 @@ import { ScreenHeader, Skeleton } from '../ui';
 import { BottomSheet } from '../gameUi';
 import { TITLES, TitleDef, TitleBadge, PlayerName, ownedTitleIds, nextTitle, claimTitle } from '../titles';
 import { rememberTitleEarned } from '../titleCertificates';
+import { HallOfFameCard } from '../hallOfFameCard';
 
 /**
  * Rewards tab: players use XP they earned by playing to earn titles (CM, FM, IM, GM, Super GM).
@@ -112,6 +113,9 @@ export default function RewardsScreen() {
           </>
         )}
       </div>
+
+      {/* Hall of Fame: where titled players are shown off */}
+      <HallOfFameCard onOpen={() => navigate('/play-zone/leaderboard/hall-of-fame')} className="mx-4 mt-4 w-[calc(100%-2rem)]" />
 
       {/* Titles */}
       <h2 className="px-4 mt-6 mb-1 text-sm font-semibold text-slate-300">Titles</h2>
