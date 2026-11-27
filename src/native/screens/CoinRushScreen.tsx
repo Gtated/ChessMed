@@ -20,16 +20,34 @@ const KNIGHT = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], 
 type Phase = 'lobby' | 'intro' | 'playing' | 'cleared' | 'over' | 'finished';
 
 let audioCtx: AudioContext | null = null;
-function beep(freq: number, dur = 0.1, type: OscillatorType = 'sine') {
+function ctx(): AudioContext | null {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    g.gain.setValueAtTime(0.08, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  } catch { return null; }
+}
+/** One tone starting `delay` seconds from now. */
+function tone(freq: number, dur: number, type: OscillatorType, vol: number, delay = 0) {
+  const a = ctx();
+  if (!a) return;
+  try {
+    const t = a.currentTime + delay;
+    const o = a.createOscillator(); const g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
   } catch { /* audio blocked */ }
+}
+function beep(freq: number, dur = 0.1, type: OscillatorType = 'sine') { tone(freq, dur, type, 0.15); }
+/** Coin pickup: a bright, clearly audible two-note "ding-ding" (B5 then E6), like a classic arcade coin. */
+function coinSound() {
+  tone(988, 0.09, 'square', 0.09);
+  tone(988, 0.09, 'sine', 0.25);
+  tone(1319, 0.32, 'square', 0.08, 0.075);
+  tone(1319, 0.38, 'sine', 0.28, 0.075);
 }
 
 export default function CoinRushScreen() {
@@ -143,15 +161,18 @@ export default function CoinRushScreen() {
     if (phase !== 'playing' && phase !== 'intro') return;
     if (phase === 'intro') return;
     if (!legal.some((m) => m.r === r && m.c === c)) { haptics.selection(); return; }
-    sound(420, 0.07); haptics.light();
+    const gotCoin = coins.some((k) => k.r === r && k.c === c);
+    if (!gotCoin) sound(420, 0.07); // move click (the coin chime replaces it when a coin is taken)
+    haptics.light();
     const moves = movesLeft - 1;
     setMovesLeft(moves);
     setKnight({ r, c });
 
     let left = coins;
     let newScore = score;
-    if (coins.some((k) => k.r === r && k.c === c)) {
-      sound(990, 0.12);
+    if (gotCoin) {
+      if (!muted) coinSound();
+      haptics.medium();
       left = coins.filter((k) => !(k.r === r && k.c === c));
       setCoins(left);
       newScore = score + 100;
