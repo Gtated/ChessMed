@@ -29,6 +29,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const exists = (f) => access(f).then(() => true, () => false);
 
 let made = 0, skipped = 0, failed = 0;
+let chars = 0; // characters sent to ElevenLabs (what credits are charged on)
+const failedList = [];
 let first = true;
 
 outer:
@@ -43,6 +45,7 @@ for (const [animal, events] of Object.entries(BOT_LINES)) {
       if (await exists(file)) { skipped++; continue; }
       if (!first) await sleep(300);
       first = false;
+      chars += lines[i].length;
 
       let res;
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -64,7 +67,7 @@ for (const [animal, events] of Object.entries(BOT_LINES)) {
         res = null;
         break;
       }
-      if (!res || !res.ok) { failed++; continue; }
+      if (!res || !res.ok) { failed++; failedList.push(label); continue; }
       const audio = Buffer.from(await res.arrayBuffer());
       await writeFile(file, audio);
       made++;
@@ -73,5 +76,6 @@ for (const [animal, events] of Object.entries(BOT_LINES)) {
   }
 }
 
-console.log(`\nDone: ${made} made, ${skipped} already there, ${failed} failed.`);
+console.log(`\nDone: ${made} created, ${skipped} skipped (already there), ${failed} failed. Characters sent: ${chars}.`);
+if (failedList.length) console.log(`Failed clips:\n  ${failedList.join('\n  ')}`);
 if (failed) process.exitCode = 1;
