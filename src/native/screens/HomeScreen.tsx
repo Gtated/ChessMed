@@ -3,11 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle, Snowflake } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
-import { getDailyQuizForDate, checkQuizAttemptToday, getUserActivities, getGlobalRatingLeaderboard } from '../../lib/chessFirebase';
+import { getUserActivities, getGlobalRatingLeaderboard } from '../../lib/chessFirebase';
+import { useQuizDoneToday } from '../dailyQuiz';
 import type { ActivityLog } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Avatar, Skeleton } from '../ui';
-import { istCountdown, istDayKey, toDate, gameDayStr } from '../time';
+import { istCountdown, istDayKey, toDate } from '../time';
 import { freezesOf, MAX_FREEZES, streakDayMarks, type FreezeFields } from '../streakFreeze';
 import { nextStreakMilestone } from '../progress';
 import { PlayerName, TitleBadge, nextTitle } from '../titles';
@@ -46,7 +47,6 @@ export default function HomeScreen() {
   const navigate = useNavigate();
   const { user, userProfile, loading } = usePlayAuth();
   const [authOpen, setAuthOpen] = useState(false);
-  const [quizDone, setQuizDone] = useState(false);
   const [activity, setActivity] = useState<ActivityLog[] | null>(null);
   const [rank, setRank] = useState<number | null>(null);
   const [clock, setClock] = useState(istCountdown());
@@ -56,20 +56,8 @@ export default function HomeScreen() {
     return () => clearInterval(t);
   }, []);
 
-  // Has today's daily quiz been attempted?
-  useEffect(() => {
-    if (!user) { setQuizDone(false); return; }
-    let alive = true;
-    (async () => {
-      try {
-        const q = await getDailyQuizForDate(gameDayStr()); // same key as QuizScreen
-        if (!q) return;
-        const attempt = await checkQuizAttemptToday(user.uid, q.id).catch(() => null);
-        if (alive) setQuizDone(!!attempt);
-      } catch { /* offline: fall back to the profile's lastQuizAttempt below */ }
-    })();
-    return () => { alive = false; };
-  }, [user?.uid]);
+  // Has today's daily quiz been attempted? (from the quiz attempts, not lastQuizAttempt: see dailyQuiz.ts)
+  const quizDone = useQuizDoneToday(user?.uid);
 
   // Recent activity (also used to tick off today's puzzle / game).
   useEffect(() => {
@@ -109,7 +97,9 @@ export default function HomeScreen() {
   const now = new Date();
   const todayKey = istDayKey(now);
   const lastQuiz = toDate(p?.lastQuizAttempt);
-  const quizToday = quizDone || (!!lastQuiz && istDayKey(lastQuiz) === todayKey);
+  const quizToday = quizDone;
+  // Any activity today (quiz, puzzle, game...) keeps the streak: lastQuizAttempt is the last streak activity.
+  const playedToday = !!lastQuiz && istDayKey(lastQuiz) === todayKey;
   const todays = (activity || []).filter((a) => { const d = toDate(a.timestamp); return !!d && istDayKey(d) === todayKey; });
   const done: Record<TaskId, boolean> = {
     quiz: quizToday,
@@ -191,9 +181,9 @@ export default function HomeScreen() {
             </div>
 
             <p className="mt-3 text-sm text-slate-300">
-              {quizToday && !streak
+              {playedToday && !streak
                 ? <>Today’s quiz is done. Answer correctly tomorrow to start a new streak.</>
-                : quizToday
+                : playedToday
                 ? <>Streak safe for today. {milestone ? <>{milestone.daysLeft} more day{milestone.daysLeft === 1 ? '' : 's'} to the day-{milestone.day} bonus.</> : 'You have reached every streak bonus!'}</>
                 : streakAlive
                   ? <>Play today’s quiz to keep it — about <b className="text-white">{hoursLeft}h</b> left.</>

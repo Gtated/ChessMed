@@ -8,6 +8,7 @@ import { deductUserEntryFee } from '../lib/chessFirebase';
 import type { UserProfile } from '../types/chessPlay';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
+import { countStreakActivity } from './streakActivity';
 import { BackButton } from './ui';
 
 /** Top bar with a back arrow. Goes back in history, or to the screen's own tab if it was opened directly. */
@@ -95,14 +96,18 @@ export function useLiveProfile() {
       const r = await deductUserEntryFee(user.uid, profileRef.current, fee, gameTitle);
       if (!r.success) return 'low';
       profileRef.current = r.updatedProfile;
-      refreshProfile().catch(() => {});
+      // Playing anything keeps the daily streak (streakActivity.ts); refresh after so the new streak shows.
+      countStreakActivity(user.uid).finally(() => refreshProfile().catch(() => {}));
       return 'ok';
     } catch (e) {
       console.error('Entry fee failed:', e);
       return 'error';
     }
   };
-  const remember = (p: UserProfile | null | undefined) => { if (p) profileRef.current = p; refreshProfile().catch(() => {}); };
+  const remember = (p: UserProfile | null | undefined) => {
+    if (p) profileRef.current = p;
+    countStreakActivity(user?.uid).finally(() => refreshProfile().catch(() => {}));
+  };
   return { profileRef, payFee, remember };
 }
 

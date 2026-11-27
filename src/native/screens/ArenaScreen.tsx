@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { countStreakActivity } from '../streakActivity';
 import { Chess, Square } from 'chess.js';
 import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX, ArrowLeft, Lock, MessageCircle, MessageCircleOff } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
@@ -168,8 +169,10 @@ export default function ArenaScreen() {
     let outcome: 'win' | 'loss' | 'draw' = 'draw';
     if (orientation === 'white') outcome = gameResult.winner === 'white' ? 'win' : gameResult.winner === 'black' ? 'loss' : 'draw';
     else outcome = gameResult.winner === 'black' ? 'win' : gameResult.winner === 'white' ? 'loss' : 'draw';
-    updateUserGamesRating(userProfile.uid, outcome, false, chess.history().length).catch((e) =>
-      console.error('Failed to settle ChessMed rating:', e));
+    updateUserGamesRating(userProfile.uid, outcome, false, chess.history().length)
+      .catch((e) => console.error('Failed to settle ChessMed rating:', e))
+      // Any finished game keeps the daily streak (streakActivity.ts).
+      .finally(() => countStreakActivity(userProfile.uid).then((c) => { if (c) refreshProfile().catch(() => {}); }));
   }, [gameResult, aiLevel, orientation, userProfile, chess]);
 
   // Ladder: a WIN against an animal earns its badge (first time) and unlocks the next one. Badges only, no XP.

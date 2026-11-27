@@ -6,7 +6,8 @@ import { getDailyQuizForDate, checkQuizAttemptToday, submitQuizAnswer } from '..
 import type { QuizQuestion, QuizAttempt, UserProfile } from '../../types/chessPlay';
 import { SEED_QUIZZES } from '../../data/seedData';
 import { haptics } from '../../lib/haptics';
-import { withFreezeApplied } from '../streakFreeze';
+import { withStreakCounted } from '../streakActivity';
+import { markQuizDone } from '../dailyQuiz';
 import { Skeleton } from '../ui';
 import { gameDayStr, istCountdown } from '../time';
 import { GameHeader, SignInCard, BottomSheet, FeeRules } from '../gameUi';
@@ -69,17 +70,18 @@ export default function QuizScreen() {
     haptics.medium();
     setSubmitting(true);
     const correct = selected === quiz.correctAnswerIndex;
-    // Apply a Streak Freeze first (if one is due), so this answer continues the streak.
-    const before: UserProfile = await withFreezeApplied(user.uid, userProfile);
+    // Count today for the streak first (and apply a Streak Freeze if one is due). Any activity keeps the streak,
+    // so a wrong answer no longer breaks it.
+    const before: UserProfile = await withStreakCounted(user.uid, userProfile);
     let res: Result;
     try {
       const r = await submitQuizAnswer(user.uid, before, quiz, correct);
       res = {
         correct,
         // Includes any streak-milestone bonus that submitQuizAnswer added.
-        xpDelta: (r.updatedProfile.points ?? 0) - (before.points ?? 0),
+        xpDelta: (r.updatedProfile.points ?? 0) - (userProfile.points ?? 0),
         streak: r.updatedProfile.streak ?? 0,
-        newBadges: r.newBadges || [],
+        newBadges: [...new Set([...(before.badges || []).filter((b) => !(userProfile.badges || []).includes(b)), ...(r.newBadges || [])])],
       };
       refreshProfile().catch(() => {});
     } catch (e) {
@@ -91,6 +93,7 @@ export default function QuizScreen() {
       } catch { /* ignore */ }
       res = { correct, xpDelta: correct ? WIN_XP : -ENTRY_FEE, streak: before.streak ?? 0, newBadges: [] };
     }
+    markQuizDone(user.uid);
     correct ? haptics.success() : haptics.error();
     setResult(res);
     setSubmitting(false);

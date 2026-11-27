@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { countStreakActivity } from '../streakActivity';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, XCircle, Zap, UserSearch, ChevronRight, Lock, Eye, Trophy, Flame } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
@@ -174,7 +175,7 @@ export default function GuessPlayerScreen() {
       setEnded(null);
       setRun({ solved: 0, xp: 0 });
       if (status !== 'playing') await load(index);
-      refreshProfile().catch(() => {});
+      countStreakActivity(user.uid).finally(() => refreshProfile().catch(() => {}));
     } catch (e) {
       console.error(e);
       setError('Could not start the run. Please try again.');

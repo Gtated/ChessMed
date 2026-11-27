@@ -1,4 +1,5 @@
 import React from 'react';
+import { useQuizDoneToday } from '../dailyQuiz';
 import { useNavigate } from 'react-router-dom';
 import { Play, Zap, Check, Lock } from 'lucide-react';
 import { haptics } from '../../lib/haptics';
@@ -65,15 +66,6 @@ function feeOf(g: { feeKey?: string; feeLabel?: string; reward?: string }) {
   return { fee, feeText: g.feeLabel ?? (fee ? `${fee} XP entry` : 'Free'), reward: g.reward ?? cfg?.rewardsSummary ?? '' };
 }
 
-const istDay = (d: Date) => new Date(d.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
-function toDate(v: any): Date | null {
-  if (!v) return null;
-  if (typeof v.toDate === 'function') return v.toDate();
-  if (typeof v.seconds === 'number') return new Date(v.seconds * 1000);
-  const d = new Date(v);
-  return isNaN(d.getTime()) ? null : d;
-}
-
 /** The app's Play hub: every game in one place. (The paid Puzzle Tournament is intentionally not listed.) */
 export default function PlayHubScreen() {
   const navigate = useNavigate();
@@ -81,8 +73,7 @@ export default function PlayHubScreen() {
   const go = (to: string) => { haptics.light(); navigate(to); };
 
   const points = userProfile?.points ?? null;
-  const lastQuiz = toDate(userProfile?.lastQuizAttempt);
-  const quizDone = !!lastQuiz && istDay(lastQuiz) === istDay(new Date());
+  const quizDone = useQuizDoneToday(user?.uid); // not lastQuizAttempt: any game now updates that (dailyQuiz.ts)
 
   let tile = 0; // for the staggered entrance animation
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { countStreakActivity } from '../streakActivity';
 import { Chess, Square } from 'chess.js';
 import { Lightbulb, RotateCcw, ChevronRight, Volume2, VolumeX, CheckCircle2, Zap, Trophy, Play, Puzzle } from 'lucide-react';
 import ChessBoard from '../../components/ChessBoard';
@@ -125,7 +126,7 @@ export default function PuzzlesScreen() {
       const r = await submitLichessPuzzleAttempt(user.uid, profile, puzzle.puzzleId, puzzle.rating, false);
       profileRef.current = r.updatedProfile;
       setEarned(r.pointsAwarded);
-      refreshProfile().catch(() => {});
+      countStreakActivity(user.uid).finally(() => refreshProfile().catch(() => {}));
     } catch (e) {
       console.warn('Saving puzzle XP failed:', e);
     }
@@ -162,7 +163,7 @@ export default function PuzzlesScreen() {
       if (user && profile) {
         setMessage({ text: 'Not the best move. -10 XP. Try again.', tone: 'error' });
         recordLichessPuzzleMistake(user.uid, profile, puzzle.puzzleId, 10)
-          .then((r) => { profileRef.current = r.updatedProfile; if (r.pointsDeducted > 0) refreshProfile().catch(() => {}); })
+          .then((r) => { profileRef.current = r.updatedProfile; countStreakActivity(user.uid).then((c) => { if (c || r.pointsDeducted > 0) refreshProfile().catch(() => {}); }); })
           .catch((e) => console.warn('Mistake not saved:', e));
       } else {
         setMessage({ text: 'Not the best move. Try again.', tone: 'error' });
