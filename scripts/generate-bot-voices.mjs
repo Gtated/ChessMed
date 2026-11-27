@@ -57,7 +57,8 @@ for (const [animal, events] of Object.entries(BOT_LINES)) {
         if (res.ok) break;
         const body = await res.text();
         const quota = /quota|credits|insufficient/i.test(body);
-        if (res.status === 401 || quota) {
+        const badKey = /authentication_error|invalid_api_key/i.test(body); // ElevenLabs sometimes sends this as a 400
+        if (res.status === 401 || badKey || quota) {
           console.error(`\nStopped at ${label}: ${res.status} ${quota ? '(quota / credits used up)' : '(API key not accepted)'}`);
           console.error(body.slice(0, 300));
           break outer;
