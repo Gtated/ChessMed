@@ -21,8 +21,8 @@ import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard } from '
  *  - The run ends when a superstar is missed after all 3 clues. No extra XP is taken at that point
  *    (a miss is not sent to submitPlayerGuess, which would charge another 150 XP).
  * Challenge selection is the SAME as the website's GuessPlayerSection.
- * Answering is a 2-option choice (app only; kids don't need to spell names): the real name + one other legend.
- * A wrong pick before the 3rd clue opens the next clue with a NEW wrong option, so a miss never gives the
+ * Answering is a 3-option choice (app only; kids don't need to spell names): the real name + two other legends.
+ * A wrong pick before the 3rd clue opens the next clue with NEW wrong options, so a miss never gives the
  * answer away; a wrong pick on the 3rd clue ends the run (same as before).
  */
 const ENTRY_FEE = 150; // = GAME_XP_FEES['guess-player'].entryFee
@@ -33,13 +33,15 @@ type Status = 'playing' | 'won' | 'lost' | 'done';
 type Result = { correct: boolean; xpDelta: number; alreadyCompleted: boolean };
 type Run = { solved: number; xp: number };
 
-/** Two buttons in random order: the real name and one other legend (not one already shown as wrong). */
+const OPTIONS = 3;
+const shuffle = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+
+/** Three buttons in random order: the real name and two other legends (not ones already picked wrongly). */
 function makeOptions(answer: string, avoid: string[]): string[] {
   const pool = [...new Set(SEED_CHALLENGES.map((c) => c.name))].filter((n) => n.toLowerCase() !== answer.toLowerCase());
-  const fresh = pool.filter((n) => !avoid.includes(n));
-  const from = fresh.length ? fresh : pool;
-  const decoy = from[Math.floor(Math.random() * from.length)] || 'Bobby Fischer';
-  return Math.random() < 0.5 ? [answer, decoy] : [decoy, answer];
+  const fresh = shuffle(pool.filter((n) => !avoid.includes(n)));
+  const decoys = [...fresh, ...shuffle(pool.filter((n) => avoid.includes(n)))].slice(0, OPTIONS - 1);
+  return shuffle([answer, ...decoys]);
 }
 
 /** The paid run survives leaving the screen or closing the app (kept on this phone only). */
@@ -220,7 +222,7 @@ export default function GuessPlayerScreen() {
         await new Promise((res) => setTimeout(res, 450)); // let the red button show for a moment
         if (clues === 3) endRun();
         else {
-          // Free miss: open the next clue with a different wrong option.
+          // Free miss: open the next clue with different wrong options.
           setClues((c) => c + 1);
           setOptions(makeOptions(challenge.name, tried));
           setError('Not quite! Here is another clue.');
@@ -300,7 +302,7 @@ export default function GuessPlayerScreen() {
           <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
             <span className="w-12 h-12 rounded-xl bg-fuchsia-400/10 text-fuchsia-300 flex items-center justify-center"><UserSearch className="w-6 h-6" /></span>
             <p className="mt-3 text-lg font-bold text-white">Pay once, play until you miss</p>
-            <p className="mt-1 text-sm text-slate-400">Pick the right legend from two names, as many in a row as you can. Unlock clues if you’re stuck.</p>
+            <p className="mt-1 text-sm text-slate-400">Pick the right legend from three names, as many in a row as you can. Unlock clues if you’re stuck.</p>
             <div className="mt-4">
               <FeeRules rows={[
                 { label: 'Entry fee (once per run)', value: `${ENTRY_FEE} XP`, tone: 'text-slate-100' },
@@ -322,7 +324,7 @@ export default function GuessPlayerScreen() {
   }
 
   return (
-    <div className="pb-36">
+    <div className={status === 'playing' ? 'pb-[19rem]' : 'pb-36'}>
       {header}
 
       {/* Photo */}
@@ -374,13 +376,13 @@ export default function GuessPlayerScreen() {
         {status === 'playing' ? (
           <div className={shake ? 'native-shake' : ''}>
             <p className="mb-2 text-center text-xs font-semibold text-slate-400">Who is this player?</p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2">
               {options.map((name) => {
                 const right = picked === name && name === challenge.name;
                 const bad = picked === name && name !== challenge.name;
                 return (
                   <button key={name} onClick={() => choose(name)} disabled={submitting}
-                    className={`native-press min-h-[56px] px-3 py-3 rounded-2xl border-2 font-bold text-[15px] leading-tight transition-colors ${right ? 'bg-emerald-500 border-emerald-400 text-slate-950' : bad ? 'bg-rose-500/20 border-rose-500 text-rose-200' : 'bg-slate-900 border-slate-700 text-white'}`}>
+                    className={`native-press min-h-[52px] px-4 py-3 rounded-2xl border-2 font-bold text-[15px] leading-tight transition-colors ${right ? 'bg-emerald-500 border-emerald-400 text-slate-950' : bad ? 'bg-rose-500/20 border-rose-500 text-rose-200' : 'bg-slate-900 border-slate-700 text-white'}`}>
                     {name}
                   </button>
                 );
