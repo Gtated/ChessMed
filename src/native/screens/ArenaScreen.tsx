@@ -9,7 +9,10 @@ import { updateUserGamesRating } from '../../lib/chessFirebase';
 import { ChessAiLevel, CHESS_AI_LEVELS } from '../../lib/chessEngineAi';
 import { askBot, askEval } from '../bot/botClient';
 import { useBotReactions } from '../botReactions';
-import { botVoiceOn, setBotVoice, speakGuide, useGuideIntro, LEVEL_ANIMAL } from '../botVoice';
+import { setBotVoice, speakGuide, useGuideIntro, getVoiceLevel, LEVEL_ANIMAL } from '../botVoice';
+import { useVoicesOn } from '../voiceSettings';
+import AnimalFace from '../AnimalFace';
+import AnimalMuteButton from '../AnimalMuteButton';
 import type { ReactionEvent } from '../animalVoices';
 import { BOT_BADGE_IDS, highestBeaten, isBotUnlocked, recordBotWin } from '../botProgress';
 import { BOT_BADGES, BadgeEmblem } from '../badges';
@@ -119,8 +122,8 @@ export default function ArenaScreen() {
   const isGameActive = isPlaying || !!gameResult;
   const sound = (t: Parameters<typeof playAudioNote>[0]) => { if (soundRef.current) playAudioNote(t); };
 
-  // Talking animals: reactions to moves (bubble + voice). Voice switch saved on the phone, default on.
-  const [voiceOn, setVoiceOn] = useState(botVoiceOn);
+  // Talking animals: reactions to moves (bubble + voice). Same Animal voices switch as Profile / mute buttons.
+  const voiceOn = useVoicesOn();
   const reactions = useBotReactions({ level: aiLevel, emoji: bot.emoji, name: bot.name, setBotChat, soundOn, voiceOn });
   // Position scores (centipawns, White's view) after each ply of the current game, for good-move / blunder.
   const evalsRef = useRef<Record<number, number>>({ 0: 0 });
@@ -381,7 +384,7 @@ export default function ArenaScreen() {
       <div className="pb-40">
         <div className="relative">
           <ScreenHeader title="Arena" subtitle="Pick an opponent and play" />
-          <div className="absolute right-3 top-3"><HearAgainButton ids={['arena-01']} /></div>
+          <div className="absolute right-2 top-2.5 flex items-center"><HearAgainButton ids={['arena-01']} /><AnimalMuteButton /></div>
         </div>
 
         {!user && (
@@ -488,9 +491,13 @@ export default function ArenaScreen() {
   const botCaps = playerIsWhite ? captured.byBlack : captured.byWhite;
   const playerAdv = playerIsWhite ? captured.advantage : -captured.advantage;
 
-  const renderBar = ({ emoji, name, who, sub, time, active, caps, adv }: { emoji: string; name: string; who?: UserProfile | null; sub: string; time: number; active: boolean; caps: { pieces: string[] }; adv: number }) => (
+  // The opponent's talking face (mouth moves with its voice); the emoji while Animal voices is Off.
+  const botAnimal = LEVEL_ANIMAL[aiLevel] || 'bunny';
+  const renderBar = ({ emoji, name, who, sub, time, active, caps, adv, isBot }: { emoji: string; name: string; who?: UserProfile | null; sub: string; time: number; active: boolean; caps: { pieces: string[] }; adv: number; isBot?: boolean }) => (
     <div className="flex items-center gap-3 px-3 py-2">
-      <span className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-2xl">{emoji}</span>
+      {isBot && voiceOn
+        ? <AnimalFace animal={botAnimal} getLevel={getVoiceLevel} size={72} className="shrink-0 -my-3 -ml-2 -mr-1" />
+        : <span className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-2xl">{emoji}</span>}
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold text-white truncate">{who ? <PlayerName user={who} name={name} /> : name} <span className="text-xs font-normal text-slate-500">{sub}</span></p>
         <p className="text-sm leading-tight text-slate-300 h-5 truncate">
@@ -498,6 +505,7 @@ export default function ArenaScreen() {
           {adv > 0 && <span className="ml-1 text-xs text-slate-400">+{adv}</span>}
         </p>
       </div>
+      {isBot && <AnimalMuteButton className="-mx-1" />}
       <div className={`min-w-[84px] text-center rounded-lg px-3 py-1.5 font-mono text-xl font-bold ${active ? 'bg-green-500 text-slate-950' : 'bg-slate-800 text-slate-300'} ${tc.timeLimit > 0 && time <= 10 && active ? 'arena-clock-low !bg-rose-950' : ''}`}>
         {tc.timeLimit === 0 ? '∞' : fmt(time)}
       </div>
@@ -514,7 +522,7 @@ export default function ArenaScreen() {
     <div className="native-wide flex flex-col min-h-[calc(100dvh-var(--sat,0px)-var(--sab,0px))]">
       {/* Top: opponent (landscape: top of the right-hand panel) */}
       <div className="nl-top">
-      {renderBar({ emoji: bot.emoji, name: bot.name, sub: botThinking ? 'thinking…' : `${bot.rating}`, time: botTime, active: !playerTurn && isPlaying, caps: botCaps, adv: -playerAdv > 0 ? -playerAdv : 0 })}
+      {renderBar({ emoji: bot.emoji, name: bot.name, sub: botThinking ? 'thinking…' : `${bot.rating}`, time: botTime, active: !playerTurn && isPlaying, caps: botCaps, adv: -playerAdv > 0 ? -playerAdv : 0, isBot: true })}
       </div>
 
       {/* Board, edge to edge (landscape: left half) */}
@@ -548,7 +556,7 @@ export default function ArenaScreen() {
         <ActionBtn icon={<Handshake className="w-5 h-5" />} label="Draw" onClick={offerDraw} disabled={!isPlaying} />
         <ActionBtn icon={pgnCopied ? <Check className="w-5 h-5 text-emerald-400" /> : <Copy className="w-5 h-5" />} label={pgnCopied ? 'Copied' : 'PGN'} onClick={copyPgn} />
         <ActionBtn icon={soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />} label={soundOn ? 'Sound' : 'Muted'} onClick={() => { haptics.selection(); setSoundOn((s) => !s); }} />
-        <ActionBtn icon={voiceOn ? <MessageCircle className="w-5 h-5" /> : <MessageCircleOff className="w-5 h-5" />} label={voiceOn ? 'Voice' : 'No voice'} onClick={() => { haptics.selection(); setVoiceOn((v) => { setBotVoice(!v); return !v; }); }} />
+        <ActionBtn icon={voiceOn ? <MessageCircle className="w-5 h-5" /> : <MessageCircleOff className="w-5 h-5" />} label={voiceOn ? 'Voice' : 'No voice'} onClick={() => { haptics.selection(); setBotVoice(!voiceOn); }} />
       </div>
       </div>
 

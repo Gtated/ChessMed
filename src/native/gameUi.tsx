@@ -11,9 +11,13 @@ import { registerBackInterceptor } from './backButton';
 import { countStreakActivity } from './streakActivity';
 import { BackButton } from './ui';
 import { replayGuide } from './botVoice';
-import { voicesOn, VOICE_SETTINGS_EVENT } from './voiceSettings';
+import { useVoicesOn } from './voiceSettings';
+import AnimalMuteButton from './AnimalMuteButton';
 
-/** Top bar with a back arrow. Goes back in history, or to the screen's own tab if it was opened directly. */
+/**
+ * Top bar with a back arrow. Goes back in history, or to the screen's own tab if it was opened directly.
+ * guide: the screen's spoken intro ids -> a Hear it again button + the animal mute button.
+ */
 export function GameHeader({ title, subtitle, right, guide }: { title: string; subtitle?: string; right?: React.ReactNode; guide?: string[] }) {
   return (
     <header className="flex items-center gap-2 px-2 pt-2 pb-3">
@@ -23,6 +27,7 @@ export function GameHeader({ title, subtitle, right, guide }: { title: string; s
         {subtitle && <p className="text-xs text-slate-400 truncate">{subtitle}</p>}
       </div>
       {guide && guide.length > 0 && <HearAgainButton ids={guide} />}
+      {guide && guide.length > 0 && <AnimalMuteButton className="-mx-1" />}
       {right}
     </header>
   );
@@ -30,13 +35,7 @@ export function GameHeader({ title, subtitle, right, guide }: { title: string; s
 
 /** 🔊 "Hear it again": replays this screen's guide intro (hidden while Animal voices is Off). */
 export function HearAgainButton({ ids }: { ids: string[] }) {
-  const [on, setOn] = useState(voicesOn);
-  useEffect(() => {
-    const update = () => setOn(voicesOn());
-    window.addEventListener(VOICE_SETTINGS_EVENT, update);
-    return () => window.removeEventListener(VOICE_SETTINGS_EVENT, update);
-  }, []);
-  if (!on) return null;
+  if (!useVoicesOn()) return null;
   return (
     <button aria-label="Hear it again" onClick={() => { haptics.selection(); replayGuide(ids); }}
       className="native-press shrink-0 h-9 px-2.5 mr-1 rounded-full bg-slate-800/80 border border-slate-700 text-slate-200 flex items-center gap-1 text-xs font-semibold">

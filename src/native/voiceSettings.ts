@@ -3,8 +3,10 @@
  *  - cm_voices_on   '1' | '0'   Animal voices on/off: one switch for the guide voices AND the Arena reactions
  *                               (it replaces the old Arena-only key chessmed_bot_voice_off, which is read once).
  *  - cm_voice_lang  'en' | 'hi' Language the ANIMALS speak (and their speech bubbles). The rest of the app stays
- *                               English. Default: Hindi when the phone's language is Hindi, otherwise English.
+ *                               English. Default: always English (Hindi only when the player picks it).
  */
+import { useEffect, useState } from 'react';
+
 export type VoiceLang = 'en' | 'hi';
 
 const ON_KEY = 'cm_voices_on';
@@ -25,7 +27,17 @@ export function setVoicesOn(on: boolean): void { write(ON_KEY, on ? '1' : '0'); 
 
 export function voiceLang(): VoiceLang {
   const v = read(LANG_KEY);
-  if (v === 'hi' || v === 'en') return v;
-  try { return (navigator.language || '').toLowerCase().startsWith('hi') ? 'hi' : 'en'; } catch { return 'en'; }
+  return v === 'hi' ? 'hi' : 'en';
 }
+/** React hook: Animal voices on/off, kept in sync with every switch / mute button. */
+export function useVoicesOn(): boolean {
+  const [on, setOn] = useState(voicesOn);
+  useEffect(() => {
+    const update = () => setOn(voicesOn());
+    window.addEventListener(VOICE_SETTINGS_EVENT, update);
+    return () => window.removeEventListener(VOICE_SETTINGS_EVENT, update);
+  }, []);
+  return on;
+}
+
 export function setVoiceLang(lang: VoiceLang): void { write(LANG_KEY, lang); changed(); }

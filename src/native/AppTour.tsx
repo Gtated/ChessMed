@@ -1,6 +1,7 @@
 /**
  * App-only first-run tour: small step-by-step boxes that point at parts of the app (Home cards, bottom tabs)
- * and explain what ChessMed is and how XP / streaks / titles work (8 steps; Bunny reads each one out loud).
+ * and explain what ChessMed is and how XP / streaks / titles work (8 steps; Bunny sits on the card and reads
+ * each one out loud - hidden while Animal voices is Off, the text card stays).
  * Shown once on the Home screen (remembered on this phone); "How ChessMed works" in Profile replays it.
  * Display text only - it does not change any XP rules (numbers come from the existing rules / TITLES list).
  */
@@ -10,7 +11,10 @@ import { X } from 'lucide-react';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
 import { TITLES, TitleBadge } from './titles';
-import { speakGuide, stopBotVoice } from './botVoice';
+import { speakGuide, stopBotVoice, getVoiceLevel } from './botVoice';
+import { useVoicesOn } from './voiceSettings';
+import AnimalFace from './AnimalFace';
+import AnimalMuteButton from './AnimalMuteButton';
 
 const DONE_KEY = 'cm_app_tour_v1';
 export const START_TOUR_EVENT = 'cm:start-tour';
@@ -134,6 +138,7 @@ export default function AppTour({ signedIn, ready }: { signedIn: boolean; ready:
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const [vh, setVh] = useState(() => window.innerHeight);
+  const voicesOn = useVoicesOn();
 
   const steps = buildSteps(signedIn);
   const step = steps[Math.min(i, steps.length - 1)];
@@ -208,13 +213,15 @@ export default function AppTour({ signedIn, ready }: { signedIn: boolean; ready:
   if (!open) return null;
 
   const PAD = 6;
+  const FACE = 150;
+  const faceRoom = voicesOn ? FACE - 40 : 0; // Bunny sticks out above the card by this much
   const hole = box && { top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 };
   // The box goes below the highlight when it is in the top half of the screen, otherwise above it.
   const below = !!hole && hole.top + hole.height / 2 < vh / 2;
   const cardPos: React.CSSProperties = !hole
     ? { top: '50%', transform: 'translateY(-50%)' }
     : below
-      ? { top: hole.top + hole.height + 14 }
+      ? { top: hole.top + hole.height + 14 + faceRoom }
       : { bottom: vh - hole.top + 14 };
   const caretLeft = hole ? Math.min(Math.max(hole.left + hole.width / 2, 36), window.innerWidth - 36) : 0;
 
@@ -242,13 +249,19 @@ export default function AppTour({ signedIn, ready }: { signedIn: boolean; ready:
       )}
 
       <div className="fixed left-4 right-4 mx-auto max-w-sm transition-all duration-300 ease-out" style={cardPos}>
-        <div key={i} className="tour-pop rounded-2xl bg-slate-900 border border-amber-400/60 shadow-2xl shadow-black/60 p-4 text-slate-200">
+        {voicesOn && (
+          <div className="absolute left-1/2 -translate-x-1/2 pointer-events-none z-10" style={{ top: -faceRoom }} aria-hidden>
+            <AnimalFace animal="bunny" getLevel={getVoiceLevel} size={FACE} />
+          </div>
+        )}
+        <div key={i} className="tour-pop rounded-2xl bg-slate-900 border border-amber-400/60 shadow-2xl shadow-black/60 p-4 text-slate-200" style={voicesOn ? { paddingTop: 44 } : undefined}>
           <div className="flex items-start gap-3">
             <span className="text-3xl leading-none">{step.emoji}</span>
             <div className="flex-1 min-w-0">
               <p className="text-[11px] font-semibold text-amber-400">Step {i + 1} of {steps.length}</p>
               <h2 className="text-lg font-extrabold text-white leading-tight">{step.title}</h2>
             </div>
+            <AnimalMuteButton small className="-mt-2" />
             <button onClick={finish} aria-label="Skip tour" className="native-press -mr-1 -mt-1 p-1.5 text-slate-500">
               <X className="w-5 h-5" />
             </button>
