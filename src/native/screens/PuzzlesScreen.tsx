@@ -318,7 +318,7 @@ export default function PuzzlesScreen() {
             <div className="mt-4 rounded-2xl bg-slate-900 border border-slate-800 p-3">
               <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-green-500" /> XP</p>
               <p className="text-2xl font-extrabold text-emerald-300">{earned === null ? '…' : `+${earned}`}</p>
-              {earned === 0 && <p className="text-xs text-slate-500 mt-1">Already solved before, or today’s XP limit reached.</p>}
+              {earned === 0 && <p className="text-xs text-slate-500 mt-1">Already solved before, so no XP this time.</p>}
             </div>
           )}
           <button onClick={() => { haptics.light(); load(); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">

@@ -72,7 +72,9 @@ export function calculateAllowedXp(
     };
   }
 
-  const remainingXp = Math.max(0, 1000 - currentDailyXp);
+  // App: no daily cap (owner's decision 2026-11-28 - rewards are virtual only). Today's XP is still
+  // tracked for the Daily Challenge. Website keeps the 1000 XP/day cap.
+  const remainingXp = isNativePlatform() ? Infinity : Math.max(0, 1000 - currentDailyXp);
   const pointsEarned = Math.min(pointsAwarded, remainingXp);
   const newDailyXpEarned = currentDailyXp + pointsEarned;
   
