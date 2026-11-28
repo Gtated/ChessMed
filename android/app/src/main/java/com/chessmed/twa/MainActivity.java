@@ -9,5 +9,9 @@ public class MainActivity extends BridgeActivity {
         // App-only plugin that feeds the home-screen streak widget (see StreakWidgetPlugin).
         registerPlugin(StreakWidgetPlugin.class);
         super.onCreate(savedInstanceState);
+        // Let the animal guide voices play when a screen opens (without waiting for a tap).
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+        }
     }
 }

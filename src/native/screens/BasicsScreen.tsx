@@ -238,6 +238,7 @@ export default function BasicsScreen() {
     <div className="pb-36">
       <GameHeader
         title="Chess Basics"
+        guide={[TOPIC_INTRO[topic.id], stage.id].filter(Boolean)}
         subtitle={`${totalStars} / ${maxStars} stars · free`}
         right={
           <button aria-label={soundOn ? 'Mute' : 'Sound on'} onClick={() => { haptics.selection(); setSoundOn((s) => !s); }} className="native-press w-11 h-11 mr-1 rounded-full flex items-center justify-center text-slate-300">

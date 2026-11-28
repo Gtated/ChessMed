@@ -16,6 +16,7 @@ import { BOT_BADGES, BadgeEmblem } from '../badges';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { BackButton, ScreenHeader, Skeleton, useGoBack } from '../ui';
+import { HearAgainButton } from '../gameUi';
 import '../arena.css';
 import type { UserProfile } from '../../types/chessPlay';
 import { PlayerName } from '../titles';
@@ -378,7 +379,10 @@ export default function ArenaScreen() {
   if (!isGameActive) {
     return (
       <div className="pb-40">
-        <ScreenHeader title="Arena" subtitle="Pick an opponent and play" />
+        <div className="relative">
+          <ScreenHeader title="Arena" subtitle="Pick an opponent and play" />
+          <div className="absolute right-3 top-3"><HearAgainButton ids={['arena-01']} /></div>
+        </div>
 
         {!user && (
           <button onClick={() => { haptics.light(); setAuthOpen(true); }} className="native-press mx-4 mb-3 w-[calc(100%-2rem)] text-left rounded-xl px-4 py-3 bg-green-500/10 border border-green-500/30">

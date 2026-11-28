@@ -1,6 +1,6 @@
 /**
  * App-only first-run tour: small step-by-step boxes that point at parts of the app (Home cards, bottom tabs)
- * and explain what ChessMed is, the 3,000 XP starter pack, how XP / streaks / titles work.
+ * and explain what ChessMed is and how XP / streaks / titles work (8 steps; Bunny reads each one out loud).
  * Shown once on the Home screen (remembered on this phone); "How ChessMed works" in Profile replays it.
  * Display text only - it does not change any XP rules (numbers come from the existing rules / TITLES list).
  */
@@ -36,19 +36,6 @@ function buildSteps(signedIn: boolean): Step[] {
       emoji: '♟️',
       title: 'Welcome to ChessMed!',
       body: <>Play a little chess every day, earn <b>XP</b>, keep a <b>streak</b> and win chess <b>titles</b> like GM. Here’s a quick tour, it takes 30 seconds.</>,
-    },
-    {
-      emoji: '🎁',
-      title: 'Your 3,000 XP starter pack',
-      body: (
-        <>
-          <span className="my-2 flex items-center justify-center gap-2 rounded-xl bg-green-500/15 border border-green-500/30 py-2.5">
-            <span className="text-2xl font-extrabold text-green-400">+3,000 XP</span>
-            <span className="text-xs text-slate-300 leading-tight text-left">free for every<br />new player</span>
-          </span>
-          {signedIn ? 'It is already in your account.' : 'You get it as soon as you sign in or play as a guest.'} Use it to enter games and quizzes, then earn more by playing.
-        </>
-      ),
     },
     {
       targets: ['xp', 'intro'],
@@ -127,9 +114,9 @@ function buildSteps(signedIn: boolean): Step[] {
   ];
 }
 
-// Bunny's voice line for each step (src/native/guideVoices.ts). The starter-pack step has none.
+// Bunny's voice line for each of the 8 steps (src/native/guideVoices.ts).
 const stepVoice = (i: number, signedIn: boolean): string | null =>
-  ['tour-01', null, 'tour-02', 'tour-03', 'tour-04', 'tour-05', 'tour-06', 'tour-07', signedIn ? 'tour-08a' : 'tour-08b'][i] ?? null;
+  ['tour-01', 'tour-02', 'tour-03', 'tour-04', 'tour-05', 'tour-06', 'tour-07', signedIn ? 'tour-08a' : 'tour-08b'][i] ?? null;
 
 type Box = { top: number; left: number; width: number; height: number };
 

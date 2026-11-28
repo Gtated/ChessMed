@@ -66,8 +66,10 @@ export type SprintEvent =
   | { type: 'results'; level: SprintLevel; newBest: boolean; eagleIndex: number };
 
 export default function SquareSprint({
-  bests, soundOn, onToggleSound, haptic, onRoundEnd, onBack, xpNote, onEvent,
+  bests, soundOn, onToggleSound, haptic, onRoundEnd, onBack, xpNote, onEvent, eagleLines,
 }: {
+  /** Optional: the 4 Eagle results lines (e.g. in the language the app's voices speak). */
+  eagleLines?: string[];
   /** Optional: told when the countdown starts and when the results show. */
   onEvent?: (e: SprintEvent) => void;
   /** Personal best score per level. */
@@ -96,7 +98,8 @@ export default function SquareSprint({
   const [result, setResult] = useState<SprintResult | null>(null);
   const [saved, setSaved] = useState<{ xp: number; note?: string } | null | 'saving'>(null);
   const [prevBest, setPrevBest] = useState(0);
-  const [eagleLine, setEagleLine] = useState(EAGLE_LINES[0]);
+  const lines = eagleLines && eagleLines.length === EAGLE_LINES.length ? eagleLines : EAGLE_LINES;
+  const [eagleLine, setEagleLine] = useState(lines[0]);
 
   const endAt = useRef(0);
   const live = useRef({ score: 0, attempts: 0, bestStreak: 0 });
@@ -151,8 +154,8 @@ export default function SquareSprint({
     const { score: s, attempts: a, bestStreak: b } = live.current;
     const r: SprintResult = { level, score: s, attempts: a, accuracy: a ? Math.round((s / a) * 100) : 0, bestStreak: b };
     setResult(r);
-    const eagleIndex = Math.floor(Math.random() * EAGLE_LINES.length);
-    setEagleLine(EAGLE_LINES[eagleIndex]);
+    const eagleIndex = Math.floor(Math.random() * lines.length);
+    setEagleLine(lines[eagleIndex]);
     onEvent?.({ type: 'results', level, newBest: s > prevBest && s > 0, eagleIndex }); // same test as the "New personal best!" label
     if (onRoundEnd) {
       setSaved('saving');

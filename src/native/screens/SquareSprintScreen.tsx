@@ -16,7 +16,7 @@ import { addActivityLog, calculateAllowedXp, getIstTodayStr, updateUserProfile }
 import type { UserProfile } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import SquareSprint, { type SprintEvent, type SprintLevel, type SprintResult } from '../../components/games/SquareSprint';
-import { guideHeard, speakGuide, useGuideIntro } from '../botVoice';
+import { guideHeard, guideText, speakGuide, useGuideIntro } from '../botVoice';
 import { GameHeader, SignInCard, useLiveProfile } from '../gameUi';
 import { Skeleton } from '../ui';
 
@@ -45,7 +45,7 @@ export default function SquareSprintScreen() {
   // Bests also kept on screen right after a round (before the profile refresh arrives).
   const [localBest, setLocalBest] = useState<Partial<Record<SprintLevel, number>>>({});
 
-  const header = <GameHeader title="Square Sprint" subtitle="Find the square before time runs out" />;
+  const header = <GameHeader title="Square Sprint" subtitle="Find the square before time runs out" guide={['sprint-01', 'sprint-03']} />;
   if (loading && !userProfile) return <div className="pb-6">{header}<div className="px-4 space-y-3"><Skeleton className="h-24" /><Skeleton className="h-48" /></div></div>;
   if (!user) return <div className="pb-6">{header}<SignInCard game="Square Sprint" blurb="Learn the chessboard: tap the square the Eagle calls out. Free to play." /></div>;
 
@@ -128,6 +128,7 @@ export default function SquareSprintScreen() {
         haptic={(k) => (k === 'error' ? haptics.error() : k === 'success' ? haptics.success() : k === 'selection' ? haptics.selection() : haptics.light())}
         onRoundEnd={onRoundEnd}
         onEvent={onEvent}
+        eagleLines={['sprint-07a', 'sprint-07b', 'sprint-07c', 'sprint-07d'].map(guideText)}
         onBack={() => { haptics.light(); navigate('/play-zone'); }}
         xpNote={xpNote}
       />

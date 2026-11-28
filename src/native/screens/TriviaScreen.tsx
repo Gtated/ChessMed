@@ -166,7 +166,7 @@ export default function TriviaScreen() {
   if (phase === 'lobby') {
     return (
       <div className="pb-36">
-        <GameHeader title="Chess Trivia" subtitle={`${ROUND} questions · ${SECONDS} s each`} />
+        <GameHeader title="Chess Trivia" subtitle={`${ROUND} questions · ${SECONDS} s each`} guide={['trivia-01']} />
         {authLoading ? null : !user ? (
           <SignInCard game="Chess Trivia" blurb="Answer 15 chess history questions. Fast answers and streaks earn bonus XP." />
         ) : userProfile && balance < FEE ? (

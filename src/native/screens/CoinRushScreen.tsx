@@ -237,7 +237,7 @@ export default function CoinRushScreen() {
     const balance = userProfile?.points ?? 0;
     return (
       <div className="pb-6">
-        <GameHeader title="Knight Coin Rush" subtitle={`${RUSH_LEVELS.length} levels · knight moves only`} />
+        <GameHeader title="Knight Coin Rush" subtitle={`${RUSH_LEVELS.length} levels · knight moves only`} guide={['coinrush-01']} />
         {phase === 'finished' && (
           <div className="mx-4 mb-3 rounded-2xl p-4 bg-green-500/10 border border-green-500/30 flex items-center gap-3">
             <Trophy className="w-8 h-8 text-green-400 shrink-0" />

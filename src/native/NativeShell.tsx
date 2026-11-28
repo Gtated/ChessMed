@@ -10,7 +10,8 @@ import { initPush } from './push';
 import { syncStreakWidget, listenForWidgetRoutes } from './streakWidget';
 import AppTour from './AppTour';
 import AppMessagePopup from '../components/AppMessagePopup';
-import { speakGuide } from './botVoice';
+import { speakGuide, stopBotVoice } from './botVoice';
+import GuideSubtitle from './GuideSubtitle';
 import { App as CapApp } from '@capacitor/app';
 import { Snowflake } from 'lucide-react';
 import { haptics } from '../lib/haptics';
@@ -34,6 +35,14 @@ export default function NativeShell() {
   useNativeBackButton(showToast);
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+
+  // Animal voices: stop when the screen changes or the app goes to the background.
+  useEffect(() => { stopBotVoice(); }, [pathname]);
+  useEffect(() => {
+    const onVis = () => { if (document.hidden) stopBotVoice(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
   // Home-screen streak widget: keep its streak in step with the profile, and open the screen a widget tap asks for.
   useEffect(() => { if (!authLoading) syncStreakWidget(user ? userProfile : null); }, [authLoading, user, userProfile]);
@@ -113,6 +122,7 @@ export default function NativeShell() {
       {!hideNav && <BottomNav />}
       <OfflineIndicator />
       <Toast message={toast} />
+      <GuideSubtitle navHidden={hideNav} />
       {/* Admin promo pop-ups (same component as the website). Sits above the tab bar; CSS adds safe areas. */}
       <div className="native-app-message">
         <AppMessagePopup platform="app" />

@@ -248,6 +248,7 @@ export default function GuessPlayerScreen() {
   const header = (
     <GameHeader
       title="Guess the Player"
+      guide={['guess-01']}
       subtitle={`${completedKeys.length} / ${SEED_CHALLENGES.length} superstars solved`}
       right={run ? (
         <span className="mr-2 px-3 py-1.5 rounded-full bg-fuchsia-400/10 border border-fuchsia-400/30 text-xs font-bold text-fuchsia-200 flex items-center gap-1">

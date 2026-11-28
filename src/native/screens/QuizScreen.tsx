@@ -102,7 +102,7 @@ export default function QuizScreen() {
     setSheetOpen(true);
   };
 
-  const header = <GameHeader title="Daily Quiz" subtitle="One question a day keeps your streak alive" />;
+  const header = <GameHeader title="Daily Quiz" subtitle="One question a day keeps your streak alive" guide={['quiz-01']} />;
 
   if (authLoading || (user && loading)) {
     return (

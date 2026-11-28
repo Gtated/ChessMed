@@ -5,18 +5,22 @@
  *  2. Only if that clip is missing, the phone's text-to-speech says the line (@capacitor-community/text-to-speech)
  *     with the animal's ttsPitch/ttsRate from animalVoices.ts, in Indian English (en-IN), US English as fallback.
  * Only one line plays at a time: a new line always stops the one before it.
- * The "voice" switch in the Arena is saved on the phone (default on).
+ * Voices on/off and the voice language (English / Hindi) come from voiceSettings.ts (Profile -> Settings);
+ * the Arena's Voice button uses the same switch. Hindi clips: public/audio/hi/... (list: hindiClips.json).
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
-import { BOT_VOICES, type BotAnimal, type ReactionEvent } from './animalVoices';
+import { BOT_LINES, BOT_VOICES, type BotAnimal, type ReactionEvent } from './animalVoices';
 import BOT_CLIPS from './botClips.json';
 import GUIDE_CLIP_LIST from './guideClips.json';
+import HINDI_CLIP_LIST from './hindiClips.json';
 import { GUIDE_LINE_BY_ID } from './guideVoices';
+import { HINDI_BOT_LINES, HINDI_GUIDE_LINES } from './hindiVoices';
+import { voiceLang, voicesOn, setVoicesOn } from './voiceSettings';
 
-export const BOT_VOICE_OFF_KEY = 'chessmed_bot_voice_off';
-export const botVoiceOn = (): boolean => { try { return localStorage.getItem(BOT_VOICE_OFF_KEY) !== '1'; } catch { return true; } };
-export const setBotVoice = (on: boolean): void => { try { localStorage.setItem(BOT_VOICE_OFF_KEY, on ? '0' : '1'); } catch { /* ignore */ } };
+export const botVoiceOn = voicesOn;
+export const setBotVoice = setVoicesOn;
+const HI_CLIPS = new Set<string>(HINDI_CLIP_LIST as string[]);
 
 /** Level 1-5 -> animal. */
 export const LEVEL_ANIMAL: Record<number, BotAnimal> = { 1: 'bunny', 2: 'fox', 3: 'bear', 4: 'eagle', 5: 'lion' };
@@ -109,14 +113,28 @@ export function stopBotVoice(): void {
   speakToken++;
   if (current) { try { current.pause(); } catch { /* ignore */ } current = null; }
   TextToSpeech.stop().catch(() => {});
+  setSubtitle(null);
 }
 
-/** Says one line for an animal (stops any line still playing). */
-export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, index: number, text: string): Promise<void> {
+/** The Arena line to use: the Hindi clip + text when Hindi is chosen and that clip exists, else English. */
+function botClip(animal: BotAnimal, event: ReactionEvent, index: number): { url: string | null; text: string } {
+  const hi = HINDI_BOT_LINES[animal]?.[event]?.[index];
+  if (voiceLang() === 'hi' && hi && HI_CLIPS.has(`bots/${animal}/${event}-${index}`)) {
+    return { url: `/audio/hi/bots/${animal}/${event}-${index}.mp3`, text: hi };
+  }
+  const text = BOT_LINES[animal]?.[event]?.[index] || '';
+  return { url: CLIPS.has(`${animal}/${event}-${index}`) ? `/audio/bots/${animal}/${event}-${index}.mp3` : null, text };
+}
+
+/** Text of an Arena line in the current voice language (for the Arena's chat bubble). */
+export const botLineText = (animal: BotAnimal, event: ReactionEvent, index: number): string => botClip(animal, event, index).text;
+
+/** Says one Arena line for an animal (stops any line still playing). */
+export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, index: number): Promise<void> {
   stopBotVoice();
   const token = speakToken;
-  const url = `/audio/bots/${animal}/${event}-${index}.mp3`;
-  if (CLIPS.has(`${animal}/${event}-${index}`)) {
+  const { url, text } = botClip(animal, event, index);
+  if (url) {
     if (await playClip(url, () => token === speakToken)) return;
     console.warn('[voice] clip could not play, using speech:', url);
   }
@@ -125,16 +143,32 @@ export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, inde
 
 // ---- Guide lines (walkthroughs and game intros, src/native/guideVoices.ts) ------------------------
 const GUIDE_CLIPS = new Set<string>(GUIDE_CLIP_LIST as string[]);
-const GUIDE_HEARD_KEY = 'cm_guide_heard';
-const readHeard = (): string[] => { try { return JSON.parse(localStorage.getItem(GUIDE_HEARD_KEY) || '[]'); } catch { return []; } };
+const PLAYED_KEY = 'cm_guide_played';
+const readPlayed = (): string[] => { try { return JSON.parse(localStorage.getItem(PLAYED_KEY) || '[]'); } catch { return []; } };
 
 /** True once this guide line has been played on this phone (for "first time" lines). */
-export const guideHeard = (id: string): boolean => readHeard().includes(id);
+export const guideHeard = (id: string): boolean => readPlayed().includes(id);
+
+// Subtitle bubble (GuideSubtitle.tsx): the line that is playing right now, or null.
+export type GuideSubtitleLine = { animal: BotAnimal; text: string } | null;
+let subtitle: GuideSubtitleLine = null;
+const subtitleListeners = new Set<(s: GuideSubtitleLine) => void>();
+function setSubtitle(s: GuideSubtitleLine) {
+  if (s === subtitle) return;
+  subtitle = s;
+  subtitleListeners.forEach((f) => f(s));
+}
+export function useGuideSubtitle(): GuideSubtitleLine {
+  const [s, set] = useState(subtitle);
+  useEffect(() => { subtitleListeners.add(set); set(subtitle); return () => { subtitleListeners.delete(set); }; }, []);
+  return s;
+}
 
 /**
- * Says one guide line in its animal's voice: the ElevenLabs clip /audio/guide/<id>.mp3, or phone speech if
- * the clip is missing. Follows the same voice on/off switch as the Arena. Stops any line still playing.
- * once: only the first time on this phone (the line is remembered as heard even when the voice is off).
+ * Says one guide line in its animal's voice, with a subtitle bubble: the Hindi clip /audio/hi/guide/<id>.mp3
+ * when Hindi is chosen (and the clip exists), otherwise the English clip /audio/guide/<id>.mp3. No clip = nothing
+ * plays (no phone speech for guides). Nothing plays when Animal voices is Off. Stops any line still playing.
+ * once: only the first time on this phone (remembered even when voices are off).
  * Resolves when the line has finished: true if it ended by itself (or was skipped), false if another line
  * or stopBotVoice() cut it off - so callers can play lines one after another.
  */
@@ -142,29 +176,29 @@ export async function speakGuide(id: string, opts: { once?: boolean } = {}): Pro
   const line = GUIDE_LINE_BY_ID[id];
   if (!line) return true;
   if (opts.once) {
-    const heard = readHeard();
-    if (heard.includes(id)) return true;
-    try { localStorage.setItem(GUIDE_HEARD_KEY, JSON.stringify([...heard, id])); } catch { /* ignore */ }
+    const played = readPlayed();
+    if (played.includes(id)) return true;
+    try { localStorage.setItem(PLAYED_KEY, JSON.stringify([...played, id].slice(-300))); } catch { /* ignore */ }
   }
-  if (!botVoiceOn()) return true;
+  if (!voicesOn()) return true;
+  const hi = voiceLang() === 'hi' && HI_CLIPS.has(`guide/${id}`) && HINDI_GUIDE_LINES[id];
+  const url = hi ? `/audio/hi/guide/${id}.mp3` : GUIDE_CLIPS.has(id) ? `/audio/guide/${id}.mp3` : null;
+  if (!url) return true;
   stopBotVoice();
   const token = speakToken;
-  if (GUIDE_CLIPS.has(id)) {
-    if (await playClip(`/audio/guide/${id}.mp3`, () => token === speakToken)) {
-      const a = current;
-      if (a && token === speakToken) {
-        await new Promise<void>((done) => {
-          a.addEventListener('ended', () => done(), { once: true });
-          a.addEventListener('pause', () => done(), { once: true });
-          a.addEventListener('error', () => done(), { once: true });
-        });
-      }
-      return token === speakToken;
-    }
-    console.warn('[voice] guide clip could not play, using speech:', id);
-  }
-  await speakText(line.animal, line.text, token);
-  return token === speakToken;
+  if (!(await playClip(url, () => token === speakToken))) { console.warn('[voice] guide clip could not play:', id); return true; }
+  const a = current;
+  if (!a || token !== speakToken) return false;
+  setSubtitle({ animal: line.animal, text: hi || line.text });
+  await new Promise<void>((done) => {
+    if (a.ended) return done();
+    a.addEventListener('ended', () => done(), { once: true });
+    a.addEventListener('pause', () => done(), { once: true });
+    a.addEventListener('error', () => done(), { once: true });
+  });
+  const natural = token === speakToken;
+  if (natural) setSubtitle(null);
+  return natural;
 }
 
 /** Says several guide lines one after another (stops if something else starts talking). */
@@ -177,8 +211,12 @@ export async function speakGuides(ids: string[], opts: { once?: boolean } = {}):
 
 /** Phone text-to-speech in the animal's voice (used when a clip is missing or can't play). */
 async function speakText(animal: BotAnimal, text: string, token: number): Promise<void> {
-  if (token !== speakToken) return;
+  if (token !== speakToken || !text) return;
   const v = BOT_VOICES[animal];
+  if (/[ऀ-ॿ]/.test(text)) { // a Hindi line whose clip couldn't play: phone's Hindi voice
+    await TextToSpeech.speak({ text, rate: v.ttsRate, pitch: v.ttsPitch, volume: 1, category: 'ambient', lang: 'hi-IN' }).catch(() => {});
+    return;
+  }
   const gender = ANIMAL_GENDER[animal];
   const match = gender ? (await findVoices())[gender] : null;
   if (token !== speakToken) return;
@@ -215,4 +253,15 @@ export function useGuideIntro(id: string | string[], enabled = true, delayMs = 7
     return () => window.clearTimeout(t);
   }, [key, enabled, delayMs]);
   useEffect(() => () => stopBotVoice(), []);
+}
+
+/** "Hear it again": replays lines even if they were played before. */
+export function replayGuide(ids: string | string[]): void {
+  speakGuides(Array.isArray(ids) ? ids : [ids]);
+}
+
+/** A guide line's text in the language the animals speak (Hindi when chosen and recorded), for on-screen text. */
+export function guideText(id: string): string {
+  if (voiceLang() === 'hi' && HI_CLIPS.has(`guide/${id}`) && HINDI_GUIDE_LINES[id]) return HINDI_GUIDE_LINES[id];
+  return GUIDE_LINE_BY_ID[id]?.text || '';
 }

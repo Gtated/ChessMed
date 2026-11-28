@@ -216,7 +216,7 @@ export default function PuzzlesScreen() {
     const points = userProfile?.points ?? 0;
     return (
       <div className="pb-6">
-        <GameHeader title="Puzzles" subtitle="Train your tactics" right={muteBtn} />
+        <GameHeader title="Puzzles" subtitle="Train your tactics" right={muteBtn} guide={['puzzles-01']} />
         {authLoading ? null : !user ? (
           <SignInCard game="Puzzles" blurb={`Solve endless tactics puzzles and earn +${REWARD} XP for each one.`} />
         ) : userProfile && points < FEE ? (
@@ -247,7 +247,7 @@ export default function PuzzlesScreen() {
   return (
     <div className="native-wide pb-40">
       <div className="nl-top">
-      <GameHeader title="Puzzles" subtitle={`Practice · +${REWARD} XP each`} right={muteBtn} />
+      <GameHeader title="Puzzles" subtitle={`Practice · +${REWARD} XP each`} right={muteBtn} guide={['puzzles-01']} />
 
       {/* Turn line */}
       <div className="mx-4 mb-2 flex items-center justify-between text-sm">

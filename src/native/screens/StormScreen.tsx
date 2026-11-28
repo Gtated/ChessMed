@@ -256,7 +256,7 @@ export default function StormScreen() {
     const points = userProfile?.points ?? 0;
     return (
       <div className="pb-6">
-        <GameHeader title="Puzzle Storm" subtitle={`Your best: ${best}`} right={muteBtn} />
+        <GameHeader title="Puzzle Storm" subtitle={`Your best: ${best}`} right={muteBtn} guide={['storm-01']} />
         {authLoading ? null : !user ? (
           <SignInCard game="Puzzle Storm" blurb="Solve as many puzzles as you can in 3 minutes and earn up to 500 XP." />
         ) : userProfile && points < FEE ? (

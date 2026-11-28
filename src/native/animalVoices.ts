@@ -58,7 +58,7 @@ export const BOT_VOICES: Record<BotAnimal, BotVoice> = {
   },
   eagle: {
     elevenLabsVoiceId: 'bajNon13EdhNMndG3z05',
-    elevenLabsVoiceName: 'Viraj - Energetic and Confident',
+    elevenLabsVoiceName: 'Male Eagle voice',
     settings: { stability: 0.5, similarity_boost: 0.8, style: 0.35, speed: 1.0 },
     ttsPitch: 1.0, ttsRate: 1.0,
   },

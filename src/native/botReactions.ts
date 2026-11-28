@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef } from 'react';
 import { BOT_LINES, type ReactionEvent } from './animalVoices';
-import { LEVEL_ANIMAL, speakBotLine, stopBotVoice } from './botVoice';
+import { LEVEL_ANIMAL, botLineText, speakBotLine, stopBotVoice } from './botVoice';
 
 const COOLDOWN_MS = 6000;
 const BUBBLE_MS = 4500;
@@ -47,14 +47,14 @@ export function useBotReactions(opts: ReactionOpts) {
     const lines = BOT_LINES[animal][event];
     if (!lines?.length) return false;
     const index = Math.floor(Math.random() * lines.length);
-    const text = lines[index];
+    const text = botLineText(animal, event, index) || lines[index]; // Hindi when the animals speak Hindi
     lastAt.current = now; lastPly.current = ply; saidOnce.current.add(event);
 
     const msg = `${emoji} ${name}: “${text}”`;
     setBotChat(() => msg);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setBotChat((c) => (c === msg ? null : c)), BUBBLE_MS);
-    if (soundOn && voiceOn) speakBotLine(animal, event, index, text);
+    if (soundOn && voiceOn) speakBotLine(animal, event, index);
     return true;
   };
 

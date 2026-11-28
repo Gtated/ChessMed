@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Award, Compass, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift } from 'lucide-react';
+import { Award, Compass, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Volume2, Languages, Share2, Flame, Users, FileText, Gift } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
@@ -11,6 +11,8 @@ import { ALL_BADGES, AppBadge, BadgeEmblem, badgeEmoji, earnedBadgeIds } from '.
 import { BottomSheet } from '../gameUi';
 import { PlayerName, topTitle } from '../titles';
 import { replayAppTour } from '../AppTour';
+import { setVoiceLang, setVoicesOn, voiceLang, voicesOn, type VoiceLang } from '../voiceSettings';
+import { speakBotLine, stopBotVoice } from '../botVoice';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -22,6 +24,21 @@ export default function ProfileScreen() {
     try { localStorage.setItem(HAPTICS_OFF_KEY, on ? '0' : '1'); } catch {}
     setVibration(on);
     if (on) haptics.medium(); // a short buzz so the player feels it is back on
+  };
+
+  // Animal voices (guides + Arena) and the language the animals speak. The app itself stays in English.
+  const [voices, setVoices] = useState(voicesOn);
+  const [lang, setLang] = useState<VoiceLang>(voiceLang);
+  const toggleVoices = () => {
+    haptics.selection();
+    const on = !voices;
+    setVoicesOn(on); setVoices(on);
+    if (!on) stopBotVoice();
+  };
+  const chooseLang = (l: VoiceLang) => {
+    haptics.selection();
+    setVoiceLang(l); setLang(l);
+    if (voices) speakBotLine('bunny', 'game_start', 0); // a short sample in the chosen language
   };
 
   // Refer & Earn: the row only shows when the server has the feature on; the counts also unlock referral badges.
@@ -161,6 +178,33 @@ export default function ProfileScreen() {
               <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${vibration ? 'left-6' : 'left-1'}`} />
             </span>
           </button>
+        </li>
+        <li>
+          <button role="switch" aria-checked={voices} onClick={toggleVoices} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
+            <span className="text-green-500"><Volume2 className="w-5 h-5" /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-white">Animal voices</span>
+              <span className="block text-xs text-slate-500">Guides and Arena animals talk to you</span>
+            </span>
+            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${voices ? 'bg-green-500' : 'bg-slate-700'}`}>
+              <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${voices ? 'left-6' : 'left-1'}`} />
+            </span>
+          </button>
+        </li>
+        <li className="flex items-center gap-3 px-4 py-3.5">
+          <span className="text-green-500"><Languages className="w-5 h-5" /></span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-white">Voice language</span>
+            <span className="block text-xs text-slate-500">Only the animals' voices. The app stays in English.</span>
+          </span>
+          <span role="radiogroup" aria-label="Voice language" className="shrink-0 flex rounded-full bg-slate-800 p-0.5">
+            {([['en', 'English'], ['hi', 'हिन्दी']] as const).map(([id, label]) => (
+              <button key={id} role="radio" aria-checked={lang === id} onClick={() => chooseLang(id)}
+                className={`native-press px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${lang === id ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}`}>
+                {label}
+              </button>
+            ))}
+          </span>
         </li>
       </Group>
 
