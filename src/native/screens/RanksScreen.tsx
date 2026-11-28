@@ -1,3 +1,4 @@
+import { useGuideIntro } from '../botVoice';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Crown, Clock, Flame, Search, RefreshCw, X, WifiOff, Share2 } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
@@ -40,6 +41,7 @@ function Avatar({ p, size = 40, ring = '', lazy = false }: { p: UserProfile; siz
 }
 
 export default function RanksScreen() {
+  useGuideIntro('ranks-01'); // first visit: the animal guide explains this screen
   const { user, userProfile } = usePlayAuth();
   const [tab, setTab] = useState<Tab>('global');
   const [data, setData] = useState<Partial<Record<Tab, UserProfile[]>>>({});

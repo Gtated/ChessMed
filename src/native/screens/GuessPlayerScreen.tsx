@@ -1,3 +1,4 @@
+import { useGuideIntro } from '../botVoice';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { countStreakActivity } from '../streakActivity';
 import { useNavigate } from 'react-router-dom';
@@ -54,6 +55,7 @@ function saveRun(uid: string, run: Run | null) {
 }
 
 export default function GuessPlayerScreen() {
+  useGuideIntro('guess-01'); // first visit: the animal guide explains this screen
   const navigate = useNavigate();
   const { user, userProfile, loading: authLoading, refreshProfile } = usePlayAuth();
   const [challenge, setChallenge] = useState<PlayerGuessChallenge | null>(null);

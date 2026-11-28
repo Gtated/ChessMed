@@ -15,7 +15,8 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { addActivityLog, calculateAllowedXp, getIstTodayStr, updateUserProfile } from '../../lib/chessFirebase';
 import type { UserProfile } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
-import SquareSprint, { type SprintLevel, type SprintResult } from '../../components/games/SquareSprint';
+import SquareSprint, { type SprintEvent, type SprintLevel, type SprintResult } from '../../components/games/SquareSprint';
+import { guideHeard, speakGuide, useGuideIntro } from '../botVoice';
 import { GameHeader, SignInCard, useLiveProfile } from '../gameUi';
 import { Skeleton } from '../ui';
 
@@ -36,6 +37,7 @@ const roundsToday = (p: Profile | null | undefined) => {
 };
 
 export default function SquareSprintScreen() {
+  useGuideIntro(['sprint-01', 'sprint-03']); // first visit: Eagle explains the game, then the levels
   const navigate = useNavigate();
   const { user, userProfile, loading } = usePlayAuth();
   const { profileRef, remember } = useLiveProfile();
@@ -62,6 +64,18 @@ export default function SquareSprintScreen() {
   const toggleSound = () => {
     haptics.selection();
     setSoundOn((on) => { try { localStorage.setItem(SOUND_OFF_KEY, on ? '1' : '0'); } catch { /* ignore */ } return !on; });
+  };
+
+  // Eagle's voice: countdown (first Hard round explains the flipped board) and the results line.
+  const onEvent = (e: SprintEvent) => {
+    if (e.type === 'countdown') {
+      if (e.level === 'hard' && !guideHeard('sprint-05')) speakGuide('sprint-05', { once: true });
+      else speakGuide('sprint-04');
+      return;
+    }
+    const p = (profileRef.current || userProfile) as Profile | null;
+    const fifthXpRound = roundsToday(p) + 1 === XP_ROUNDS_PER_DAY; // this round used the last XP round of the day
+    speakGuide(fifthXpRound ? 'sprint-08' : e.newBest ? 'sprint-06' : ['sprint-07a', 'sprint-07b', 'sprint-07c', 'sprint-07d'][e.eagleIndex] || 'sprint-07a');
   };
 
   const onRoundEnd = async (r: SprintResult) => {
@@ -113,6 +127,7 @@ export default function SquareSprintScreen() {
         onToggleSound={toggleSound}
         haptic={(k) => (k === 'error' ? haptics.error() : k === 'success' ? haptics.success() : k === 'selection' ? haptics.selection() : haptics.light())}
         onRoundEnd={onRoundEnd}
+        onEvent={onEvent}
         onBack={() => { haptics.light(); navigate('/play-zone'); }}
         xpNote={xpNote}
       />

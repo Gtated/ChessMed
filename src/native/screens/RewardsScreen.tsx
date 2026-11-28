@@ -1,3 +1,4 @@
+import { useGuideIntro } from '../botVoice';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Zap, Lock, CheckCircle2, ChevronRight, Info, Loader2, Award } from 'lucide-react';
@@ -15,6 +16,7 @@ import { rememberTitleEarned } from '../titleCertificates';
  * No real-world prizes in the app, and XP can never be bought.
  */
 export default function RewardsScreen() {
+  useGuideIntro('rewards-01'); // first visit: the animal guide explains this screen
   const navigate = useNavigate();
   const { user, userProfile, loading, refreshProfile } = usePlayAuth();
   const [authOpen, setAuthOpen] = useState(false);

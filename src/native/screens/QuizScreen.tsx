@@ -1,3 +1,4 @@
+import { useGuideIntro } from '../botVoice';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, XCircle, Flame, Zap, HelpCircle, Clock, ChevronRight } from 'lucide-react';
@@ -28,6 +29,7 @@ const CATEGORY: Record<string, string> = {
 type Result = { correct: boolean; xpDelta: number; streak: number; newBadges: string[] };
 
 export default function QuizScreen() {
+  useGuideIntro('quiz-01'); // first visit: the animal guide explains this screen
   const navigate = useNavigate();
   const { user, userProfile, loading: authLoading, refreshProfile } = usePlayAuth();
   const [quiz, setQuiz] = useState<QuizQuestion | null>(null);

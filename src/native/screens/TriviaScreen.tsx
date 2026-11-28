@@ -1,3 +1,4 @@
+import { useGuideIntro } from '../botVoice';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Brain, Lock, ChevronRight, CheckCircle2, XCircle, Flame, Timer, X, Play } from 'lucide-react';
@@ -39,6 +40,7 @@ function playSfx(ok: boolean) {
 type Phase = 'lobby' | 'playing' | 'score';
 
 export default function TriviaScreen() {
+  useGuideIntro('trivia-01'); // first visit: the animal guide explains this screen
   const navigate = useNavigate();
   const { user, userProfile, loading: authLoading } = usePlayAuth();
   const { profileRef, payFee, remember } = useLiveProfile();

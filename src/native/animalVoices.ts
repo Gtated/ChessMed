@@ -57,8 +57,8 @@ export const BOT_VOICES: Record<BotAnimal, BotVoice> = {
     ttsPitch: 0.9, ttsRate: 0.92,
   },
   eagle: {
-    elevenLabsVoiceId: '9FTUWXd0yHJL1ZiZ71RK',
-    elevenLabsVoiceName: 'Anika - Engaging Teacher',
+    elevenLabsVoiceId: 'bajNon13EdhNMndG3z05',
+    elevenLabsVoiceName: 'Viraj - Energetic and Confident',
     settings: { stability: 0.5, similarity_boost: 0.8, style: 0.35, speed: 1.0 },
     ttsPitch: 1.0, ttsRate: 1.0,
   },

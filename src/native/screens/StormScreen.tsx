@@ -1,3 +1,4 @@
+import { useGuideIntro } from '../botVoice';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chess, Square } from 'chess.js';
@@ -29,6 +30,7 @@ const timeBonusFor = (streak: number) => (streak === 5 ? 3 : streak === 12 ? 5 :
 type Phase = 'lobby' | 'playing' | 'over';
 
 export default function StormScreen() {
+  useGuideIntro('storm-01'); // first visit: the animal guide explains this screen
   const navigate = useNavigate();
   const { user, userProfile, loading: authLoading } = usePlayAuth();
   const { profileRef, payFee, remember } = useLiveProfile();

@@ -1,3 +1,4 @@
+import { useGuideIntro, speakGuide } from '../botVoice';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Heart, Timer, Footprints, Coins, Volume2, VolumeX, X, Play, Trophy, RotateCcw, ChevronRight } from 'lucide-react';
@@ -51,6 +52,7 @@ function coinSound() {
 }
 
 export default function CoinRushScreen() {
+  useGuideIntro('coinrush-01'); // first visit: the animal guide explains this screen
   const navigate = useNavigate();
   const { user, userProfile, loading: authLoading } = usePlayAuth();
   const { profileRef, remember } = useLiveProfile();
@@ -203,7 +205,7 @@ export default function CoinRushScreen() {
     if (hit) { setHitSq(`${r}-${c}`); setTimeout(() => setHitSq(null), 400); loseLife(hit); return; }
 
     if (left.length === 0 && r === level.exitR && c === level.exitC) { clearLevel(newScore, timeLeft, moves); return; }
-    if (left.length === 0 && coins.length > 0) showToast('All coins collected. Run to the castle gate!');
+    if (left.length === 0 && coins.length > 0) { showToast('All coins collected. Run to the castle gate!'); speakGuide('coinrush-03'); }
     if (moves <= 0) loseLife('Out of moves');
   };
 
@@ -333,7 +335,7 @@ export default function CoinRushScreen() {
             <p className="mt-1 text-xl font-bold text-white">{level.name}</p>
             <p className="mt-2 text-sm text-slate-300 leading-relaxed">{level.tips}</p>
             <p className="mt-3 text-xs text-slate-500">{level.moveLimit} moves · {level.timeLimit} s · {level.coins.length} coins</p>
-            <button onClick={() => { haptics.medium(); sound(523, 0.12); setPhase('playing'); }} className="native-press mt-5 px-8 py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center gap-2">
+            <button onClick={() => { haptics.medium(); sound(523, 0.12); setPhase('playing'); if (levelIdx === 0) speakGuide('coinrush-02'); }} className="native-press mt-5 px-8 py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center gap-2">
               <Play className="w-4 h-4 fill-slate-950" /> Go
             </button>
           </div>

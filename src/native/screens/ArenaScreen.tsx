@@ -9,7 +9,7 @@ import { updateUserGamesRating } from '../../lib/chessFirebase';
 import { ChessAiLevel, CHESS_AI_LEVELS } from '../../lib/chessEngineAi';
 import { askBot, askEval } from '../bot/botClient';
 import { useBotReactions } from '../botReactions';
-import { botVoiceOn, setBotVoice } from '../botVoice';
+import { botVoiceOn, setBotVoice, speakGuide, useGuideIntro, LEVEL_ANIMAL } from '../botVoice';
 import type { ReactionEvent } from '../animalVoices';
 import { BOT_BADGE_IDS, highestBeaten, isBotUnlocked, recordBotWin } from '../botProgress';
 import { BOT_BADGES, BadgeEmblem } from '../badges';
@@ -64,6 +64,7 @@ function playAudioNote(type: 'move' | 'check' | 'gameover' | 'start') {
 }
 
 export default function ArenaScreen() {
+  useGuideIntro('arena-01'); // first visit: Bunny welcomes the player to the Arena
   const { user, userProfile, loading: authLoading, refreshProfile } = usePlayAuth();
   const goBack = useGoBack();
 
@@ -401,9 +402,11 @@ export default function ArenaScreen() {
                     haptics.light();
                     const prev = CHESS_AI_LEVELS[(lvl - 1) as ChessAiLevel];
                     setLockedHint(`Beat ${prev.emoji} ${prev.animal} to unlock ${b.emoji} ${b.animal}.`);
+                    speakGuide('arena-locked');
                     return;
                   }
                   haptics.selection(); setLockedHint(null); setAiLevel(lvl);
+                  speakGuide(`arena-${LEVEL_ANIMAL[lvl]}`, { once: true }); // each animal says hello the first time
                 }}
                 aria-label={open ? `${b.animal}, ${b.rating} Elo` : `${b.animal}, locked`}
                 className={`arena-snap native-press relative shrink-0 w-[92px] rounded-2xl py-3 text-center border transition-all ${on ? `${b.colorScheme.activeBg} ring-2 ring-green-500/50` : 'bg-slate-900/70 border-slate-800 text-slate-400'}`}>

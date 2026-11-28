@@ -10,6 +10,7 @@ import { initPush } from './push';
 import { syncStreakWidget, listenForWidgetRoutes } from './streakWidget';
 import AppTour from './AppTour';
 import AppMessagePopup from '../components/AppMessagePopup';
+import { speakGuide } from './botVoice';
 import { App as CapApp } from '@capacitor/app';
 import { Snowflake } from 'lucide-react';
 import { haptics } from '../lib/haptics';
@@ -61,8 +62,8 @@ export default function NativeShell() {
       const r = await checkStreakFreeze(freezeUid);
       if (!r || !r.changed) return;
       await refreshRef.current().catch(() => {});
-      if (r.used > 0) { haptics.success(); setFrozen({ used: r.used, streak: r.streak, left: r.left }); }
-      else if (r.earned) showToast(`❄️ You earned a Streak Freeze! (${r.left}/${MAX_FREEZES})`);
+      if (r.used > 0) { haptics.success(); setFrozen({ used: r.used, streak: r.streak, left: r.left }); speakGuide('freeze-used'); }
+      else if (r.earned) { showToast(`❄️ You earned a Streak Freeze! (${r.left}/${MAX_FREEZES})`); speakGuide('freeze-earned'); }
     } catch { /* offline: try again next time */ }
   };
   // Re-check when the streak number changes too, so a freeze earned at day 7 shows right after the quiz.

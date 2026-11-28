@@ -1,5 +1,5 @@
 /**
- * App-only: makes the Arena animals talk.
+ * App-only: makes the Arena animals talk, and plays the guide lines (walkthroughs, game intros: speakGuide).
  *  1. The animal's ElevenLabs clip at /audio/bots/<animal>/<event>-<index>.mp3 is played
  *     (made by scripts/generate-bot-voices.mjs, shipped inside the app).
  *  2. Only if that clip is missing, the phone's text-to-speech says the line (@capacitor-community/text-to-speech)
@@ -7,9 +7,12 @@
  * Only one line plays at a time: a new line always stops the one before it.
  * The "voice" switch in the Arena is saved on the phone (default on).
  */
+import { useEffect } from 'react';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { BOT_VOICES, type BotAnimal, type ReactionEvent } from './animalVoices';
 import BOT_CLIPS from './botClips.json';
+import GUIDE_CLIP_LIST from './guideClips.json';
+import { GUIDE_LINE_BY_ID } from './guideVoices';
 
 export const BOT_VOICE_OFF_KEY = 'chessmed_bot_voice_off';
 export const botVoiceOn = (): boolean => { try { return localStorage.getItem(BOT_VOICE_OFF_KEY) !== '1'; } catch { return true; } };
@@ -44,10 +47,10 @@ let lang: string | null = null;
 
 // ---- Male / female voice per animal -------------------------------------------------------------
 // The phone's engine has several English voices. Bear and Lion use a male voice (deep and heavy),
-// Bunny and Fox a female one (light), Eagle keeps the phone's default. If no matching voice is on the phone,
+// Bunny and Fox a female one (light), Eagle male too (new voice Nov 2026). If no matching voice is on the phone,
 // the animal uses the default voice. Pitch/rate are ttsPitch/ttsRate from animalVoices.ts either way.
 type Gender = 'male' | 'female';
-const ANIMAL_GENDER: Partial<Record<BotAnimal, Gender>> = { bunny: 'female', fox: 'female', bear: 'male', lion: 'male' };
+const ANIMAL_GENDER: Partial<Record<BotAnimal, Gender>> = { bunny: 'female', fox: 'female', bear: 'male', eagle: 'male', lion: 'male' };
 // Google Speech Services voice codes (the part after "-x-" in e.g. "en-in-x-end-local").
 const GOOGLE_MALE = new Set(['iol', 'iom', 'tpd', 'enc', 'end', 'gbb', 'gbd', 'rjs', 'aub', 'aud']);
 const GOOGLE_FEMALE = new Set(['sfg', 'iob', 'iog', 'tpc', 'tpf', 'ahp', 'cxx', 'ena', 'gba', 'gbc', 'gbg', 'aua', 'auc', 'afh']);
@@ -117,6 +120,63 @@ export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, inde
     if (await playClip(url, () => token === speakToken)) return;
     console.warn('[voice] clip could not play, using speech:', url);
   }
+  await speakText(animal, text, token);
+}
+
+// ---- Guide lines (walkthroughs and game intros, src/native/guideVoices.ts) ------------------------
+const GUIDE_CLIPS = new Set<string>(GUIDE_CLIP_LIST as string[]);
+const GUIDE_HEARD_KEY = 'cm_guide_heard';
+const readHeard = (): string[] => { try { return JSON.parse(localStorage.getItem(GUIDE_HEARD_KEY) || '[]'); } catch { return []; } };
+
+/** True once this guide line has been played on this phone (for "first time" lines). */
+export const guideHeard = (id: string): boolean => readHeard().includes(id);
+
+/**
+ * Says one guide line in its animal's voice: the ElevenLabs clip /audio/guide/<id>.mp3, or phone speech if
+ * the clip is missing. Follows the same voice on/off switch as the Arena. Stops any line still playing.
+ * once: only the first time on this phone (the line is remembered as heard even when the voice is off).
+ * Resolves when the line has finished: true if it ended by itself (or was skipped), false if another line
+ * or stopBotVoice() cut it off - so callers can play lines one after another.
+ */
+export async function speakGuide(id: string, opts: { once?: boolean } = {}): Promise<boolean> {
+  const line = GUIDE_LINE_BY_ID[id];
+  if (!line) return true;
+  if (opts.once) {
+    const heard = readHeard();
+    if (heard.includes(id)) return true;
+    try { localStorage.setItem(GUIDE_HEARD_KEY, JSON.stringify([...heard, id])); } catch { /* ignore */ }
+  }
+  if (!botVoiceOn()) return true;
+  stopBotVoice();
+  const token = speakToken;
+  if (GUIDE_CLIPS.has(id)) {
+    if (await playClip(`/audio/guide/${id}.mp3`, () => token === speakToken)) {
+      const a = current;
+      if (a && token === speakToken) {
+        await new Promise<void>((done) => {
+          a.addEventListener('ended', () => done(), { once: true });
+          a.addEventListener('pause', () => done(), { once: true });
+          a.addEventListener('error', () => done(), { once: true });
+        });
+      }
+      return token === speakToken;
+    }
+    console.warn('[voice] guide clip could not play, using speech:', id);
+  }
+  await speakText(line.animal, line.text, token);
+  return token === speakToken;
+}
+
+/** Says several guide lines one after another (stops if something else starts talking). */
+export async function speakGuides(ids: string[], opts: { once?: boolean } = {}): Promise<void> {
+  for (let k = 0; k < ids.length; k++) {
+    if (!(await speakGuide(ids[k], opts))) return;
+    if (k < ids.length - 1) await new Promise((r) => setTimeout(r, 350));
+  }
+}
+
+/** Phone text-to-speech in the animal's voice (used when a clip is missing or can't play). */
+async function speakText(animal: BotAnimal, text: string, token: number): Promise<void> {
   if (token !== speakToken) return;
   const v = BOT_VOICES[animal];
   const gender = ANIMAL_GENDER[animal];
@@ -140,4 +200,19 @@ export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, inde
     lang = 'en-US'; // en-IN voice missing or broken on this phone
     await TextToSpeech.speak({ ...opts, lang }).catch(() => {});
   }
+}
+
+/**
+ * Screen intro: says a guide line the first time this screen opens on this phone (after a short pause so the
+ * screen appears first). Leaving the screen stops it. Pass enabled=false to wait (e.g. until loaded).
+ */
+export function useGuideIntro(id: string | string[], enabled = true, delayMs = 700): void {
+  const key = Array.isArray(id) ? id.join(',') : id;
+  useEffect(() => {
+    const ids = key.split(',').filter((x) => !guideHeard(x));
+    if (!enabled || ids.length === 0) return;
+    const t = window.setTimeout(() => { speakGuides(ids, { once: true }); }, delayMs);
+    return () => window.clearTimeout(t);
+  }, [key, enabled, delayMs]);
+  useEffect(() => () => stopBotVoice(), []);
 }

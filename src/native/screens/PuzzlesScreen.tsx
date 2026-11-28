@@ -1,3 +1,4 @@
+import { useGuideIntro } from '../botVoice';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { countStreakActivity } from '../streakActivity';
 import { Chess, Square } from 'chess.js';
@@ -28,6 +29,7 @@ const PIECE: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 
 const wasSolved = (id: string) => { try { return localStorage.getItem(`chessmed_lichess_solved_${id}`) === 'true'; } catch { return false; } };
 
 export default function PuzzlesScreen() {
+  useGuideIntro('puzzles-01'); // first visit: the animal guide explains this screen
   const { user, userProfile, refreshProfile, loading: authLoading } = usePlayAuth();
   const { payFee } = useLiveProfile();
   const [started, setStarted] = useState(false);

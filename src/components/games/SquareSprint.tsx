@@ -60,9 +60,16 @@ const SOUNDS = {
 type Haptic = 'light' | 'error' | 'success' | 'selection';
 type Phase = 'start' | 'countdown' | 'playing' | 'results';
 
+/** Moments the host can react to (e.g. the app's Eagle voice). eagleIndex = which EAGLE_LINES line is shown. */
+export type SprintEvent =
+  | { type: 'countdown'; level: SprintLevel }
+  | { type: 'results'; level: SprintLevel; newBest: boolean; eagleIndex: number };
+
 export default function SquareSprint({
-  bests, soundOn, onToggleSound, haptic, onRoundEnd, onBack, xpNote,
+  bests, soundOn, onToggleSound, haptic, onRoundEnd, onBack, xpNote, onEvent,
 }: {
+  /** Optional: told when the countdown starts and when the results show. */
+  onEvent?: (e: SprintEvent) => void;
   /** Personal best score per level. */
   bests: Partial<Record<SprintLevel, number>>;
   soundOn: boolean;
@@ -111,6 +118,7 @@ export default function SquareSprint({
     setFlipped(false); setResult(null); setSaved(null);
     setPrevBest(bests[level] || 0);
     setCount(3); setPhase('countdown'); sound('tick');
+    onEvent?.({ type: 'countdown', level });
   };
   useEffect(() => {
     if (phase !== 'countdown') return;
@@ -143,7 +151,9 @@ export default function SquareSprint({
     const { score: s, attempts: a, bestStreak: b } = live.current;
     const r: SprintResult = { level, score: s, attempts: a, accuracy: a ? Math.round((s / a) * 100) : 0, bestStreak: b };
     setResult(r);
-    setEagleLine(EAGLE_LINES[Math.floor(Math.random() * EAGLE_LINES.length)]);
+    const eagleIndex = Math.floor(Math.random() * EAGLE_LINES.length);
+    setEagleLine(EAGLE_LINES[eagleIndex]);
+    onEvent?.({ type: 'results', level, newBest: s > prevBest && s > 0, eagleIndex }); // same test as the "New personal best!" label
     if (onRoundEnd) {
       setSaved('saving');
       Promise.resolve(onRoundEnd(r)).then((x) => setSaved(x || null), () => setSaved({ xp: 0, note: 'Could not save this round.' }));

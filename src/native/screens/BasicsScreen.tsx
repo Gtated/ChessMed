@@ -6,7 +6,14 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
 import { haptics } from '../../lib/haptics';
 import { GameHeader, BottomSheet, useLiveProfile } from '../gameUi';
+import { guideHeard, speakGuide, stopBotVoice } from '../botVoice';
 import '../arena.css';
+
+// Bear's first-time intro for each topic (src/native/guideVoices.ts). Lesson lines use the stage id (rook-1...).
+const TOPIC_INTRO: Record<string, string> = {
+  rook: 'basics-rook', bishop: 'basics-bishop', queen: 'basics-queen', king: 'basics-king',
+  knight: 'basics-knight', pawn: 'basics-pawn', capture: 'basics-capture', checkmate: 'basics-mate',
+};
 
 /**
  * App version of Chess Basics. Lessons (CHESS_BASICS_TOPICS), move rules, star rating, fail rules, saved
@@ -129,6 +136,21 @@ export default function BasicsScreen() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(resetStage, [stage]);
 
+  // Bear's voice: the topic intro the first time, then this lesson's instruction. Leaving the screen stops it.
+  useEffect(() => {
+    let off = false;
+    const t = window.setTimeout(async () => {
+      const intro = TOPIC_INTRO[topic.id];
+      if (intro && !guideHeard(intro)) {
+        if (!(await speakGuide(intro, { once: true }))) return;
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      if (!off) speakGuide(stage.id);
+    }, 500);
+    return () => { off = true; window.clearTimeout(t); };
+  }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => stopBotVoice(), []);
+
   // Keep the active topic chip in view.
   useEffect(() => {
     topicsRef.current?.querySelector<HTMLElement>(`[data-topic="${topic.id}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
@@ -154,7 +176,7 @@ export default function BasicsScreen() {
   const complete = async (moveCount: number) => {
     // Same star rule as the website: optimal = 3, one extra move = 2, more = 1.
     const stars = moveCount <= stage.optimalMoves ? 3 : moveCount === stage.optimalMoves + 1 ? 2 : 1;
-    sound(880, 0.25); haptics.success();
+    sound(880, 0.25); haptics.success(); speakGuide('basics-done');
     const prev = progress[stage.id];
     setProgress({
       ...progress,
@@ -209,7 +231,7 @@ export default function BasicsScreen() {
       if (!reachable) reason = 'Pawns only move forward, so the last star can’t be reached any more.';
     }
     if (!reason && topic.id === 'checkmate') reason = 'That move isn’t checkmate. Try another attacking move.';
-    if (reason) { setFailed(reason); sound(140, 0.3); haptics.error(); }
+    if (reason) { setFailed(reason); sound(140, 0.3); haptics.error(); speakGuide(topic.id === 'checkmate' ? 'basics-notmate' : 'basics-pawnstuck'); }
   };
 
   return (

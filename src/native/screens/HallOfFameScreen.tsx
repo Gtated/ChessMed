@@ -3,6 +3,7 @@
  * (Super GM, GM, IM, FM, CM). Each player shows once, under their highest title, sorted by XP.
  * Live from the shared play_users listener (liveRanks.ts). Sample "legend" players are never listed.
  */
+import { useGuideIntro } from '../botVoice';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Crown, WifiOff, ChevronRight, Sparkles } from 'lucide-react';
@@ -26,6 +27,7 @@ const STYLE: Record<TitleId, { icon: string; ring: string; head: string; glow: s
 };
 
 export default function HallOfFameScreen() {
+  useGuideIntro('hof-01'); // first visit: the animal guide explains this screen
   const navigate = useNavigate();
   const { user, userProfile } = usePlayAuth();
   const [fame, setFame] = useState<FameGroup[] | null>(null);

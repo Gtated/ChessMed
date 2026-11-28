@@ -10,6 +10,7 @@ import { X } from 'lucide-react';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
 import { TITLES, TitleBadge } from './titles';
+import { speakGuide, stopBotVoice } from './botVoice';
 
 const DONE_KEY = 'cm_app_tour_v1';
 export const START_TOUR_EVENT = 'cm:start-tour';
@@ -126,6 +127,10 @@ function buildSteps(signedIn: boolean): Step[] {
   ];
 }
 
+// Bunny's voice line for each step (src/native/guideVoices.ts). The starter-pack step has none.
+const stepVoice = (i: number, signedIn: boolean): string | null =>
+  ['tour-01', null, 'tour-02', 'tour-03', 'tour-04', 'tour-05', 'tour-06', 'tour-07', signedIn ? 'tour-08a' : 'tour-08b'][i] ?? null;
+
 type Box = { top: number; left: number; width: number; height: number };
 
 function findTarget(ids?: string[]): HTMLElement | null {
@@ -166,12 +171,20 @@ export default function AppTour({ signedIn, ready }: { signedIn: boolean; ready:
 
   const finish = useCallback(() => {
     try { localStorage.setItem(DONE_KEY, '1'); } catch { /* ignore */ }
+    stopBotVoice();
     setOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const next = () => { haptics.selection(); if (last) finish(); else setI((x) => x + 1); };
   const back = () => { haptics.selection(); setI((x) => Math.max(0, x - 1)); };
+
+  // Bunny reads each step out loud (a new step stops the line before it).
+  useEffect(() => {
+    if (!open) return;
+    const id = stepVoice(i, signedIn);
+    if (id) speakGuide(id); else stopBotVoice();
+  }, [open, i, signedIn]);
 
   // Android back: previous step, or close on the first one.
   useEffect(() => {
@@ -180,7 +193,7 @@ export default function AppTour({ signedIn, ready }: { signedIn: boolean; ready:
   }, [open, i, finish]);
 
   // Leaving Home (e.g. a notification opened another screen) closes the tour without marking it done.
-  useEffect(() => { if (open && pathname !== '/') setOpen(false); }, [pathname, open]);
+  useEffect(() => { if (open && pathname !== '/') { stopBotVoice(); setOpen(false); } }, [pathname, open]);
 
   // Measure the highlighted element (scrolling it into view first), and keep it measured.
   useLayoutEffect(() => {
