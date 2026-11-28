@@ -460,3 +460,12 @@ html.native-app {
 }
 @keyframes hof-sweep { 0% { background-position: 150% 0; } 60%, 100% { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .hof-card::after { animation: none; } }
+
+/* Admin promo pop-up (src/components/AppMessagePopup.tsx, shared with the website):
+   keep the card clear of the status bar / gesture bar. Its inline styles need !important to override. */
+.native-app-message > [role="dialog"] {
+  padding: calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px) !important;
+}
+.native-app-message > [role="dialog"] > div {
+  max-height: 100% !important;
+}

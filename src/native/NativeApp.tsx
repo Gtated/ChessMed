@@ -72,6 +72,8 @@ export default function NativeApp() {
             {/* Google Play: no real-money purchases in the app. The paid (₹) Puzzle Tournament stays website-only. */}
             <Route path="play-zone/puzzle-tournament" element={<Navigate to="/play-zone" replace />} />
             <Route path="puzzle-tournament" element={<Navigate to="/play-zone" replace />} />
+            {/* The paid (₹199) tournament sign-up is website-only too. */}
+            <Route path="tournament-registration" element={<Navigate to="/play-zone" replace />} />
             <Route path="play-zone/coin-rush" element={<CoinRushScreen />} />
             <Route path="play-zone/square-sprint" element={<SquareSprintScreen />} />
 
@@ -96,6 +98,7 @@ export default function NativeApp() {
             <Route path="me/contact" element={<ContactScreen />} />
             {/* Website pages people may reach by link: show the in-app versions instead */}
             <Route path="book-free-trial" element={<Navigate to="/me/book-class" replace />} />
+            <Route path="online-chess-classes-for-kids" element={<Navigate to="/me/book-class" replace />} />
             <Route path="contact" element={<Navigate to="/me/contact" replace />} />
             <Route path="me/certificates" element={<CertificatesScreen />} />
             <Route path="me/verify" element={<VerifyScreen />} />

@@ -2,12 +2,13 @@ import { StrictMode } from 'react';
 import type { Root } from 'react-dom/client';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { installNativeFetch } from './runtime';
+import { installNativeFetch, installNativeWindowOpen } from './runtime';
 
 /** Called from src/main.tsx only when running inside the Android app. */
 export async function bootNative(root: Root): Promise<void> {
   const bootStart = performance.now();
   installNativeFetch();
+  installNativeWindowOpen();
   document.documentElement.classList.add('native-app');
 
   // Open connections to the profile-picture servers early so avatars appear faster.

@@ -9,6 +9,7 @@ import { useNativeBackButton } from './backButton';
 import { initPush } from './push';
 import { syncStreakWidget, listenForWidgetRoutes } from './streakWidget';
 import AppTour from './AppTour';
+import AppMessagePopup from '../components/AppMessagePopup';
 import { App as CapApp } from '@capacitor/app';
 import { Snowflake } from 'lucide-react';
 import { haptics } from '../lib/haptics';
@@ -111,6 +112,10 @@ export default function NativeShell() {
       {!hideNav && <BottomNav />}
       <OfflineIndicator />
       <Toast message={toast} />
+      {/* Admin promo pop-ups (same component as the website). Sits above the tab bar; CSS adds safe areas. */}
+      <div className="native-app-message">
+        <AppMessagePopup platform="app" />
+      </div>
       {frozen && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 px-6" role="dialog" aria-modal="true" onClick={() => setFrozen(null)}>
           <div className="w-full max-w-sm rounded-3xl bg-slate-900 border border-sky-400/40 p-6 text-center" onClick={(e) => e.stopPropagation()}>

@@ -42,3 +42,26 @@ export function installNativeFetch(): void {
     return originalFetch(input as any, init);
   }) as typeof window.fetch;
 }
+
+/**
+ * window.open(...) of an outside https:// page does nothing useful in the app's WebView, so open it with
+ * Capacitor's in-app browser (Chrome Custom Tab) instead. Used by shared website components such as
+ * AppMessagePopup, which can stay identical to the website. Other URLs fall through to the original.
+ */
+export function installNativeWindowOpen(): void {
+  const w = window as any;
+  if (w.__chessmedOpenPatched) return;
+  w.__chessmedOpenPatched = true;
+
+  const originalOpen = window.open.bind(window);
+  window.open = ((url?: string | URL, target?: string, features?: string) => {
+    const href = url ? String(url) : '';
+    if (/^https:\/\//i.test(href)) {
+      import('@capacitor/browser')
+        .then(({ Browser }) => Browser.open({ url: href }))
+        .catch(() => originalOpen(href, target, features));
+      return null;
+    }
+    return originalOpen(url as any, target, features);
+  }) as typeof window.open;
+}
