@@ -161,6 +161,22 @@ export default function ChessBoard({
     if (shapes && cgRef.current) cgRef.current.setAutoShapes(toDrawShapes(shapes));
   }, [shapesKey, chess.fen()]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Lesson boards: text above the board (hints, Lion's bubble) can push it down without a scroll or resize,
+  // and Chessground would keep the old position, so taps land on the wrong squares. Re-measure the board on
+  // every touch (capture phase = before Chessground handles it). Only with the lesson props: the website never passes them.
+  const lessonBoard = !!shapes || !!onSquareTap;
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!lessonBoard || !el) return;
+    const remeasure = () => { (cgRef.current as any)?.state?.dom?.bounds?.clear?.(); };
+    el.addEventListener('touchstart', remeasure, { capture: true, passive: true });
+    el.addEventListener('mousedown', remeasure, { capture: true });
+    return () => {
+      el.removeEventListener('touchstart', remeasure, { capture: true } as any);
+      el.removeEventListener('mousedown', remeasure, { capture: true } as any);
+    };
+  }, [lessonBoard]);
+
   // Handle unmounting cleanups safely
   useEffect(() => {
     return () => {
