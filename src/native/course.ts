@@ -7,6 +7,7 @@
  */
 import { CHESS_BASICS_TOPICS, type UserBasicsProgress } from '../data/chessBasicsData';
 import type { BotAnimal } from './animalVoices';
+import { LESSONS } from './lessonData';
 
 export interface CourseLesson {
   id: string;
@@ -15,7 +16,7 @@ export interface CourseLesson {
   description: string;
   route: string | null;
   /** Built lessons that save progress on the phone. */
-  progress?: 'basics';
+  progress?: 'basics' | 'lesson';
 }
 
 export interface CourseLevel {
@@ -37,8 +38,8 @@ export const COURSE: CourseLevel[] = [
     title: 'Level 1',
     lessons: [
       { id: 'basics', title: 'Chess Basics', teacher: 'bear', description: 'how every piece moves', route: '/play-zone/basics', progress: 'basics' },
-      { id: 'check', title: 'Check', teacher: 'lion', description: 'attack the King', route: null },
-      { id: 'checkmate', title: 'Checkmate', teacher: 'lion', description: 'trap the King to win', route: null },
+      { id: 'check', title: 'Check', teacher: 'lion', description: 'attack the King', route: '/learn/check', progress: 'lesson' },
+      { id: 'checkmate', title: 'Checkmate', teacher: 'lion', description: 'trap the King to win', route: '/learn/checkmate', progress: 'lesson' },
       { id: 'cpr', title: 'Defending check (CPR)', teacher: 'bear', description: 'Capture, Protect, Run', route: null },
       { id: 'hanging', title: 'Hanging pieces', teacher: 'fox', description: 'never leave a piece unguarded', route: null },
       { id: 'castling', title: 'Castling', teacher: 'bunny', description: 'keep your King safe', route: null },
@@ -73,9 +74,37 @@ function readBasics(): UserBasicsProgress {
   try { return JSON.parse(localStorage.getItem(BASICS_KEY) || '{}') || {}; } catch { return {}; }
 }
 
+/** Learn lessons (LessonScreen.tsx): saved on the phone as { [lessonId]: { step, finished, stars } }. */
+export const LESSON_PROGRESS_KEY = 'cm_lesson_progress';
+export interface SavedLesson {
+  /** Step to continue at (0-based). */
+  step: number;
+  finished: boolean;
+  /** Best stars so far (0 until finished once). */
+  stars: number;
+  /** This run so far: a hint was used / an answer was shown (so leaving and coming back keeps the star count honest). */
+  usedHint?: boolean;
+  shown?: boolean;
+}
+export function readLessonProgress(): Record<string, SavedLesson | undefined> {
+  try { return JSON.parse(localStorage.getItem(LESSON_PROGRESS_KEY) || '{}') || {}; } catch { return {}; }
+}
+export function saveLessonProgress(id: string, p: SavedLesson): void {
+  try { localStorage.setItem(LESSON_PROGRESS_KEY, JSON.stringify({ ...readLessonProgress(), [id]: p })); } catch { /* ignore */ }
+}
+
 /** Progress of a built lesson (null for "Coming soon" lessons). Read fresh each call (it lives in localStorage). */
 export function lessonProgress(l: CourseLesson): LessonProgress | null {
   if (!l.route) return null;
+  if (l.progress === 'lesson') {
+    const total = LESSONS[l.id]?.steps.length || 1;
+    const saved = readLessonProgress()[l.id];
+    const finished = !!saved?.finished;
+    return {
+      done: finished ? total : Math.min(total, saved?.step || 0), total,
+      stars: saved?.stars || 0, maxStars: 3, finished, continueTo: l.route,
+    };
+  }
   if (l.progress !== 'basics') return { done: 0, total: 1, stars: 0, maxStars: 0, finished: false, continueTo: l.route };
   const saved = readBasics() as Record<string, { completed?: boolean; stars?: number } | undefined>;
   const stages = CHESS_BASICS_TOPICS.flatMap((t) => t.stages.map((s) => ({ topic: t.id, id: s.id })));

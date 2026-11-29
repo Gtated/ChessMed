@@ -37,7 +37,16 @@ interface ChessBoardProps {
   interactive: boolean;
   theme?: 'green' | 'gold' | 'wood';
   movableColor?: 'white' | 'black' | 'both' | 'none';
+  /** Optional (app lessons): arrows (with dest) / circles (without) drawn on the board. Players can't draw their own then. */
+  shapes?: BoardShape[];
+  /** Optional (app lessons): fires when a square is tapped, even when the board isn't interactive. */
+  onSquareTap?: (square: string) => void;
 }
+
+export interface BoardShape { orig: string; dest?: string; brush: 'green' | 'blue' | 'yellow' }
+
+const toDrawShapes = (shapes: BoardShape[]) =>
+  shapes.map((s) => (s.dest ? { orig: s.orig, dest: s.dest, brush: s.brush } : { orig: s.orig, brush: s.brush })) as any;
 
 export default function ChessBoard({
   chess,
@@ -45,7 +54,9 @@ export default function ChessBoard({
   onMove,
   interactive,
   theme = 'green',
-  movableColor
+  movableColor,
+  shapes,
+  onSquareTap
 }: ChessBoardProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cgRef = useRef<Api | null>(null);
@@ -56,6 +67,8 @@ export default function ChessBoard({
   useEffect(() => {
     onMoveRef.current = onMove;
   }, [onMove]);
+  const onSquareTapRef = useRef(onSquareTap);
+  onSquareTapRef.current = onSquareTap;
 
   // Track checking king's square name
   const checkSquare = useMemo(() => {
@@ -122,7 +135,10 @@ export default function ChessBoard({
         highlight: {
           lastMove: true,
           check: true
-        }
+        },
+        // Only when the optional lesson props are given (the website never passes them).
+        ...(shapes ? { drawable: { enabled: false, visible: true, autoShapes: toDrawShapes(shapes) } } : {}),
+        ...(onSquareTap ? { events: { select: (key: string) => onSquareTapRef.current?.(key) } } : {})
       });
     } else {
       // Direct state update patch to avoid resetting whole instance container elements
@@ -138,6 +154,12 @@ export default function ChessBoard({
       });
     }
   }, [chess, chess.fen(), orientation, interactive, currentTurnColor, finalMovableColor, checkSquare]);
+
+  // Lesson shapes (arrows / circles): redrawn when they or the position change.
+  const shapesKey = shapes ? JSON.stringify(shapes) : '';
+  useEffect(() => {
+    if (shapes && cgRef.current) cgRef.current.setAutoShapes(toDrawShapes(shapes));
+  }, [shapesKey, chess.fen()]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Handle unmounting cleanups safely
   useEffect(() => {

@@ -7,7 +7,7 @@ import AnimalFace from '../AnimalFace';
 import { ANIMAL_NAME, COURSE, CourseLesson, currentLesson, lessonProgress } from '../course';
 
 /**
- * Learn tab: the course path (src/native/course.ts). Level 1 has 8 lessons; only Chess Basics is built so far,
+ * Learn tab: the course path (src/native/course.ts). Level 1 has 8 lessons; Chess Basics, Check and Checkmate are built,
  * the rest show "Coming soon". Level 2 is a dimmed preview. No purchase screen (premium comes later).
  */
 export default function LearnScreen() {

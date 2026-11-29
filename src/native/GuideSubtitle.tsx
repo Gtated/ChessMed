@@ -38,7 +38,8 @@ export default function GuideSubtitle({ navHidden }: { navHidden: boolean }) {
   useEffect(() => { if (live) setShown(live); }, [live]);
   const words = shown ? shown.text.split(/\s+/).filter(Boolean) : [];
   const spoken = useSpokenWords(live, words.length);
-  const inTour = !!shown && shown.id.startsWith('tour-');
+  // The tour's Bunny and the lesson screen's Lion show their own bubble.
+  const inTour = !!shown && (shown.id.startsWith('tour-') || shown.id.startsWith('lesson:'));
   const visible = !!live && !inTour;
   if (!shown || inTour || !on) return null; // muted: gone at once, no slide
 

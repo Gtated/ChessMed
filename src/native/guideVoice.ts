@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import type { BotAnimal } from './animalVoices';
 import GUIDE_CLIP_LIST from './guideClips.json';
 import HINDI_CLIP_LIST from './hindiClips.json';
+import LESSON_CLIP_LIST from './lessonClips.json';
 import { GUIDE_LINE_BY_ID } from './guideVoices';
 import { HINDI_GUIDE_LINES } from './hindiVoices';
 import { voiceLang, voicesOn, VOICE_SETTINGS_EVENT } from './voiceSettings';
@@ -197,6 +198,46 @@ export async function playGuide(id: string, opts: { once?: boolean } = {}): Prom
   const natural = mine === gen && !!el?.ended;
   if (mine === gen) setSubtitle(null);
   return natural;
+}
+
+// ---- Learn lessons (LessonScreen.tsx, lessonData.ts) ------------------------------------------------
+const LESSON_CLIPS = new Set<string>(LESSON_CLIP_LIST as string[]);
+
+/**
+ * Says one lesson line (clip /audio/lessons/<id>.mp3) on the shared player, with the speech bubble.
+ * The bubble's id is "lesson:<id>": the lesson screen shows it beside the animal (GuideSubtitle skips it).
+ * Muted = nothing plays, no bubble, resolves true at once. No clip recorded yet = bubble only, for about
+ * 60 ms per character (at least 2.5 s). No Hindi lessons yet: Hindi speakers hear these English clips.
+ * Resolves true when the line finished by itself, false when a stop or another line cut it off.
+ */
+export async function playLessonLine(id: string, animal: BotAnimal, text: string): Promise<boolean> {
+  if (!voicesOn()) return true;
+  stopAllVoices();
+  const my = gen;
+  const line = { animal, text, id: `lesson:${id}` };
+  if (LESSON_CLIPS.has(id)) {
+    if (await playVoiceClip(`/audio/lessons/${id}.mp3`)) {
+      const mine = gen;
+      setSubtitle(line);
+      await waitVoiceEnd();
+      const natural = mine === gen && !!el?.ended;
+      if (mine === gen) setSubtitle(null);
+      return natural;
+    }
+    if (gen !== my + 1) return false; // something newer started
+    console.warn('[voice] lesson clip could not play:', id);
+  }
+  // Text only: keep the bubble up for a reading time, unless something stops it.
+  const mine = gen;
+  setSubtitle(line);
+  const ms = Math.max(2500, text.length * 60);
+  const t0 = Date.now();
+  await new Promise<void>((resolve) => {
+    const iv = window.setInterval(() => { if (gen !== mine || Date.now() - t0 >= ms) { window.clearInterval(iv); resolve(); } }, 100);
+  });
+  if (gen !== mine) return false;
+  setSubtitle(null);
+  return true;
 }
 
 /** Says several guide lines one after another (stops if something else starts talking). */

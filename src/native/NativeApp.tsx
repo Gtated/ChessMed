@@ -12,6 +12,7 @@ const PlayHubScreen = lazy(() => import('./screens/PlayHubScreen'));
 const RewardsScreen = lazy(() => import('./screens/RewardsScreen'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 const LearnScreen = lazy(() => import('./screens/LearnScreen'));
+const LessonScreen = lazy(() => import('./screens/LessonScreen'));
 const MoreScreen = lazy(() => import('./screens/MoreScreen'));
 const MembershipScreen = lazy(() => import('./screens/MoreScreen').then((m) => ({ default: m.MembershipScreen })));
 const BadgesScreen = lazy(() => import('./screens/BadgesScreen'));
@@ -62,6 +63,7 @@ export default function NativeApp() {
             {/* Learn tab (Chess Basics keeps its URL /play-zone/basics but belongs to the Learn tab) */}
             <Route path="learn" element={<LearnScreen />} />
             <Route path="learn/basics" element={<Navigate to="/play-zone/basics" replace />} />
+            <Route path="learn/:lessonId" element={<LessonScreen />} />
             <Route path="play-zone/basics" element={<BasicsScreen />} />
             <Route path="play-zone/quiz" element={<QuizScreen />} />
             <Route path="play-zone/trivia" element={<TriviaScreen />} />
