@@ -125,7 +125,7 @@ export default function RewardsScreen() {
         </p>
         <p className="mt-1.5 flex items-start gap-1.5">
           <Award className="w-4 h-4 mt-0.5 shrink-0 text-amber-400" />
-          <span>Every title also gives you a personal certificate in Profile › My certificates.</span>
+          <span>Every title also gives you a personal certificate in More › Certificates.</span>
         </p>
       </div>
       <ul className="px-4 space-y-3">

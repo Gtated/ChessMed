@@ -25,7 +25,7 @@ export default function ReferScreen() {
       const r = await completeReferral();
       if (r.rewarded) {
         haptics.success();
-        setMsg({ text: 'You unlocked the Invited Player badge! See it in Profile → Badges.', ok: true });
+        setMsg({ text: 'You unlocked the Invited Player badge! See it in More → Badges.', ok: true });
         refreshProfile().catch(() => {});
         setState(await getReferralState());
       }

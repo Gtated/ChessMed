@@ -2,7 +2,7 @@
  * App-only first-run tour: small step-by-step boxes that point at parts of the app (Home cards, bottom tabs)
  * and explain what ChessMed is and how XP / streaks / titles work (8 steps; Bunny sits on the card and reads
  * each one out loud - hidden while Animal voices is Off, the text card stays).
- * Shown once on the Home screen (remembered on this phone); "How ChessMed works" in Profile replays it.
+ * Shown once on the Home screen (remembered on this phone); "How ChessMed works" in More replays it.
  * Display text only - it does not change any XP rules (numbers come from the existing rules / TITLES list).
  */
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
@@ -72,12 +72,12 @@ function buildSteps(signedIn: boolean): Step[] {
       ),
     },
     {
-      targets: ['tab-rewards'],
+      targets: ['tab-more'],
       emoji: '🏅',
       title: 'Turn XP into titles',
       body: (
         <>
-          In <b>Rewards</b>, use your XP to earn a title. It shows before your name everywhere.
+          In <b>More → Rewards</b>, use your XP to earn a title. It shows before your name everywhere.
           <span className="mt-2 flex flex-wrap gap-1.5">
             {TITLES.map((t) => (
               <span key={t.id} className="flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-200">
@@ -102,10 +102,10 @@ function buildSteps(signedIn: boolean): Step[] {
       body: <>See where you stand. The top XP earner of each day wins the <b>Daily Champion</b> badge.</>,
     },
     {
-      targets: ['tab-profile'],
+      targets: ['tab-more'],
       emoji: '👤',
-      title: 'Your profile',
-      body: <>Your badges, titles and settings. You can watch this tour again from here (<b>How ChessMed works</b>).</>,
+      title: 'More: your profile & settings',
+      body: <>Your profile, badges, certificates and settings. You can watch this tour again from here (<b>How ChessMed works</b>).</>,
     },
     {
       targets: signedIn ? ['continue'] : ['signin'],

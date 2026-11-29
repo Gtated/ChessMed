@@ -1,0 +1,101 @@
+/**
+ * App-only: the Learn tab's course (levels -> lessons). Screens (LearnScreen, Home "Today's lesson") read this
+ * list, so new lessons or Level 2 are added here without changing the screens.
+ *  - `route` null = not built yet ("Coming soon", locked).
+ *  - `progress` = how to read the player's saved progress for a built lesson.
+ * Display only: nothing here awards XP (Chess Basics keeps its own +10 XP per star rule).
+ */
+import { CHESS_BASICS_TOPICS, type UserBasicsProgress } from '../data/chessBasicsData';
+import type { BotAnimal } from './animalVoices';
+
+export interface CourseLesson {
+  id: string;
+  title: string;
+  teacher: BotAnimal;
+  description: string;
+  route: string | null;
+  /** Built lessons that save progress on the phone. */
+  progress?: 'basics';
+}
+
+export interface CourseLevel {
+  id: string;
+  title: string;
+  /** Not open yet: shown as a dimmed "Coming soon" card with its topics. */
+  comingSoon?: boolean;
+  lessons: CourseLesson[];
+  /** Topic names shown on a coming-soon level card. */
+  topics?: string[];
+  certificate?: { title: string; hint: string };
+}
+
+export const ANIMAL_NAME: Record<BotAnimal, string> = { bunny: 'Bunny', fox: 'Fox', bear: 'Bear', eagle: 'Eagle', lion: 'Lion' };
+
+export const COURSE: CourseLevel[] = [
+  {
+    id: 'level-1',
+    title: 'Level 1',
+    lessons: [
+      { id: 'basics', title: 'Chess Basics', teacher: 'bear', description: 'how every piece moves', route: '/play-zone/basics', progress: 'basics' },
+      { id: 'check', title: 'Check', teacher: 'lion', description: 'attack the King', route: null },
+      { id: 'checkmate', title: 'Checkmate', teacher: 'lion', description: 'trap the King to win', route: null },
+      { id: 'cpr', title: 'Defending check (CPR)', teacher: 'bear', description: 'Capture, Protect, Run', route: null },
+      { id: 'hanging', title: 'Hanging pieces', teacher: 'fox', description: 'never leave a piece unguarded', route: null },
+      { id: 'castling', title: 'Castling', teacher: 'bunny', description: 'keep your King safe', route: null },
+      { id: 'values', title: 'Value of pieces', teacher: 'fox', description: 'good trades, bad trades', route: null },
+      { id: 'mate-in-one', title: 'Mate in one', teacher: 'eagle', description: 'find the winning move', route: null },
+    ],
+    certificate: { title: 'Level 1 Certificate', hint: 'Finish all 8 lessons to earn it' },
+  },
+  {
+    id: 'level-2',
+    title: 'Level 2',
+    comingSoon: true,
+    lessons: [],
+    topics: ['Chess notation', 'Stalemate', 'Queen + Rook & double-Rook mate', 'Mate in two', 'Single-Queen checkmate', 'Opening principles'],
+  },
+];
+
+export interface LessonProgress {
+  /** Steps finished / total steps. */
+  done: number;
+  total: number;
+  stars: number;
+  maxStars: number;
+  finished: boolean;
+  /** Where "Continue lesson" opens (the next unfinished step). */
+  continueTo: string;
+}
+
+const BASICS_KEY = 'chessmed_basics_progress'; // same key as BasicsScreen / the website's ChessBasicsArena
+
+function readBasics(): UserBasicsProgress {
+  try { return JSON.parse(localStorage.getItem(BASICS_KEY) || '{}') || {}; } catch { return {}; }
+}
+
+/** Progress of a built lesson (null for "Coming soon" lessons). Read fresh each call (it lives in localStorage). */
+export function lessonProgress(l: CourseLesson): LessonProgress | null {
+  if (!l.route) return null;
+  if (l.progress !== 'basics') return { done: 0, total: 1, stars: 0, maxStars: 0, finished: false, continueTo: l.route };
+  const saved = readBasics() as Record<string, { completed?: boolean; stars?: number } | undefined>;
+  const stages = CHESS_BASICS_TOPICS.flatMap((t) => t.stages.map((s) => ({ topic: t.id, id: s.id })));
+  const done = stages.filter((s) => saved[s.id]?.completed).length;
+  const stars = stages.reduce((a, s) => a + (saved[s.id]?.stars || 0), 0);
+  const next = stages.find((s) => !saved[s.id]?.completed);
+  return {
+    done, total: stages.length, stars, maxStars: stages.length * 3, finished: !next,
+    continueTo: next ? `${l.route}?topic=${next.topic}&stage=${next.id}` : l.route,
+  };
+}
+
+/** The lesson "Continue lesson" points at: the first built lesson that isn't finished (null when all are done). */
+export function currentLesson(): { lesson: CourseLesson; progress: LessonProgress } | null {
+  for (const level of COURSE) {
+    if (level.comingSoon) continue;
+    for (const lesson of level.lessons) {
+      const p = lessonProgress(lesson);
+      if (p && !p.finished) return { lesson, progress: p };
+    }
+  }
+  return null;
+}

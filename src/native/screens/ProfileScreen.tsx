@@ -1,18 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Award, Compass, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Volume2, Languages, Share2, Flame, Users, FileText, Gift } from 'lucide-react';
+import { Award, Compass, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift, Medal } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
 import { Avatar, ScreenHeader, Skeleton } from '../ui';
 import { shareAchievement } from '../share';
-import { getReferralState, ReferralState } from '../referral';
-import { ALL_BADGES, AppBadge, BadgeEmblem, badgeEmoji, earnedBadgeIds } from '../badges';
-import { BottomSheet } from '../gameUi';
+import { ALL_BADGES, earnedBadgeIds } from '../badges';
 import { PlayerName, topTitle } from '../titles';
 import { replayAppTour } from '../AppTour';
-import { setVoiceLang, setVoicesOn, voiceLang, voicesOn, type VoiceLang } from '../voiceSettings';
-import { speakBotLine, stopBotVoice } from '../botVoice';
+import { useReferralState } from './BadgesScreen';
 
 export default function ProfileScreen() {
   const navigate = useNavigate();
@@ -26,31 +23,8 @@ export default function ProfileScreen() {
     if (on) haptics.medium(); // a short buzz so the player feels it is back on
   };
 
-  // Animal voices (guides + Arena) and the language the animals speak. The app itself stays in English.
-  const [voices, setVoices] = useState(voicesOn);
-  const [lang, setLang] = useState<VoiceLang>(voiceLang);
-  const toggleVoices = () => {
-    haptics.selection();
-    const on = !voices;
-    setVoicesOn(on); setVoices(on);
-    if (!on) stopBotVoice();
-  };
-  const chooseLang = (l: VoiceLang) => {
-    haptics.selection();
-    setVoiceLang(l); setLang(l);
-    if (voices) speakBotLine('bunny', 'game_start', 0); // a short sample in the chosen language
-  };
-
-  // Refer & Earn: the row only shows when the server has the feature on; the counts also unlock referral badges.
-  const [referral, setReferral] = useState<ReferralState | null>(null);
-  useEffect(() => {
-    if (!user || user.isAnonymous) { setReferral(null); return; }
-    let alive = true;
-    getReferralState().then((s) => { if (alive) setReferral(s); });
-    return () => { alive = false; };
-  }, [user]);
-  // (Refer & Earn is always listed; the screen itself says "coming soon" until the server has it switched on.)
-  const [badgeOpen, setBadgeOpen] = useState<AppBadge | null>(null);
+  // Referral counts also unlock referral badges (used for the badge count below).
+  const referral = useReferralState();
 
   const open = (path: string) => { haptics.light(); navigate(path); };
 
@@ -60,18 +34,12 @@ export default function ProfileScreen() {
 
   const p = userProfile;
   const earnedIds = earnedBadgeIds(p, referral);
-  // Collected badges first (in list order), then the locked ones.
-  const badgeList = [...ALL_BADGES.filter((b) => earnedIds.has(b.id)), ...ALL_BADGES.filter((b) => !earnedIds.has(b.id))];
   const collected = ALL_BADGES.filter((b) => earnedIds.has(b.id)).length;
   const myName = p ? p.fullName || p.username || 'ChessMed player' : '';
   const myTitle = topTitle(p)?.short;
   const shareStreak = () => p && shareAchievement({
     emoji: '🔥', big: `${p.streak} day${p.streak === 1 ? '' : 's'}`, label: 'daily chess streak', name: myName, title: myTitle,
     message: `🔥 I'm on a ${p.streak}-day chess streak on ChessMed! Join me and earn XP and chess titles.`,
-  });
-  const shareBadge = (b: AppBadge) => shareAchievement({
-    emoji: badgeEmoji(b), big: b.title, label: b.description.replace(/\s*\(.*?\)\s*/g, ' ').trim(), name: myName, title: myTitle,
-    message: `${badgeEmoji(b)} I just earned the "${b.title}" badge on ChessMed!`,
   });
 
   return (
@@ -107,57 +75,15 @@ export default function ProfileScreen() {
         <CalendarCheck className="w-5 h-5" /> Book a free class
       </button>
 
+      {/* The full badge list has its own page in More now. */}
       {p && (
-        <section className="mx-4 mt-3 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="text-base font-bold text-white">Badges</h2>
-            <span className="text-xs font-semibold text-green-400">{collected} of {ALL_BADGES.length} collected</span>
-          </div>
-          <div className="mt-2 h-1.5 rounded-full bg-slate-800 overflow-hidden">
-            <div className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-300" style={{ width: `${(collected / ALL_BADGES.length) * 100}%` }} />
-          </div>
-          <ul className="mt-4 grid grid-cols-3 sm:grid-cols-5 gap-x-2 gap-y-4">
-            {badgeList.map((b) => {
-              const has = earnedIds.has(b.id);
-              return (
-                <li key={b.id}>
-                  <button onClick={() => { haptics.light(); setBadgeOpen(b); }} className="native-press w-full flex flex-col items-center text-center">
-                    <BadgeEmblem badge={b} size={64} locked={!has} />
-                    <span className={`mt-1.5 text-[11px] font-semibold leading-tight line-clamp-2 ${has ? 'text-white' : 'text-slate-500'}`}>{b.title}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mt-3 text-xs text-slate-500 text-center">Tap a badge to see how to earn it{collected > 0 ? ' or share it' : ''}.</p>
-        </section>
+        <button onClick={() => open('/more/badges')} className="native-press mx-4 mt-3 w-[calc(100%-2rem)] rounded-2xl bg-slate-900/80 border border-slate-800 px-4 py-3 flex items-center gap-3 text-left">
+          <Medal className="w-5 h-5 text-amber-400" />
+          <span className="flex-1 text-white font-semibold">{collected} badge{collected === 1 ? '' : 's'}</span>
+          <span className="text-xs text-slate-400">See all</span>
+          <ChevronRight className="w-4 h-4 text-slate-500" />
+        </button>
       )}
-
-      <BottomSheet open={!!badgeOpen} onClose={() => setBadgeOpen(null)}>
-        {badgeOpen && (() => {
-          const b = badgeOpen;
-          const has = earnedIds.has(b.id);
-          const isReferral = b.id.startsWith('ref_');
-          return (
-            <div className="text-center">
-              <div className="flex justify-center"><BadgeEmblem badge={b} size={120} locked={!has} /></div>
-              <p className="mt-3 text-xl font-extrabold text-white">{b.title}</p>
-              <p className={`mt-1 text-xs font-bold tracking-wider ${has ? 'text-green-400' : 'text-slate-500'}`}>{has ? 'COLLECTED' : 'LOCKED'}</p>
-              <p className="mt-2 text-sm text-slate-300">{has ? b.description : `How to earn it: ${b.description}`}</p>
-              {has ? (
-                <button onClick={() => shareBadge(b)} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
-                  <Share2 className="w-4 h-4" /> Share this badge
-                </button>
-              ) : isReferral && b.id !== 'ref_joined' ? (
-                <button onClick={() => { setBadgeOpen(null); open('/me/refer'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
-                  <Users className="w-4 h-4" /> Invite friends
-                </button>
-              ) : null}
-              <button onClick={() => setBadgeOpen(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
-            </div>
-          );
-        })()}
-      </BottomSheet>
 
       <Group title="Your account">
         <Row icon={<UserCog />} label="Your details" hint={p && user && !user.isAnonymous && !p.phone ? 'Add your phone number' : undefined} onClick={() => open('/me/details')} />
@@ -179,33 +105,7 @@ export default function ProfileScreen() {
             </span>
           </button>
         </li>
-        <li>
-          <button role="switch" aria-checked={voices} onClick={toggleVoices} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
-            <span className="text-green-500"><Volume2 className="w-5 h-5" /></span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-white">Animal voices</span>
-              <span className="block text-xs text-slate-500">Guides and Arena animals talk to you</span>
-            </span>
-            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${voices ? 'bg-green-500' : 'bg-slate-700'}`}>
-              <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${voices ? 'left-6' : 'left-1'}`} />
-            </span>
-          </button>
-        </li>
-        <li className="flex items-center gap-3 px-4 py-3.5">
-          <span className="text-green-500"><Languages className="w-5 h-5" /></span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-white">Voice language</span>
-            <span className="block text-xs text-slate-500">Only the animals' voices. The app stays in English.</span>
-          </span>
-          <span role="radiogroup" aria-label="Voice language" className="shrink-0 flex rounded-full bg-slate-800 p-0.5">
-            {([['en', 'English'], ['hi', 'हिन्दी']] as const).map(([id, label]) => (
-              <button key={id} role="radio" aria-checked={lang === id} onClick={() => chooseLang(id)}
-                className={`native-press px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${lang === id ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}`}>
-                {label}
-              </button>
-            ))}
-          </span>
-        </li>
+        {/* Animal voices + voice language moved to More -> Settings. */}
       </Group>
 
       {/* Everything here stays inside the app (no website links, so players can't reach paid website pages). */}

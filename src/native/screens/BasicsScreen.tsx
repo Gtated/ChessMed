@@ -116,7 +116,8 @@ export default function BasicsScreen() {
     () => CHESS_BASICS_TOPICS.find((t) => t.id === params.get('topic')) || CHESS_BASICS_TOPICS[0],
     [params],
   );
-  const [stageIdx, setStageIdx] = useState(0);
+  // Learn tab / Home "Continue lesson" open /play-zone/basics?topic=rook&stage=rook-3 (the next unfinished lesson).
+  const [stageIdx, setStageIdx] = useState(() => Math.max(0, topic.stages.findIndex((s) => s.id === params.get('stage'))));
   const stage = topic.stages[stageIdx] || topic.stages[0];
 
   const [pos, setPos] = useState(stage.startSquare);

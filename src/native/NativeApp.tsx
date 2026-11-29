@@ -11,6 +11,10 @@ const HomeScreen = lazy(() => import('./screens/HomeScreen'));
 const PlayHubScreen = lazy(() => import('./screens/PlayHubScreen'));
 const RewardsScreen = lazy(() => import('./screens/RewardsScreen'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
+const LearnScreen = lazy(() => import('./screens/LearnScreen'));
+const MoreScreen = lazy(() => import('./screens/MoreScreen'));
+const MembershipScreen = lazy(() => import('./screens/MoreScreen').then((m) => ({ default: m.MembershipScreen })));
+const BadgesScreen = lazy(() => import('./screens/BadgesScreen'));
 
 const DetailsScreen = lazy(() => import('./screens/DetailsScreen'));
 const ReferScreen = lazy(() => import('./screens/ReferScreen'));
@@ -53,9 +57,10 @@ export default function NativeApp() {
           <Route element={<NativeShell />}>
             <Route index element={<HomeScreen />} />
 
-            {/* Play (the old Learn tab's games now live in the Play hub) */}
+            {/* Play */}
             <Route path="play-zone" element={<PlayHubScreen />} />
-            <Route path="learn" element={<Navigate to="/play-zone" replace />} />
+            {/* Learn tab (Chess Basics keeps its URL /play-zone/basics but belongs to the Learn tab) */}
+            <Route path="learn" element={<LearnScreen />} />
             <Route path="learn/basics" element={<Navigate to="/play-zone/basics" replace />} />
             <Route path="play-zone/basics" element={<BasicsScreen />} />
             <Route path="play-zone/quiz" element={<QuizScreen />} />
@@ -88,7 +93,13 @@ export default function NativeApp() {
             <Route path="play/shop" element={<Navigate to="/rewards" replace />} />
             <Route path="play-zone/shop" element={<Navigate to="/rewards" replace />} />
 
-            {/* Profile */}
+            {/* More tab (Rewards and Profile are opened from here now) */}
+            <Route path="more" element={<MoreScreen />} />
+            <Route path="more/badges" element={<BadgesScreen />} />
+            <Route path="more/membership" element={<MembershipScreen />} />
+            <Route path="more/hall-of-fame" element={<HallOfFameScreen />} />
+
+            {/* Profile (opened from More) */}
             <Route path="me" element={<ProfileScreen />} />
             <Route path="me/details" element={<DetailsScreen />} />
             <Route path="me/refer" element={<ReferScreen />} />

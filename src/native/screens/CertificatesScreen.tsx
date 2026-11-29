@@ -178,7 +178,7 @@ export default function CertificatesScreen() {
           <p className="mt-1 text-sm text-slate-400">
             {failed
               ? 'Check your internet connection and tap refresh.'
-              : <>Earn a title on the Rewards tab to get your own certificate. Certificates from ChessMed tournaments also show up here automatically{user.email ? <> for <b className="text-slate-200">{user.email}</b></> : ''}.</>}
+              : <>Earn a title in More → Rewards to get your own certificate. Certificates from ChessMed tournaments also show up here automatically{user.email ? <> for <b className="text-slate-200">{user.email}</b></> : ''}.</>}
           </p>
           {user.isAnonymous && <p className="mt-2 text-xs text-slate-500">You are playing as a guest. Sign in with your email to find your certificates.</p>}
         </div>

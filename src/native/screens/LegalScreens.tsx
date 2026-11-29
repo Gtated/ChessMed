@@ -143,7 +143,7 @@ export function RewardsRulesScreen() {
       </Section>
       <Section heading="4. Earning a title">
         <List items={[
-          'When your XP balance reaches a title\'s XP, tap "Get title" on the Rewards tab and confirm.',
+          'When your XP balance reaches a title\'s XP, tap "Get title" in More → Rewards and confirm.',
           'Earning a title uses up that amount of XP from your balance.',
           'Leaderboards rank players by their current XP balance, so your rank may go down after you earn a title.',
           'Titles are permanent. You can earn several; your highest title is shown before your name, for example on the leaderboard and your profile.',

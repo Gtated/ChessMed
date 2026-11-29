@@ -12,7 +12,7 @@ export default function BottomNav() {
   const navigate = useNavigate();
   const active = tabForPath(pathname);
   const lastByTab = useRef<Record<TabId, string>>({
-    home: '/', play: '/play-zone', rewards: '/rewards', ranks: '/play-zone/leaderboard', profile: '/me',
+    home: '/', play: '/play-zone', learn: '/learn', ranks: '/play-zone/leaderboard', more: '/more',
   });
 
   useEffect(() => {

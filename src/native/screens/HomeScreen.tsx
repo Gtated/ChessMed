@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle, Snowflake } from 'lucide-react';
+import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle, Snowflake, BookOpen } from 'lucide-react';
+import AnimalFace from '../AnimalFace';
+import { ANIMAL_NAME, currentLesson } from '../course';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { getUserActivities, getGlobalRatingLeaderboard } from '../../lib/chessFirebase';
@@ -134,10 +136,16 @@ export default function HomeScreen() {
       {/* Header */}
       <div className="flex items-center gap-3">
         <Avatar src={p?.photoURL || user?.photoURL} name={p ? p.fullName || p.username : undefined} size={48} className="border-2 border-green-500/60" />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-xs text-slate-400">{greeting()}</p>
           <h1 className="text-xl font-bold text-white truncate">{signedIn ? <PlayerName user={p} name={p!.fullName?.split(' ')[0] || p!.username || 'Player'} /> : 'Welcome to ChessMed'}</h1>
         </div>
+        {signedIn && (
+          <button onClick={() => go('/rewards')} aria-label={`${p!.points.toLocaleString('en-IN')} XP. Open Rewards`}
+            className="native-press shrink-0 flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 text-slate-950 text-sm font-extrabold shadow-lg shadow-amber-900/30">
+            <Gift className="w-4 h-4" /> {p!.points.toLocaleString('en-IN')} XP
+          </button>
+        )}
       </div>
 
       {signedIn ? (
@@ -190,6 +198,8 @@ export default function HomeScreen() {
                   : <>Play today to start a new streak.</>}
             </p>
           </section>
+
+          <TodaysLesson onOpen={go} />
 
           {/* Today's tasks */}
           <section className="rounded-2xl bg-slate-900/80 border border-slate-800">
@@ -323,6 +333,32 @@ export default function HomeScreen() {
 
       <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
+  );
+}
+
+/** Same lesson as the Learn tab's Continue card (course.ts). Hidden once every available lesson is finished. */
+function TodaysLesson({ onOpen }: { onOpen: (path: string) => void }) {
+  const current = currentLesson();
+  if (!current) return null;
+  const { lesson, progress } = current;
+  const pct = progress.total ? Math.min(100, (progress.done / progress.total) * 100) : 0;
+  return (
+    <section className="rounded-2xl p-4 bg-gradient-to-br from-emerald-500/15 to-slate-900 border border-emerald-400/30">
+      <div className="flex items-center gap-3">
+        <AnimalFace animal={lesson.teacher} size={72} className="shrink-0 -my-1" />
+        <div className="flex-1 min-w-0">
+          <p className="text-[11px] font-bold tracking-widest text-emerald-300">TODAY’S LESSON</p>
+          <p className="text-lg font-extrabold text-white leading-tight truncate">{lesson.title}</p>
+          <p className="text-xs text-slate-400">{ANIMAL_NAME[lesson.teacher]} is teaching · step {Math.min(progress.done + 1, progress.total)} of {progress.total}</p>
+        </div>
+      </div>
+      <div className="mt-3 h-2 rounded-full bg-slate-800 overflow-hidden">
+        <div className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-300" style={{ width: `${pct}%` }} />
+      </div>
+      <button onClick={() => onOpen(progress.continueTo)} className="native-press mt-3 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
+        <BookOpen className="w-4 h-4" /> Continue lesson
+      </button>
+    </section>
   );
 }
 

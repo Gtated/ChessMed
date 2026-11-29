@@ -28,16 +28,8 @@ interface Game {
 const ARENA = { to: '/play-zone/arena', title: 'Arena', sub: 'Play real chess against 5 animal bots', reward: 'Win +100 XP · Draw +15 XP' };
 const BOTS = ['🐰', '🦊', '🐻', '🦅', '🦁'];
 
+// Chess Basics is not listed here any more: it lives in the Learn tab.
 const GROUPS: { title: string; games: Game[] }[] = [
-  {
-    title: '🔥 Daily',
-    games: [
-      { to: '/play-zone/quiz', emoji: '❓', title: 'Daily Quiz', sub: 'One question a day keeps your streak alive', feeKey: 'quiz', badge: 'DAILY',
-        card: 'from-green-500/25 to-green-900/10 border-green-400/30', btn: 'bg-green-500 text-slate-950' },
-      { to: '/play-zone/guess-player', emoji: '🕵️', title: 'Guess the Player', sub: 'Name the legend from the clues', feeKey: 'guess-player', feeLabel: '150 XP per run', reward: 'Up to +150 XP per legend',
-        card: 'from-fuchsia-500/25 to-fuchsia-900/10 border-fuchsia-400/30', btn: 'bg-fuchsia-400 text-slate-950' },
-    ],
-  },
   {
     title: '🎯 Train',
     games: [
@@ -45,8 +37,15 @@ const GROUPS: { title: string; games: Game[] }[] = [
         card: 'from-sky-500/25 to-sky-900/10 border-sky-400/30', btn: 'bg-sky-400 text-slate-950' },
       { to: '/play-zone/storm', emoji: '⚡', title: 'Puzzle Storm', sub: '3 minutes, as many puzzles as you can', feeKey: 'storm', badge: 'FAST',
         card: 'from-purple-500/25 to-purple-900/10 border-purple-400/30', btn: 'bg-purple-400 text-slate-950' },
-      { to: '/play-zone/basics', emoji: '📘', title: 'Chess Basics', sub: 'Learn every piece step by step', reward: '+10 XP per star',
-        card: 'from-emerald-500/25 to-emerald-900/10 border-emerald-400/30', btn: 'bg-emerald-400 text-slate-950' },
+    ],
+  },
+  {
+    title: '🔥 Daily',
+    games: [
+      { to: '/play-zone/quiz', emoji: '❓', title: 'Daily Quiz', sub: 'One question a day keeps your streak alive', feeKey: 'quiz', badge: 'DAILY',
+        card: 'from-green-500/25 to-green-900/10 border-green-400/30', btn: 'bg-green-500 text-slate-950' },
+      { to: '/play-zone/guess-player', emoji: '🕵️', title: 'Guess the Player', sub: 'Name the legend from the clues', feeKey: 'guess-player', feeLabel: '150 XP per run', reward: 'Up to +150 XP per legend',
+        card: 'from-fuchsia-500/25 to-fuchsia-900/10 border-fuchsia-400/30', btn: 'bg-fuchsia-400 text-slate-950' },
     ],
   },
   {

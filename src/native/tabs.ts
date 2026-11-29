@@ -1,6 +1,6 @@
-import { Home, Swords, Gift, Trophy, User } from 'lucide-react';
+import { Home, Swords, BookOpen, Trophy, Menu } from 'lucide-react';
 
-export type TabId = 'home' | 'play' | 'rewards' | 'ranks' | 'profile';
+export type TabId = 'home' | 'play' | 'learn' | 'ranks' | 'more';
 
 export interface TabDef {
   id: TabId;
@@ -12,9 +12,9 @@ export interface TabDef {
 export const TABS: TabDef[] = [
   { id: 'home', label: 'Home', root: '/', icon: Home },
   { id: 'play', label: 'Play', root: '/play-zone', icon: Swords },
-  { id: 'rewards', label: 'Rewards', root: '/rewards', icon: Gift },
+  { id: 'learn', label: 'Learn', root: '/learn', icon: BookOpen },
   { id: 'ranks', label: 'Ranks', root: '/play-zone/leaderboard', icon: Trophy },
-  { id: 'profile', label: 'Profile', root: '/me', icon: User },
+  { id: 'more', label: 'More', root: '/more', icon: Menu },
 ];
 
 export const tabRootPaths = TABS.map((t) => t.root).concat(['/ranks']);
@@ -23,13 +23,15 @@ export const tabRootPaths = TABS.map((t) => t.root).concat(['/ranks']);
 export function tabForPath(path: string): TabId {
   if (path === '/') return 'home';
   if (path.startsWith('/play-zone/leaderboard') || path === '/ranks') return 'ranks';
+  if (path === '/learn' || path.startsWith('/learn/') || path.startsWith('/play-zone/basics')) return 'learn';
   if (
+    path === '/more' ||
+    path.startsWith('/more/') ||
+    // Everything that used to be in the Rewards and Profile tabs
     path.startsWith('/rewards') ||
     path.startsWith('/shop') ||
     path.startsWith('/play/shop') ||
-    path.startsWith('/play-zone/shop')
-  ) return 'rewards';
-  if (
+    path.startsWith('/play-zone/shop') ||
     path.startsWith('/me') ||
     path.startsWith('/hub') ||
     path.startsWith('/certificates') ||
@@ -37,6 +39,6 @@ export function tabForPath(path: string): TabId {
     path === '/privacy-policy' ||
     path === '/rewards-rules' ||
     path === '/delete-account'
-  ) return 'profile';
+  ) return 'more';
   return 'play';
 }
