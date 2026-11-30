@@ -13,6 +13,8 @@ import type { BotAnimal } from './animalVoices';
 import GUIDE_CLIP_LIST from './guideClips.json';
 import HINDI_CLIP_LIST from './hindiClips.json';
 import LESSON_CLIP_LIST from './lessonClips.json';
+import HINDI_LESSON_CLIP_LIST from './hindiLessonClips.json';
+import { HINDI_LESSON_LINES } from './hindiLessons';
 import { GUIDE_LINE_BY_ID } from './guideVoices';
 import { HINDI_GUIDE_LINES } from './hindiVoices';
 import { voiceLang, voicesOn, VOICE_SETTINGS_EVENT } from './voiceSettings';
@@ -202,21 +204,25 @@ export async function playGuide(id: string, opts: { once?: boolean } = {}): Prom
 
 // ---- Learn lessons (LessonScreen.tsx, lessonData.ts) ------------------------------------------------
 const LESSON_CLIPS = new Set<string>(LESSON_CLIP_LIST as string[]);
+const HI_LESSON_CLIPS = new Set<string>(HINDI_LESSON_CLIP_LIST as string[]);
 
 /**
  * Says one lesson line (clip /audio/lessons/<id>.mp3) on the shared player, with the speech bubble.
  * The bubble's id is "lesson:<id>": the lesson screen shows it beside the animal (GuideSubtitle skips it).
  * Muted = nothing plays, no bubble, resolves true at once. No clip recorded yet = bubble only, for about
- * 60 ms per character (at least 2.5 s). No Hindi lessons yet: Hindi speakers hear these English clips.
+ * 60 ms per character (at least 2.5 s). Hindi: when the animals speak Hindi and the id has a Hindi line
+ * (hindiLessons.ts) AND a recorded clip (hindiLessonClips.json), plays /audio/hi/lessons/<id>.mp3 with the
+ * Hindi text in the bubble; otherwise the English clip and text.
  * Resolves true when the line finished by itself, false when a stop or another line cut it off.
  */
 export async function playLessonLine(id: string, animal: BotAnimal, text: string): Promise<boolean> {
   if (!voicesOn()) return true;
   stopAllVoices();
   const my = gen;
-  const line = { animal, text, id: `lesson:${id}` };
-  if (LESSON_CLIPS.has(id)) {
-    if (await playVoiceClip(`/audio/lessons/${id}.mp3`)) {
+  const hi = voiceLang() === 'hi' && HI_LESSON_CLIPS.has(id) ? HINDI_LESSON_LINES[id] : undefined;
+  const line = { animal, text: hi || text, id: `lesson:${id}` };
+  if (hi || LESSON_CLIPS.has(id)) {
+    if (await playVoiceClip(hi ? `/audio/hi/lessons/${id}.mp3` : `/audio/lessons/${id}.mp3`)) {
       const mine = gen;
       setSubtitle(line);
       await waitVoiceEnd();

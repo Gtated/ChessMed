@@ -1,6 +1,6 @@
 /**
  * ChessMed Learn: lesson scripts (Android app). Level 1, lessons 2 and 3 (Check, Checkmate), taught by Lion.
- * Source of truth: the "ChessMed Level 1 Lessons" sheet, reviewed by the owner on 29-30 Nov 2026.
+ * Source of truth: the "ChessMed Level 1 Lessons" sheet, reviewed by the owner on 29-30 Nov 2026 (the owner removed Checkmate steps mate-06 and mate-07; the other ids are kept so the recorded clips still match).
  * Every position was checked with chess.js: legal, and `answers` lists EVERY move that solves the step.
  *
  * Voice clips: public/audio/lessons/<id>.mp3 for each step's `say` (id = step id) and `hint1` (id = step id + "-h1"),
@@ -169,20 +169,8 @@ const CHECKMATE_STEPS: LessonStep[] = [
     hint1: 'Can the King capture the Queen? Is she protected?',
     hint2: { kingZone: 'h8' },
   },
-  {
-    id: 'mate-06', type: 'quiz', fen: '7k/6Q1/6K1/8/8/8/8/8 b - - 0 1',
-    say: 'And now her King has come to help. Check or checkmate?',
-    task: 'Check or checkmate?', quiz: { kind: 'buttons', options: ['Check', 'Checkmate'], correct: 'Checkmate' },
-    hint1: 'This time the Queen is protected by her King.',
-    hint2: { kingZone: 'h8' },
-  },
-  {
-    id: 'mate-07', type: 'try', fen: '6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1',
-    say: 'Your turn to end the battle! Trap the King with your Rook.',
-    task: 'Find the checkmate', answers: ['Ra8#'],
-    hint1: 'The King is stuck behind his Pawns. Attack him along the back row!',
-    hint2: { kingZone: 'g8' },
-  },
+
+
   {
     id: 'mate-08', type: 'try', fen: 'k7/8/1K6/8/8/8/8/6Q1 w - - 0 1',
     say: 'The Queen and her King are ready. Win the game with a checkmate!',
