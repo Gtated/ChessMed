@@ -4,8 +4,10 @@
  * clip goes on) and the mute button, just above the bottom tabs. Tap the bubble to stop that line.
  * It slides away when the clip ends. Nothing shows while Animal voices is Off (nothing plays then).
  * During the app tour Bunny talks on the tour card instead, so the bubble stays hidden there.
+ * Chess Basics (/play-zone/basics) shows Bear's bubble above the board instead, so it stays hidden there too.
  */
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { getVoiceLevel, stopAllVoices, useGuideSubtitle, voiceProgress, type GuideSubtitleLine } from './guideVoice';
 import AnimalFace from './AnimalFace';
 import AnimalMuteButton from './AnimalMuteButton';
@@ -32,14 +34,15 @@ function useSpokenWords(line: GuideSubtitleLine, words: number): number {
 
 export default function GuideSubtitle({ navHidden }: { navHidden: boolean }) {
   const on = useVoicesOn();
+  const { pathname } = useLocation();
   const live = useGuideSubtitle();
   // Keep the last line on screen while it slides out.
   const [shown, setShown] = useState<GuideSubtitleLine>(null);
   useEffect(() => { if (live) setShown(live); }, [live]);
   const words = shown ? shown.text.split(/\s+/).filter(Boolean) : [];
   const spoken = useSpokenWords(live, words.length);
-  // The tour's Bunny and the lesson screen's Lion show their own bubble.
-  const inTour = !!shown && (shown.id.startsWith('tour-') || shown.id.startsWith('lesson:'));
+  // The tour's Bunny, the lesson screen's Lion and Chess Basics' Bear show their own bubble.
+  const inTour = !!shown && (shown.id.startsWith('tour-') || shown.id.startsWith('lesson:') || pathname.startsWith('/play-zone/basics'));
   const visible = !!live && !inTour;
   if (!shown || inTour || !on) return null; // muted: gone at once, no slide
 

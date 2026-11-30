@@ -6,8 +6,13 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
 import { haptics } from '../../lib/haptics';
 import { GameHeader, BottomSheet, useLiveProfile } from '../gameUi';
-import { guideHeard, speakGuide, stopBotVoice } from '../botVoice';
+import { getVoiceLevel, guideHeard, guideText, speakGuide, stopBotVoice, useGuideSubtitle } from '../botVoice';
+import { GUIDE_LINE_BY_ID } from '../guideVoices';
+import { useVoicesOn } from '../voiceSettings';
+import AnimalFace from '../AnimalFace';
 import '../arena.css';
+
+const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 // Bear's first-time intro for each topic (src/native/guideVoices.ts). Lesson lines use the stage id (rook-1...).
 const TOPIC_INTRO: Record<string, string> = {
@@ -165,6 +170,59 @@ export default function BasicsScreen() {
 
   const selectTopic = (t: ChessBasicsTopic) => { haptics.selection(); setParams({ topic: t.id }, { replace: true }); setStageIdx(0); };
 
+  // Bear's bubble above the board: the Chess Basics line playing now, otherwise this lesson's own line
+  // (also when Animal voices is Off - it's where the child reads the instructions), else stage.instructions.
+  useVoicesOn(); // re-render when the voice language changes (guideText follows it)
+  const live = useGuideSubtitle();
+  const liveLine = live && GUIDE_LINE_BY_ID[live.id]?.section === 'Chess Basics' ? live : null;
+  const stageLine = GUIDE_LINE_BY_ID[stage.id];
+  const bubbleText = liveLine?.text || (stageLine ? guideText(stage.id) : '') || stage.instructions;
+  const bubbleAnimal = liveLine?.animal || stageLine?.animal || 'bear';
+  const faceSize = typeof window !== 'undefined' && window.innerHeight < 700 ? 52 : 64;
+  const replayLine = () => { haptics.selection(); if (stageLine) speakGuide(stage.id); };
+
+  // Change lesson (dot tap or swipe): stops Bear's old line; the stage effect above plays the new one.
+  const goToStage = (i: number) => {
+    if (i === stageIdx || i < 0 || i >= topic.stages.length) return;
+    stopBotVoice();
+    setStageIdx(i);
+  };
+
+  // Swipe on the lesson block: left = next lesson, right = previous. Not on the board (pieces move there).
+  const [dragX, setDragX] = useState(0);
+  const [animate, setAnimate] = useState(false);
+  const swipe = useRef<{ x: number; y: number; t: number; axis: 'x' | 'y' | null } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const p = e.touches[0];
+    swipe.current = { x: p.clientX, y: p.clientY, t: Date.now(), axis: null };
+    setAnimate(false);
+  };
+  const onTouchMove = (e: React.TouchEvent) => {
+    const s = swipe.current; if (!s) return;
+    const p = e.touches[0];
+    const dx = p.clientX - s.x, dy = p.clientY - s.y;
+    if (!s.axis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) s.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (s.axis !== 'x') return;
+    const atEnd = (dx < 0 && stageIdx >= topic.stages.length - 1) || (dx > 0 && stageIdx <= 0);
+    setDragX(dx * (atEnd ? 0.15 : 0.35)); // follows the finger a little; only a small rubber band at the ends
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s = swipe.current; swipe.current = null;
+    if (!s || s.axis !== 'x') { setDragX(0); return; }
+    const dx = e.changedTouches[0].clientX - s.x;
+    const fast = Math.abs(dx) > 20 && Math.abs(dx) / Math.max(1, Date.now() - s.t) > 0.5; // a quick flick
+    const dir = Math.abs(dx) >= 50 || fast ? (dx < 0 ? 1 : -1) : 0;
+    const to = stageIdx + dir;
+    if (dir === 0 || to < 0 || to >= topic.stages.length) { setAnimate(true); setDragX(0); return; } // bounce back
+    haptics.selection();
+    goToStage(to);
+    if (reduceMotion()) { setDragX(0); return; }
+    // The new lesson slides in from the side it came from (about 200 ms).
+    setAnimate(false);
+    setDragX(dir * 60);
+    requestAnimationFrame(() => requestAnimationFrame(() => { setAnimate(true); setDragX(0); }));
+  };
+
   const nextStage = () => {
     haptics.light();
     setDone(null); setFailed(null);
@@ -267,18 +325,30 @@ export default function BasicsScreen() {
       </div>
 
       {/* Lesson */}
-      <div className="mx-4 mb-3">
+      {/* Lesson: swipe left / right to change lesson (the board below is not part of the swipe) */}
+      <div
+        className="mx-4 mb-3"
+        style={{ touchAction: 'pan-y', transform: dragX ? `translateX(${dragX}px)` : undefined, transition: animate ? 'transform 200ms ease-out' : 'none' }}
+        onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}
+      >
         <div className="flex items-center justify-between">
           <p className="text-sm text-slate-400">Lesson {stageIdx + 1} of {topic.stages.length}</p>
           <div className="flex gap-1.5">
             {topic.stages.map((s, i) => (
-              <button key={s.id} aria-label={`Lesson ${i + 1}`} onClick={() => { haptics.selection(); setStageIdx(i); }}
-                className={`h-2 rounded-full ${i === stageIdx ? 'w-6 bg-emerald-400' : progress[s.id]?.completed ? 'w-2 bg-emerald-700' : 'w-2 bg-slate-700'}`} />
+              <button key={s.id} aria-label={`Lesson ${i + 1}`} onClick={() => { haptics.selection(); goToStage(i); }}
+                className={`h-2 rounded-full transition-all duration-200 ${i === stageIdx ? 'w-6 bg-emerald-400' : progress[s.id]?.completed ? 'w-2 bg-emerald-700' : 'w-2 bg-slate-700'}`} />
             ))}
           </div>
         </div>
-        <p className="mt-1 text-lg font-bold text-white">{stage.title}</p>
-        <p className="mt-0.5 text-sm text-slate-300 leading-relaxed">{stage.instructions}</p>
+        {/* Bear + speech bubble (like Lion's in LessonScreen) */}
+        <div className="mt-1.5 flex items-start gap-2">
+          <button onClick={replayLine} aria-label="Hear it again" className="native-press shrink-0 -ml-1">
+            <AnimalFace animal={bubbleAnimal} getLevel={getVoiceLevel} size={faceSize} />
+          </button>
+          <div className="relative flex-1 min-w-0 rounded-2xl rounded-tl-md bg-slate-900/90 border border-amber-400/30 px-3 py-2">
+            <p className={`text-sm leading-snug line-clamp-3 ${liveLine ? 'text-white' : 'text-slate-300'}`} aria-label={bubbleText}>{bubbleText}</p>
+          </div>
+        </div>
         {hint && stage.hint && (
           <p className="mt-2 flex items-start gap-2 rounded-xl p-2.5 bg-green-500/10 border border-green-500/25 text-sm text-green-200">
             <Lightbulb className="w-4 h-4 mt-0.5 shrink-0 text-green-400" /> {stage.hint}
