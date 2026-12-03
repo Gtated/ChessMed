@@ -12,7 +12,8 @@ import java.util.Set;
 
 /**
  * Draws the streak widgets from the data the app saved (StreakWidgetPlugin). Same rules as the app's Home screen:
- * the streak is alive while the last activity (any game, puzzle or quiz) was at most 36 hours ago; days are India-time (IST) days.
+ * play every India-time (IST) day: the streak is alive while the last activity (any game, puzzle or quiz) was today or
+ * yesterday, and it breaks at 12 AM IST after a day with no play.
  * Everything is worked out again on each redraw (hourly), so the widget stays right even if the app isn't opened.
  */
 final class StreakWidgetRenderer {
@@ -21,7 +22,6 @@ final class StreakWidgetRenderer {
 
     private static final long IST_OFFSET_MS = 19_800_000L; // UTC+5:30
     private static final long DAY_MS = 86_400_000L;
-    private static final long GRACE_MS = 36L * 3_600_000L;
     private static final String WEEKDAYS = "MTWTFSS"; // the wide widget shows this week, Monday to Sunday
 
     private static final int[] DAY_LABELS = { R.id.day_label_0, R.id.day_label_1, R.id.day_label_2, R.id.day_label_3,
@@ -76,9 +76,9 @@ final class StreakWidgetRenderer {
         long last = p.getLong("lastQuizMs", 0L);
         long now = System.currentTimeMillis();
 
-        boolean alive = signedIn && streak > 0 && last > 0 && now - last <= GRACE_MS;
-        int shown = alive ? streak : 0;
         long today = istDay(now);
+        boolean alive = signedIn && streak > 0 && last > 0 && today - istDay(last) <= 1;
+        int shown = alive ? streak : 0;
         long anchor = last > 0 ? istDay(last) : Long.MIN_VALUE;
         boolean doneToday = signedIn && last > 0 && anchor == today;
 
@@ -88,8 +88,8 @@ final class StreakWidgetRenderer {
         else if (alive && doneToday) sub = shown >= 7 && shown % 7 == 0
             ? "That's a " + (shown / 7) + "-week streak!" : "Streak safe for today!";
         else if (alive) {
-            long hoursLeft = Math.max(0, (GRACE_MS - (now - last)) / 3_600_000L);
-            sub = hoursLeft <= 12 ? "Only " + hoursLeft + "h left! Play to keep it" : "Keep your streak alive!";
+            long hoursLeft = Math.max(0, ((today + 1) * DAY_MS - IST_OFFSET_MS - now) / 3_600_000L); // to 12 AM IST
+            sub = hoursLeft < 1 ? "Under 1h left! Play to keep it" : hoursLeft <= 12 ? "Only " + hoursLeft + "h left! Play to keep it" : "Keep your streak alive!";
         } else if (doneToday) sub = "A new streak starts tomorrow";
         else sub = "Play today to start a streak";
 

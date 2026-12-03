@@ -6,7 +6,6 @@ import { installNativeFetch, installNativeWindowOpen } from './runtime';
 
 /** Called from src/main.tsx only when running inside the Android app. */
 export async function bootNative(root: Root): Promise<void> {
-  const bootStart = performance.now();
   installNativeFetch();
   installNativeWindowOpen();
   document.documentElement.classList.add('native-app');
@@ -37,14 +36,10 @@ export async function bootNative(root: Root): Promise<void> {
     </StrictMode>,
   );
 
-  // Hide the splash once the first frame is painted, but keep the logo up for at least ~1.2 s after launch
-  // so players actually see it; hard fallback so it can never get stuck.
-  // The welcome chime plays once per app launch, as the splash fades (not when returning from the background).
-  let chimed = false;
-  const hide = () => {
-    if (!chimed) { chimed = true; import('./startupSound').then((m) => m.playStartupSound()).catch(() => {}); }
-    return SplashScreen.hide({ fadeOutDuration: 300 }).catch(() => {});
-  };
-  requestAnimationFrame(() => setTimeout(hide, Math.max(350, 1200 - (performance.now() - bootStart))));
+  // Android's icon splash goes as soon as the first frame is painted: the app's own launch screen
+  // (LaunchScreen.tsx: logo + "ChessMed", same navy) is already on screen underneath and holds until Home is
+  // ready. It also plays the welcome chime. Hard fallback so the native splash can never get stuck.
+  const hide = () => SplashScreen.hide({ fadeOutDuration: 150 }).catch(() => {});
+  requestAnimationFrame(() => requestAnimationFrame(hide));
   setTimeout(hide, 4000);
 }

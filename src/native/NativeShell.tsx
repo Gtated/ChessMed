@@ -12,6 +12,8 @@ import AppTour from './AppTour';
 import AppMessagePopup from '../components/AppMessagePopup';
 import { speakGuide, stopBotVoice } from './botVoice';
 import GuideSubtitle from './GuideSubtitle';
+import LaunchScreen, { markLaunchReady } from './LaunchScreen';
+import { forgetLearnUser, restoreLearnProgress, type AppLearn } from './learnSync';
 import { App as CapApp } from '@capacitor/app';
 import { Snowflake } from 'lucide-react';
 import { haptics } from '../lib/haptics';
@@ -35,6 +37,20 @@ export default function NativeShell() {
   useNativeBackButton(showToast);
 
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  // Launch screen: Home says itself when it's ready; any other start screen (e.g. a widget tap) once sign-in is known.
+  useEffect(() => { if (!authLoading && pathname !== '/') markLaunchReady(); }, [authLoading, pathname]);
+
+  // Learn progress follows the account (learnSync.ts): once per sign-in, bring the account's progress onto the
+  // phone. If that changed anything, the open screen is re-mounted so it shows the restored lessons.
+  const learnFor = useRef<string | null>(null);
+  const [learnVersion, setLearnVersion] = useState(0);
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) { learnFor.current = null; forgetLearnUser(); return; }
+    if (!userProfile || learnFor.current === user.uid) return;
+    learnFor.current = user.uid;
+    if (restoreLearnProgress(user.uid, (userProfile as { appLearn?: AppLearn }).appLearn)) setLearnVersion((v) => v + 1);
+  }, [authLoading, user, userProfile]);
 
   // Animal voices: stop when the screen changes or the app goes to the background.
   useEffect(() => { stopBotVoice(); }, [pathname]);
@@ -111,11 +127,12 @@ export default function NativeShell() {
 
   return (
     <div className={`native-root ${hideNav ? 'no-nav' : ''}`}>
+      <LaunchScreen />
       <AppTour signedIn={!!user && !!userProfile} ready={!authLoading} />
       <main className="native-main">
         <ErrorBoundary>
           <Suspense fallback={<ScreenLoader />}>
-            <Outlet />
+            <React.Fragment key={learnVersion}><Outlet /></React.Fragment>
           </Suspense>
         </ErrorBoundary>
       </main>

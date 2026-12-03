@@ -1,7 +1,7 @@
 /**
  * App-only: keeps the Android home-screen streak widget up to date (native side:
  * android/app/src/main/java/com/chessmed/twa/StreakWidget*.java). The widget works out "alive / done today"
- * itself from the streak and the time of the last daily quiz, using the same 36h / India-time rules as HomeScreen.
+ * itself from the streak and the time of the last daily quiz, using the same India-time daily rule as HomeScreen (breaks at 12 AM IST after a missed day).
  * Calls fail quietly on builds without the native plugin.
  */
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';

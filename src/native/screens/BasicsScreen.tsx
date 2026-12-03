@@ -11,6 +11,7 @@ import { GUIDE_LINE_BY_ID } from '../guideVoices';
 import { useVoicesOn } from '../voiceSettings';
 import AnimalFace from '../AnimalFace';
 import '../arena.css';
+import { learnProgressChanged } from '../learnSync';
 
 const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -115,7 +116,10 @@ export default function BasicsScreen() {
   const [progress, setProgress] = useState<UserBasicsProgress>(() => {
     try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'); } catch { return {}; }
   });
-  useEffect(() => { try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch { /* ignore */ } }, [progress]);
+  useEffect(() => {
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch { /* ignore */ }
+    learnProgressChanged(); // also saved to the account (learnSync.ts; skipped when nothing changed)
+  }, [progress]);
 
   const topic = useMemo<ChessBasicsTopic>(
     () => CHESS_BASICS_TOPICS.find((t) => t.id === params.get('topic')) || CHESS_BASICS_TOPICS[0],

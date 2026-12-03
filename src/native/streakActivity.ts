@@ -2,9 +2,9 @@
  * App-only: ANY activity keeps the daily streak (owner's decision, 27 Nov 2026), like Duolingo.
  * Puzzles, Storm, Arena games, Guess the Player, Coin Rush, Chess Basics, the Daily Quiz and Trivia all count.
  *
- * Same rules as the website's quiz streak (submitQuizAnswer in src/lib/chessFirebase.ts), just triggered by
- * any game: first activity of a new day within 36h of the last one -> +1; more than 36h -> back to 1 (unless a
- * Streak Freeze covers it, see streakFreeze.ts); later activities that day change nothing.
+ * Daily rule (owner's decision, 4 Dec 2026), in India time (IST): the first activity of a new IST day -> +1 if
+ * the last one was yesterday; if a whole IST day was missed -> back to 1 (unless a Streak Freeze covers it, see
+ * streakFreeze.ts); later activities that day change nothing. (The website still uses its older 36h rule.)
  * Milestone bonus XP + badges at 7/14/21/28 days work exactly as before (calculateStreakMilestones).
  *
  * It writes `lastQuizAttempt` (the field every streak check reads: website, Home, widget, freezes), so the
@@ -13,13 +13,12 @@
  */
 import { doc, getDoc, runTransaction, Timestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { addActivityLog, calculateStreakMilestones, isSameDay } from '../lib/chessFirebase';
+import { addActivityLog, calculateStreakMilestones } from '../lib/chessFirebase';
 import { checkStreakFreeze, withFreezeApplied } from './streakFreeze';
-import { toDate } from './time';
+import { istDayKey, istDaysBetween, toDate } from './time';
 
-const GRACE_HOURS = 36;
 const doneKey = (uid: string) => `cm_streak_counted_${uid}`;
-const localDay = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; // same "day" as isSameDay
+const localDay = (d = new Date()) => istDayKey(d); // the IST day
 const running = new Map<string, Promise<boolean>>();
 
 /** True if this account's activity has already been counted today (on this phone). */
@@ -50,10 +49,11 @@ export function countStreakActivity(uid: string | null | undefined, isAnonymous 
         const streak = typeof p.streak === 'number' ? p.streak : 0;
         const last = toDate(p.lastQuizAttempt);
         let next: number;
-        if (last && isSameDay(last, now)) {
+        const gap = last ? istDaysBetween(last, now) : Infinity;
+        if (gap <= 0) {
           if (streak > 0) return { changed: false, streak, bonus: 0 }; // today already counted (e.g. on the website)
           next = 1;
-        } else if (last && (now.getTime() - last.getTime()) / 3600000 <= GRACE_HOURS) {
+        } else if (gap === 1) {
           next = streak + 1;
         } else {
           next = 1;

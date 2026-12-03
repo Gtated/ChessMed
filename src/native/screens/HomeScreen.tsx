@@ -10,14 +10,13 @@ import { useQuizDoneToday } from '../dailyQuiz';
 import type { ActivityLog } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Avatar, Skeleton } from '../ui';
-import { istCountdown, istDayKey, toDate } from '../time';
+import { istCountdown, istDayKey, istDaysBetween, toDate } from '../time';
 import { freezesOf, MAX_FREEZES, streakDayMarks, type FreezeFields } from '../streakFreeze';
 import { nextStreakMilestone } from '../progress';
 import { PlayerName, TitleBadge, nextTitle } from '../titles';
+import { markLaunchReady } from '../LaunchScreen';
 
 const DAY_MS = 86400000;
-/** The streak resets when the gap between daily quizzes is more than ~36h (see submitQuizAnswer). */
-const STREAK_GRACE_HOURS = 36;
 
 type TaskId = 'quiz' | 'puzzle' | 'game';
 // XP shown here is display text only, taken from the existing rules (GAME_XP_FEES / updateUserGamesRating).
@@ -84,6 +83,9 @@ export default function HomeScreen() {
   const p = userProfile;
   const signedIn = !!user && !!p;
 
+  // Tell the launch screen Home has real content (not the loading placeholders) so it can fade.
+  useEffect(() => { if (!loading || p) requestAnimationFrame(() => markLaunchReady()); }, [loading, p]);
+
   if (loading && !p) {
     return (
       <div className="px-4 pt-6 space-y-4" aria-busy="true">
@@ -112,10 +114,9 @@ export default function HomeScreen() {
   const nextTask = TASKS.find((t) => !done[t.id]);
 
   // ---- Streak ----
-  const hoursSince = lastQuiz ? (now.getTime() - lastQuiz.getTime()) / 3600000 : Infinity;
-  const streakAlive = (p?.streak ?? 0) > 0 && hoursSince <= STREAK_GRACE_HOURS;
+  // Play every IST day: alive while the last activity was today or yesterday; it breaks at 12 AM IST.
+  const streakAlive = (p?.streak ?? 0) > 0 && !!lastQuiz && istDaysBetween(lastQuiz, now) <= 1;
   const streak = streakAlive ? p!.streak : 0;
-  const hoursLeft = Math.max(0, Math.floor(STREAK_GRACE_HOURS - hoursSince));
   const milestone = nextStreakMilestone(streak);
   // This IST week, Monday to Sunday. A day is lit if it falls inside the latest streak run (even one that has
   // since broken, so days really played this week stay lit); days covered by a Streak Freeze show a snowflake and
@@ -201,7 +202,7 @@ export default function HomeScreen() {
                 : playedToday
                 ? <>Streak safe for today. {milestone ? <>{milestone.daysLeft} more day{milestone.daysLeft === 1 ? '' : 's'} to the day-{milestone.day} bonus.</> : 'You have reached every streak bonus!'}</>
                 : streakAlive
-                  ? <>Play today to keep your streak — about <b className="text-white">{hoursLeft}h</b> left.</>
+                  ? <>Play today to keep your streak — <b className="text-white">{clock}</b> left (until 12 AM).</>
                   : <>Play today to start a new streak.</>}
             </p>
           </section>

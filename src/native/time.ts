@@ -24,6 +24,15 @@ export function istDayKey(d: Date): string {
   return new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/**
+ * How many IST calendar days `to` is after `from` (0 = same day, 1 = the next day...).
+ * The app's streak rule (owner's decision, 4 Dec 2026): play every IST day; the streak is alive while the last
+ * activity was today or yesterday (gap <= 1) and breaks at 12 AM IST after a day with no play.
+ */
+export function istDaysBetween(from: Date, to: Date): number {
+  return Math.round((Date.parse(istDayKey(to)) - Date.parse(istDayKey(from))) / 86400000);
+}
+
 /** Converts a Firestore Timestamp / {seconds} / Date / ISO string to a Date (or null). */
 export function toDate(ts: any): Date | null {
   if (!ts) return null;

@@ -8,6 +8,7 @@
 import { CHESS_BASICS_TOPICS, type UserBasicsProgress } from '../data/chessBasicsData';
 import type { BotAnimal } from './animalVoices';
 import { LESSONS } from './lessonData';
+import { learnProgressChanged } from './learnSync';
 
 export interface CourseLesson {
   id: string;
@@ -91,6 +92,7 @@ export function readLessonProgress(): Record<string, SavedLesson | undefined> {
 }
 export function saveLessonProgress(id: string, p: SavedLesson): void {
   try { localStorage.setItem(LESSON_PROGRESS_KEY, JSON.stringify({ ...readLessonProgress(), [id]: p })); } catch { /* ignore */ }
+  learnProgressChanged(); // also saved to the account (learnSync.ts)
 }
 
 /** Progress of a built lesson (null for "Coming soon" lessons). Read fresh each call (it lives in localStorage). */

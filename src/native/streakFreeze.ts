@@ -4,7 +4,7 @@
  * Rules (owner's decision, 26 Nov 2026):
  *  - Free, never bought. Every player starts with 1. +1 at every 7-day streak milestone (7, 14, 21, 28, 35 ...).
  *  - You can hold at most MAX_FREEZES (2). A freeze earned while full is lost.
- *  - If the streak would break (last daily quiz more than 36h ago, the same rule the website uses) and you
+ *  - If the streak would break (a whole IST day with no play: it breaks at 12 AM IST, see istDaysBetween) and you
  *    have enough freezes for the missed IST days, they are used automatically when you next open the app.
  *    If you missed more days than you have freezes, none are used and the streak breaks as normal.
  *  - A frozen day keeps the streak but does not add +1. Milestone bonus XP works as before.
@@ -18,11 +18,10 @@
  */
 import { doc, runTransaction, Timestamp } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { istDayKey, toDate } from './time';
+import { istDayKey, istDaysBetween, toDate } from './time';
 
 export const MAX_FREEZES = 2;
 const STARTER_FREEZES = 1;
-const GRACE_HOURS = 36;
 const DAY_MS = 86400000;
 
 export type FreezeFields = { streakFreezes?: number; streakFreezeDays?: string[]; streakFreezeAwardedFor?: number };
@@ -53,13 +52,11 @@ export async function checkStreakFreeze(uid: string, now = new Date()): Promise<
     // 1) Use freezes for missed days.
     let used = 0;
     const last = toDate(p.lastQuizAttempt);
-    const hours = last ? (now.getTime() - last.getTime()) / 3600000 : Infinity;
-    let alive = streak > 0 && hours <= GRACE_HOURS;
+    let alive = streak > 0 && !!last && istDaysBetween(last, now) <= 1;
     if (streak > 0 && last && !alive) {
       const today = istDayKey(now);
       const lastDay = istDayKey(last);
-      const missed = Math.round((Date.parse(today) - Date.parse(lastDay)) / DAY_MS) - 1;
-      // missed can be 0 when the quiz was early yesterday and it's now past the 36h window: one freeze covers it.
+      const missed = istDaysBetween(last, now) - 1; // whole IST days with no play (at least 1 here)
       const need = Math.max(1, missed);
       if (need <= freezes) {
         const yesterday = shiftDay(today, -1);
