@@ -7,6 +7,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.widget.RemoteViews;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Draws the streak widgets from the data the app saved (StreakWidgetPlugin). Same rules as the app's Home screen:
@@ -20,14 +22,46 @@ final class StreakWidgetRenderer {
     private static final long IST_OFFSET_MS = 19_800_000L; // UTC+5:30
     private static final long DAY_MS = 86_400_000L;
     private static final long GRACE_MS = 36L * 3_600_000L;
-    private static final String WEEKDAYS = "SMTWTFS";
+    private static final String WEEKDAYS = "MTWTFSS"; // the wide widget shows this week, Monday to Sunday
 
-    private static final int[] DAY_LABELS = { R.id.day_label_0, R.id.day_label_1, R.id.day_label_2, R.id.day_label_3, R.id.day_label_4 };
-    private static final int[] DAY_BOXES = { R.id.day_box_0, R.id.day_box_1, R.id.day_box_2, R.id.day_box_3, R.id.day_box_4 };
+    private static final int[] DAY_LABELS = { R.id.day_label_0, R.id.day_label_1, R.id.day_label_2, R.id.day_label_3,
+        R.id.day_label_4, R.id.day_label_5, R.id.day_label_6 };
+    private static final int[] DAY_BOXES = { R.id.day_box_0, R.id.day_box_1, R.id.day_box_2, R.id.day_box_3,
+        R.id.day_box_4, R.id.day_box_5, R.id.day_box_6 };
 
     private StreakWidgetRenderer() {}
 
     private static long istDay(long ms) { return Math.floorDiv(ms + IST_OFFSET_MS, DAY_MS); }
+
+    private static final int NONE = 0, LIT = 1, FROZEN = 2;
+
+    /** IST day numbers covered by a Streak Freeze (saved by StreakWidgetPlugin as "20425,20426"). */
+    private static Set<Long> frozenDays(SharedPreferences p) {
+        Set<Long> out = new HashSet<>();
+        for (String part : p.getString("frozenDays", "").split(",")) {
+            try { if (!part.trim().isEmpty()) out.add(Long.parseLong(part.trim())); } catch (NumberFormatException ignored) { }
+        }
+        return out;
+    }
+
+    /**
+     * Marks for the 7 days from monday: same as streakDayMarks in src/native/streakFreeze.ts. Walks back from the
+     * last activity day: freeze days are FROZEN (and don't use up a streak day), then `streak` days are LIT. The
+     * latest run stays lit even after it broke, so days really played this week keep their tick.
+     */
+    private static int[] weekMarks(long monday, long anchor, int streak, Set<Long> frozen) {
+        int[] marks = new int[7];
+        if (anchor == Long.MIN_VALUE || streak <= 0) return marks;
+        int real = 0;
+        for (long day = anchor, i = 0; i < 60 && day >= monday; day--, i++) {
+            boolean inWeek = day <= monday + 6;
+            if (frozen.contains(day)) { if (inWeek) marks[(int) (day - monday)] = FROZEN; continue; }
+            if (real >= streak) break;
+            real++;
+            if (inWeek) marks[(int) (day - monday)] = LIT;
+        }
+        return marks;
+    }
 
     static void updateAll(Context ctx) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
@@ -65,14 +99,20 @@ final class StreakWidgetRenderer {
         v.setTextViewText(R.id.streak_sub, sub);
 
         if (wide) {
-            for (int i = 0; i < 5; i++) {
-                long d = today - 4 + i;
-                boolean lit = alive && d <= anchor && anchor - d < streak;
-                // 1 Jan 1970 (day 0) was a Thursday.
-                v.setTextViewText(DAY_LABELS[i], String.valueOf(WEEKDAYS.charAt((int) Math.floorMod(d + 4, 7L))));
-                v.setInt(DAY_BOXES[i], "setBackgroundResource",
-                    lit ? R.drawable.widget_day_done : (d == today ? R.drawable.widget_day_today : R.drawable.widget_day_empty));
-                v.setImageViewResource(DAY_BOXES[i], lit ? R.drawable.ic_widget_check : android.R.color.transparent);
+            // 1 Jan 1970 (day 0) was a Thursday, so Monday of this week is:
+            long monday = today - Math.floorMod(today + 3, 7L);
+            int[] marks = weekMarks(monday, signedIn ? anchor : Long.MIN_VALUE, streak, frozenDays(p));
+            for (int i = 0; i < 7; i++) {
+                long d = monday + i;
+                int bg, icon;
+                if (marks[i] == LIT) { bg = R.drawable.widget_day_done; icon = R.drawable.ic_widget_check; }
+                else if (marks[i] == FROZEN) { bg = R.drawable.widget_day_frozen; icon = R.drawable.ic_widget_snow; }
+                else if (d == today) { bg = R.drawable.widget_day_today; icon = android.R.color.transparent; }
+                else if (d < today && signedIn) { bg = R.drawable.widget_day_missed; icon = R.drawable.ic_widget_cross; }
+                else { bg = R.drawable.widget_day_future; icon = android.R.color.transparent; }
+                v.setTextViewText(DAY_LABELS[i], String.valueOf(WEEKDAYS.charAt(i)));
+                v.setInt(DAY_BOXES[i], "setBackgroundResource", bg);
+                v.setImageViewResource(DAY_BOXES[i], icon);
             }
         }
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle, Snowflake, BookOpen } from 'lucide-react';
+import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle, Snowflake, BookOpen, X } from 'lucide-react';
 import AnimalFace from '../AnimalFace';
 import { ANIMAL_NAME, currentLesson } from '../course';
 import { usePlayAuth } from '../../context/PlayAuthContext';
@@ -117,15 +117,19 @@ export default function HomeScreen() {
   const streak = streakAlive ? p!.streak : 0;
   const hoursLeft = Math.max(0, Math.floor(STREAK_GRACE_HOURS - hoursSince));
   const milestone = nextStreakMilestone(streak);
-  // Last 7 IST days, oldest first. A day is lit if it falls inside the current streak run.
-  // Days covered by a Streak Freeze show as a snowflake and don't use up a streak day.
-  const anchor = streakAlive && lastQuiz ? istDayKey(lastQuiz) : null;
+  // This IST week, Monday to Sunday. A day is lit if it falls inside the latest streak run (even one that has
+  // since broken, so days really played this week stay lit); days covered by a Streak Freeze show a snowflake and
+  // don't use up a streak day. Other days before today were missed; days after today are still to come.
+  const anchor = lastQuiz ? istDayKey(lastQuiz) : null;
   const freezes = freezesOf(p as FreezeFields | null);
-  const dayKeys = Array.from({ length: 7 }, (_, i) => istDayKey(new Date(now.getTime() - (6 - i) * DAY_MS)));
-  const marks = streakDayMarks(anchor, streak, (p as FreezeFields | null)?.streakFreezeDays, dayKeys);
-  const days = dayKeys.map((key) => {
-    const label = new Date(Date.parse(key)).toLocaleDateString(undefined, { weekday: 'narrow', timeZone: 'UTC' });
-    return { key, lit: marks.get(key) === 'lit', frozen: marks.get(key) === 'frozen', today: key === todayKey, label };
+  const todayMs = Date.parse(todayKey); // midnight UTC of today's IST date
+  const mondayMs = todayMs - ((new Date(todayMs).getUTCDay() + 6) % 7) * DAY_MS;
+  const dayKeys = Array.from({ length: 7 }, (_, i) => new Date(mondayMs + i * DAY_MS).toISOString().slice(0, 10));
+  const marks = streakDayMarks(anchor, p?.streak ?? 0, (p as FreezeFields | null)?.streakFreezeDays, dayKeys);
+  const days = dayKeys.map((key, i) => {
+    const lit = marks.get(key) === 'lit';
+    const frozen = marks.get(key) === 'frozen';
+    return { key, lit, frozen, today: key === todayKey, missed: !lit && !frozen && key < todayKey, label: 'MTWTFSS'[i] };
   });
 
   const goal = nextTitle(p);
@@ -135,7 +139,10 @@ export default function HomeScreen() {
     <div className="px-4 pt-4 pb-6 space-y-4">
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Avatar src={p?.photoURL || user?.photoURL} name={p ? p.fullName || p.username : undefined} size={48} className="border-2 border-green-500/60" />
+        <button onClick={() => (signedIn ? go('/me') : signIn())} aria-label={signedIn ? 'Open your profile' : 'Sign in'}
+          className="native-press shrink-0 rounded-full">
+          <Avatar src={p?.photoURL || user?.photoURL} name={p ? p.fullName || p.username : undefined} size={48} className="border-2 border-green-500/60" />
+        </button>
         <div className="min-w-0 flex-1">
           <p className="text-xs text-slate-400">{greeting()}</p>
           <h1 className="text-xl font-bold text-white truncate">{signedIn ? <PlayerName user={p} name={p!.fullName?.split(' ')[0] || p!.username || 'Player'} /> : 'Welcome to ChessMed'}</h1>
@@ -169,8 +176,8 @@ export default function HomeScreen() {
             <div className="mt-4 grid grid-cols-7 gap-1.5">
               {days.map((d) => (
                 <div key={d.key} className="flex flex-col items-center gap-1">
-                  <span className={`w-8 h-8 rounded-full flex items-center justify-center ${d.lit ? 'bg-orange-500 text-slate-950' : d.frozen ? 'bg-sky-400/20 text-sky-300 border border-sky-400/50' : d.today ? 'border-2 border-dashed border-orange-400/60 text-orange-300' : 'bg-slate-800/80 text-slate-600'}`}>
-                    {d.lit ? <Flame className="w-4 h-4" /> : d.frozen ? <Snowflake className="w-4 h-4" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+                  <span className={`w-8 h-8 rounded-full flex items-center justify-center ${d.lit ? 'bg-orange-500 text-slate-950' : d.frozen ? 'bg-sky-400/20 text-sky-300 border border-sky-400/50' : d.today ? 'border-2 border-dashed border-orange-400/60 text-orange-300' : d.missed ? 'bg-red-500/10 border border-red-400/25 text-red-400/70' : 'bg-slate-800/50 text-slate-700'}`}>
+                    {d.lit ? <Flame className="w-4 h-4" /> : d.frozen ? <Snowflake className="w-4 h-4" /> : d.missed ? <X className="w-3.5 h-3.5" /> : <span className="w-1.5 h-1.5 rounded-full bg-current" />}
                   </span>
                   <span className={`text-[10px] ${d.today ? 'text-white font-bold' : 'text-slate-500'}`}>{d.label}</span>
                 </div>

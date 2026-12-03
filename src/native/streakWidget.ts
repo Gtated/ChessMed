@@ -7,11 +7,15 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { UserProfile } from '../types/chessPlay';
 import { toDate } from './time';
+import type { FreezeFields } from './streakFreeze';
 
 interface StreakWidgetPlugin {
-  update(data: { streak: number; lastQuizMs: number; signedIn: boolean }): Promise<void>;
+  update(data: { streak: number; lastQuizMs: number; signedIn: boolean; frozenDays: string }): Promise<void>;
   takeLaunchRoute(): Promise<{ route?: string }>;
   addListener(event: 'route', cb: (data: { route: string }) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'pinned', cb: () => void): Promise<PluginListenerHandle>;
+  isPinned(): Promise<{ pinned: boolean }>;
+  requestPin(opts: { size: 'large' | 'small' }): Promise<{ supported: boolean }>;
 }
 
 const StreakWidget = registerPlugin<StreakWidgetPlugin>('StreakWidget');
@@ -24,6 +28,9 @@ export function syncStreakWidget(profile: UserProfile | null | undefined): void 
     streak: profile?.streak ?? 0,
     lastQuizMs: toDate(profile?.lastQuizAttempt)?.getTime() ?? 0,
     signedIn: !!profile,
+    // IST days covered by a Streak Freeze, as comma-separated day numbers (days since 1 Jan 1970).
+    frozenDays: ((profile as FreezeFields | null | undefined)?.streakFreezeDays || [])
+      .map((k) => Math.floor(Date.parse(k) / 86400000)).filter((n) => Number.isFinite(n)).join(','),
   };
   const key = JSON.stringify(data);
   if (key === lastSent) return;
@@ -37,6 +44,29 @@ export function listenForWidgetRoutes(go: (route: string) => void): () => void {
   let stopped = false;
   StreakWidget.takeLaunchRoute().then((r) => { if (!stopped && r?.route) go(r.route); }).catch(() => {});
   StreakWidget.addListener('route', ({ route }) => { if (route) go(route); })
+    .then((h) => { handle = h; if (stopped) h.remove(); })
+    .catch(() => {});
+  return () => { stopped = true; handle?.remove(); };
+}
+
+/** Is either streak widget on the home screen? false on builds without the plugin. */
+export async function isWidgetPinned(): Promise<boolean> {
+  try { return !!(await StreakWidget.isPinned())?.pinned; } catch { return false; }
+}
+
+/**
+ * Asks Android to show its own "Add to home screen" dialog for the widget. Resolves false when this phone or
+ * launcher can't pin widgets from an app (or on builds without the plugin), so the caller shows manual steps.
+ */
+export async function requestPinWidget(size: 'large' | 'small' = 'large'): Promise<boolean> {
+  try { return !!(await StreakWidget.requestPin({ size }))?.supported; } catch { return false; }
+}
+
+/** Called when the player really added a widget after requestPinWidget. Returns an unsubscribe function. */
+export function onWidgetPinned(cb: () => void): () => void {
+  let handle: PluginListenerHandle | undefined;
+  let stopped = false;
+  StreakWidget.addListener('pinned', () => cb())
     .then((h) => { handle = h; if (stopped) h.remove(); })
     .catch(() => {});
   return () => { stopped = true; handle?.remove(); };

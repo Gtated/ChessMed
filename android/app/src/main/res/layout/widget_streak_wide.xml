@@ -42,13 +42,14 @@
             android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="2"
             android:text="That's a 1-week streak!" android:textColor="#FFFFFF" android:textSize="13sp" />
 
+        <!-- This week, Monday to Sunday (StreakWidgetRenderer fills the boxes). -->
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="8dp" android:orientation="horizontal">
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center_horizontal" android:orientation="vertical">
                 <TextView android:id="@+id/day_label_0" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="M" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/day_box_0" android:layout_width="24dp" android:layout_height="24dp"
+                    android:text="M" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/day_box_0" android:layout_width="20dp" android:layout_height="20dp"
                     android:layout_marginTop="2dp" android:padding="3dp"
                     android:background="@drawable/widget_day_done"
                     android:src="@drawable/ic_widget_check" android:contentDescription="@null" />
@@ -56,8 +57,8 @@
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center_horizontal" android:orientation="vertical">
                 <TextView android:id="@+id/day_label_1" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="T" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/day_box_1" android:layout_width="24dp" android:layout_height="24dp"
+                    android:text="T" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/day_box_1" android:layout_width="20dp" android:layout_height="20dp"
                     android:layout_marginTop="2dp" android:padding="3dp"
                     android:background="@drawable/widget_day_done"
                     android:src="@drawable/ic_widget_check" android:contentDescription="@null" />
@@ -65,8 +66,8 @@
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center_horizontal" android:orientation="vertical">
                 <TextView android:id="@+id/day_label_2" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="W" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/day_box_2" android:layout_width="24dp" android:layout_height="24dp"
+                    android:text="W" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/day_box_2" android:layout_width="20dp" android:layout_height="20dp"
                     android:layout_marginTop="2dp" android:padding="3dp"
                     android:background="@drawable/widget_day_done"
                     android:src="@drawable/ic_widget_check" android:contentDescription="@null" />
@@ -74,8 +75,8 @@
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center_horizontal" android:orientation="vertical">
                 <TextView android:id="@+id/day_label_3" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="T" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/day_box_3" android:layout_width="24dp" android:layout_height="24dp"
+                    android:text="T" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/day_box_3" android:layout_width="20dp" android:layout_height="20dp"
                     android:layout_marginTop="2dp" android:padding="3dp"
                     android:background="@drawable/widget_day_done"
                     android:src="@drawable/ic_widget_check" android:contentDescription="@null" />
@@ -83,10 +84,28 @@
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:gravity="center_horizontal" android:orientation="vertical">
                 <TextView android:id="@+id/day_label_4" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="F" android:textColor="#FFFFFF" android:textSize="11sp" android:textStyle="bold" />
-                <ImageView android:id="@+id/day_box_4" android:layout_width="24dp" android:layout_height="24dp"
+                    android:text="F" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/day_box_4" android:layout_width="20dp" android:layout_height="20dp"
                     android:layout_marginTop="2dp" android:padding="3dp"
                     android:background="@drawable/widget_day_today"
+                    android:contentDescription="@null" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:gravity="center_horizontal" android:orientation="vertical">
+                <TextView android:id="@+id/day_label_5" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="S" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/day_box_5" android:layout_width="20dp" android:layout_height="20dp"
+                    android:layout_marginTop="2dp" android:padding="3dp"
+                    android:background="@drawable/widget_day_empty"
+                    android:contentDescription="@null" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:gravity="center_horizontal" android:orientation="vertical">
+                <TextView android:id="@+id/day_label_6" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="S" android:textColor="#FFFFFF" android:textSize="10sp" android:textStyle="bold" />
+                <ImageView android:id="@+id/day_box_6" android:layout_width="20dp" android:layout_height="20dp"
+                    android:layout_marginTop="2dp" android:padding="3dp"
+                    android:background="@drawable/widget_day_empty"
                     android:contentDescription="@null" />
             </LinearLayout>
         </LinearLayout>
