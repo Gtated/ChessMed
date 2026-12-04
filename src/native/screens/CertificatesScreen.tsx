@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { Award, ChevronRight, Copy, Eye, GraduationCap, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
+import { Award, ChevronRight, Copy, Eye, GraduationCap, RefreshCw, Share2, ShieldCheck, Download } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { db } from '../../lib/firebase';
 import { getUserCertificates } from '../../lib/certificateService';
@@ -9,7 +9,7 @@ import { haptics } from '../../lib/haptics';
 import { AppCert, copyText, fromIssued, fromRegistration, verifyLink } from '../certificates';
 import { BottomSheet, GameHeader, SignInCard } from '../gameUi';
 import { TITLES, TitleBadge, TitleDef, TitleId, ownedTitleIds } from '../titles';
-import { drawLevelCertificate, drawTitleCertificate, drawTournamentCertificate, formatCertDate, levelCertId, shareLevelCertificate, shareTitleCertificate, shareTournamentCertificate, titleCertId, titleEarnedDates, type LevelCertificate } from '../titleCertificates';
+import { drawLevelCertificate, drawTitleCertificate, drawTournamentCertificate, formatCertDate, levelCertId, shareLevelCertificate, shareTitleCertificate, shareTournamentCertificate, saveCertificateToPhone, titleCertId, titleEarnedDates, type LevelCertificate } from '../titleCertificates';
 import { earnedLevelCertificates } from '../course';
 import { BackButton, Skeleton, Toast } from '../ui';
 
@@ -117,10 +117,10 @@ export default function CertificatesScreen() {
     if (!ok) say('Could not share the certificate');
   };
 
-  const say = (m: string) => {
+  const say = (m: string, ms = 2000) => {
     setToast(m);
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2000);
+    toastTimer.current = window.setTimeout(() => setToast(null), ms);
   };
 
   useEffect(() => {
@@ -298,10 +298,7 @@ export default function CertificatesScreen() {
                 ? <img src={image} alt={`${viewing.name} certificate for ${certName}`} className="w-full h-full object-contain" />
                 : <Skeleton className="w-full h-full rounded-none" />}
             </div>
-            <button onClick={shareCert} disabled={!image} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 disabled:opacity-60">
-              <Share2 className="w-4 h-4" /> Share or save
-            </button>
-            <p className="mt-2 text-xs text-slate-500">Pick Photos, Drive or Files to save it, or send it to a friend.</p>
+            <CertButtons image={image} fileName={`${viewing.short}-title-certificate`} onShare={shareCert} say={say} />
             <button onClick={() => setViewing(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
           </div>
         )}
@@ -317,10 +314,7 @@ export default function CertificatesScreen() {
                 ? <img src={levelImage} alt={`Course certificate for ${certName}`} className="w-full h-full object-contain" />
                 : <Skeleton className="w-full h-full rounded-none" />}
             </div>
-            <button onClick={shareLevel} disabled={!levelImage} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 disabled:opacity-60">
-              <Share2 className="w-4 h-4" /> Share or save
-            </button>
-            <p className="mt-2 text-xs text-slate-500">Pick Photos, Drive or Files to save it, or send it to a friend.</p>
+            <CertButtons image={levelImage} fileName={`${viewingLevel}-certificate`} onShare={shareLevel} say={say} />
             <button onClick={() => setViewingLevel(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
           </div>
         )}
@@ -336,10 +330,7 @@ export default function CertificatesScreen() {
                 ? <img src={certImage} alt={`Certificate for ${viewingCert.name}`} className="w-full h-full object-contain" />
                 : <Skeleton className="w-full h-full rounded-none" />}
             </div>
-            <button onClick={shareTournament} disabled={!certImage} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 disabled:opacity-60">
-              <Share2 className="w-4 h-4" /> Share or save
-            </button>
-            <p className="mt-2 text-xs text-slate-500">Pick Photos, Drive or Files to save it, or send it to a friend.</p>
+            <CertButtons image={certImage} fileName={`certificate-${viewingCert.code}`} onShare={shareTournament} say={say} />
             <button onClick={() => setViewingCert(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
           </div>
         )}
@@ -347,5 +338,34 @@ export default function CertificatesScreen() {
 
       <Toast message={toast} />
     </div>
+  );
+}
+
+/** Certificate viewer buttons: "Download" saves the image to the phone (Documents › ChessMed); "Share" opens the share sheet.
+ *  If the phone can't save directly (Android 10 or older), Download opens the share sheet so it can be saved from there. */
+function CertButtons({ image, fileName, onShare, say }: {
+  image: string | null; fileName: string; onShare: () => void; say: (m: string, ms?: number) => void;
+}) {
+  const [saving, setSaving] = useState(false);
+  const download = async () => {
+    if (!image || saving) return;
+    setSaving(true);
+    const ok = await saveCertificateToPhone(image, fileName);
+    setSaving(false);
+    if (ok) { haptics.success(); say('Saved to your phone: Documents › ChessMed', 3500); }
+    else { say('Pick Files or Photos to save it', 3000); onShare(); }
+  };
+  return (
+    <>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <button onClick={download} disabled={!image || saving} className="native-press py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 disabled:opacity-60">
+          <Download className="w-4 h-4" /> {saving ? 'Saving…' : 'Download'}
+        </button>
+        <button onClick={onShare} disabled={!image} className="native-press py-3.5 rounded-xl bg-slate-800 border border-slate-700 text-white font-extrabold flex items-center justify-center gap-2 disabled:opacity-60">
+          <Share2 className="w-4 h-4" /> Share
+        </button>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">Download saves it in your phone’s Documents › ChessMed folder. Share sends it to a friend or another app.</p>
+    </>
   );
 }

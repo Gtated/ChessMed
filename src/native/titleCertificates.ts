@@ -223,6 +223,31 @@ export function drawTournamentCertificate(c: TournamentCertificate): string {
   return canvas.toDataURL("image/png");
 }
 
+/** Folder (inside the phone's public Documents folder) where "Download" saves certificates. */
+export const CERT_FOLDER = 'ChessMed';
+
+/**
+ * "Download": saves the certificate image straight into the phone's storage, Documents › ChessMed, where the Files app
+ * (and file managers) can find it. Works on Android 11+ without asking for any permission. Older Android needs a
+ * storage permission the app doesn't have, so this returns false there and the screen falls back to the share sheet.
+ */
+export async function saveCertificateToPhone(dataUrl: string, name: string): Promise<boolean> {
+  haptics.light();
+  const safe = name.replace(/[^a-zA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'certificate';
+  try {
+    await Filesystem.writeFile({
+      path: `${CERT_FOLDER}/ChessMed-${safe}-${Date.now()}.png`,
+      data: dataUrl.split(',')[1],
+      directory: Directory.Documents,
+      recursive: true,
+    });
+    return true;
+  } catch (e) {
+    console.warn('Certificate download failed:', e);
+    return false;
+  }
+}
+
 /** Share sheet with a tournament certificate image (save to Photos / Files, or send it). */
 export async function shareTournamentCertificate(c: TournamentCertificate, dataUrl?: string): Promise<boolean> {
   haptics.light();
