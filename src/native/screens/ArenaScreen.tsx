@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { countStreakActivity } from '../streakActivity';
 import { Chess, Square } from 'chess.js';
 import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX, ArrowLeft, Lock, MessageCircle, MessageCircleOff } from 'lucide-react';
@@ -83,9 +84,14 @@ export default function ArenaScreen() {
   useGuideIntro('arena-01'); // first visit: Bunny welcomes the player to the Arena
   const { user, userProfile, loading: authLoading, refreshProfile } = usePlayAuth();
   const goBack = useGoBack();
+  const navigate = useNavigate();
+  // Learn > Level 1 "Play Bunny" opens /play-zone/arena?learn=bunny: the game starts at once against Bunny,
+  // no clock, playing White (no setup screen). The result sheet then offers "Back to Learn".
+  const [params, setParams] = useSearchParams();
+  const [fromLearn] = useState(() => params.get('learn') === 'bunny');
 
   const [aiLevel, setAiLevel] = useState<ChessAiLevel>(1);
-  const [tc, setTc] = useState<(typeof TIME_CONTROLS)[number]>(TIME_CONTROLS[1]);
+  const [tc, setTc] = useState<(typeof TIME_CONTROLS)[number]>(() => (fromLearn ? TIME_CONTROLS[3] : TIME_CONTROLS[1]));
   const [preferredColor, setPreferredColor] = useState<'white' | 'black' | 'random'>('white');
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -111,7 +117,7 @@ export default function ArenaScreen() {
   const beaten = Math.max(highestBeaten(userProfile?.badges, !!user && !!userProfile), localBeaten);
   const unlocked = (lvl: ChessAiLevel) => isBotUnlocked(lvl, beaten);
   // Open the screen on the next animal to beat (or the Lion when all are beaten).
-  const pickedLevelRef = useRef(false);
+  const pickedLevelRef = useRef(fromLearn); // from Learn: stay on Bunny
   useEffect(() => {
     if (authLoading || pickedLevelRef.current) return;
     pickedLevelRef.current = true;
@@ -353,6 +359,16 @@ export default function ArenaScreen() {
     reactions.reset();
     reactions.say('game_start', 0, true);
   };
+
+  // From Learn: start the Bunny game straight away (once) and drop ?learn, so going back/reloading doesn't restart it.
+  const autoStartedRef = useRef(false);
+  useEffect(() => {
+    if (!fromLearn || autoStartedRef.current) return;
+    autoStartedRef.current = true;
+    startMatch();
+    setParams({}, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const resign = () => {
     setConfirmLeave(false);
@@ -647,9 +663,16 @@ export default function ArenaScreen() {
               <button onClick={startMatch} className="native-press py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold">Rematch</button>
               <button onClick={() => { haptics.light(); setGameResult(null); setIsPlaying(false); }} className="native-press py-3.5 rounded-xl bg-slate-800 text-white font-semibold">New opponent</button>
             </div>
-            <button onClick={goBack} className="native-press mt-3 w-full py-3 rounded-xl border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2">
-              <ArrowLeft className="w-4 h-4" /> Back to games
-            </button>
+            {fromLearn ? (
+              // Came from Learn's "Play Bunny": the path shows the final test cleared (and the certificate) after a win/draw.
+              <button onClick={() => { haptics.light(); setGameResult(null); navigate('/learn'); }} className="native-press mt-3 w-full py-3 rounded-xl border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2">
+                <ArrowLeft className="w-4 h-4" /> Back to Learn
+              </button>
+            ) : (
+              <button onClick={goBack} className="native-press mt-3 w-full py-3 rounded-xl border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2">
+                <ArrowLeft className="w-4 h-4" /> Back to games
+              </button>
+            )}
             <button onClick={copyPgn} className="native-press mt-3 w-full py-2.5 text-sm text-slate-400">{pgnCopied ? 'PGN copied' : 'Copy game (PGN)'}</button>
           </div>
           <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />

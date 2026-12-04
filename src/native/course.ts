@@ -51,7 +51,7 @@ export const COURSE: CourseLevel[] = [
       { id: 'hanging', title: 'Hanging pieces', teacher: 'fox', description: 'never leave a piece unguarded', route: '/learn/hanging', progress: 'lesson' },
       { id: 'saving-pieces', title: 'Saving the pieces', teacher: 'fox', description: 'move, guard or block when attacked', route: '/learn/saving-pieces', progress: 'lesson' },
       // Final test: a real game against Bunny in the Arena. A win or a draw finishes it (markBunnyGameDone). The Arena opens on Bunny until Bunny is beaten.
-      { id: BUNNY_GAME_ID, title: 'Play Bunny', teacher: 'bunny', description: 'win or draw a game', route: '/play-zone/arena', progress: 'bunny' },
+      { id: BUNNY_GAME_ID, title: 'Play Bunny', teacher: 'bunny', description: 'win or draw a game', route: '/play-zone/arena?learn=bunny', progress: 'bunny' },
     ],
     certificate: { title: 'Level 1 Certificate', hint: 'Finish all 6 lessons, then beat or draw Bunny' },
   },
