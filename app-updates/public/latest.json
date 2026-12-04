@@ -1,9 +1,9 @@
 {
-  "version": "1.2.5-live.5",
-  "url": "https://chessmed-app-updates.web.app/bundles/1.2.5-live.5.zip",
-  "checksum": "f52f993ffbe424608851a29d0feae51fef1a9acbe68bc66c8b884f7bea2850bd",
+  "version": "1.2.5-live.6",
+  "url": "https://chessmed-app-updates.web.app/bundles/1.2.5-live.6.zip",
+  "checksum": "55c1cbc2e9ac36ab44b1c5ca56b9be6e8c21c1274728bc2b2695352e1940d07b",
   "minNativeVersionCode": 125,
-  "notes": "Learn: finishing a lesson returns to the path, gold road grows to the next lesson",
-  "commit": "38e8489+uncommitted",
-  "publishedAt": "2026-12-04T10:28:50.249Z"
+  "notes": "Play Bunny starts at once; Chess Basics completes instead of looping",
+  "commit": "9d6454a+uncommitted",
+  "publishedAt": "2026-12-04T10:45:30.776Z"
 }
