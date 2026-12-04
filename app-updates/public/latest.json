@@ -1,9 +1,9 @@
 {
-  "version": "1.2.5-live.6",
-  "url": "https://chessmed-app-updates.web.app/bundles/1.2.5-live.6.zip",
-  "checksum": "55c1cbc2e9ac36ab44b1c5ca56b9be6e8c21c1274728bc2b2695352e1940d07b",
+  "version": "1.2.5-live.7",
+  "url": "https://chessmed-app-updates.web.app/bundles/1.2.5-live.7.zip",
+  "checksum": "8fefc35a6dff5daa3b1f405ee6533cd56cad78eac8084a72da87ff19184624a8",
   "minNativeVersionCode": 125,
-  "notes": "Play Bunny starts at once; Chess Basics completes instead of looping",
-  "commit": "9d6454a+uncommitted",
-  "publishedAt": "2026-12-04T10:45:30.776Z"
+  "notes": "Chess Basics board fits the screen without scrolling",
+  "commit": "3ab4163+uncommitted",
+  "publishedAt": "2026-12-04T10:52:11.688Z"
 }
