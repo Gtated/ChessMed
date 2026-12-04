@@ -1,9 +1,9 @@
 {
-  "version": "1.2.5-live.7",
-  "url": "https://chessmed-app-updates.web.app/bundles/1.2.5-live.7.zip",
-  "checksum": "8fefc35a6dff5daa3b1f405ee6533cd56cad78eac8084a72da87ff19184624a8",
+  "version": "1.2.5-live.8",
+  "url": "https://chessmed-app-updates.web.app/bundles/1.2.5-live.8.zip",
+  "checksum": "29440d3339517b9e6e98049529589ae14a86b4f34c5ff0bf53cdf9e2acaa9f2e",
   "minNativeVersionCode": 125,
-  "notes": "Chess Basics board fits the screen without scrolling",
-  "commit": "3ab4163+uncommitted",
-  "publishedAt": "2026-12-04T10:52:11.688Z"
+  "notes": "First run: choose English or Hindi, tour in Hindi",
+  "commit": "24100ec+uncommitted",
+  "publishedAt": "2026-12-04T11:03:43.311Z"
 }
