@@ -1,9 +1,9 @@
 {
-  "version": "1.2.5-live.4",
-  "url": "https://chessmed-app-updates.web.app/bundles/1.2.5-live.4.zip",
-  "checksum": "2463d4f2239354bb88dfd33b31cb30fd53f8a884fc36ea1936b460b50e92b179",
+  "version": "1.2.5-live.5",
+  "url": "https://chessmed-app-updates.web.app/bundles/1.2.5-live.5.zip",
+  "checksum": "f52f993ffbe424608851a29d0feae51fef1a9acbe68bc66c8b884f7bea2850bd",
   "minNativeVersionCode": 125,
-  "notes": "Duolingo-style Learn path",
-  "commit": "13855b6+uncommitted",
-  "publishedAt": "2026-12-04T09:37:50.706Z"
+  "notes": "Learn: finishing a lesson returns to the path, gold road grows to the next lesson",
+  "commit": "38e8489+uncommitted",
+  "publishedAt": "2026-12-04T10:28:50.249Z"
 }
