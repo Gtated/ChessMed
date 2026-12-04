@@ -23,6 +23,8 @@ export interface CourseLesson {
 export interface CourseLevel {
   id: string;
   title: string;
+  /** Shown on the Learn path's level banner (e.g. "Chess foundations"). */
+  name?: string;
   /** Not open yet: shown as a dimmed "Coming soon" card with its topics. */
   comingSoon?: boolean;
   lessons: CourseLesson[];
@@ -40,6 +42,7 @@ export const COURSE: CourseLevel[] = [
   {
     id: 'level-1',
     title: 'Level 1',
+    name: 'Chess foundations',
     lessons: [
       { id: 'basics', title: 'Chess Basics', teacher: 'bear', description: 'how every piece moves', route: '/play-zone/basics', progress: 'basics' },
       { id: 'check', title: 'Check', teacher: 'lion', description: 'attack the King', route: '/learn/check', progress: 'lesson' },

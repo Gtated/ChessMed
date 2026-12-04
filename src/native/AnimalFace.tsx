@@ -7,6 +7,8 @@
  *  - The face also blinks, bobs its head and wiggles its ears (Lion: mane) on its own.
  *  - Animation runs in requestAnimationFrame and changes the SVG directly (no React re-render per frame).
  *  - Respects prefers-reduced-motion (no bobbing / wiggling; the mouth still moves).
+ *  - motion: 'full' (default, as above), 'blink' (blinks only: used when a hat or glasses sit on the face) or
+ *    'none' (a still picture, no animation loop: used for many small faces at once, e.g. the Learn path).
  */
 import React, { useEffect, useId, useRef } from 'react';
 import type { BotAnimal } from './animalVoices';
@@ -19,12 +21,13 @@ const MOUTH: Record<Exclude<BotAnimal, 'eagle'>, MouthCfg> = {
   lion: { y0: 183, w: 13, wg: 8, hg: 19 },
 };
 
-export default function AnimalFace({ animal, getLevel, size = 120, className, style }: {
+export default function AnimalFace({ animal, getLevel, size = 120, className, style, motion = 'full' }: {
   animal: BotAnimal;
   getLevel?: () => number;
   size?: number;
   className?: string;
   style?: React.CSSProperties;
+  motion?: 'full' | 'blink' | 'none';
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -35,9 +38,9 @@ export default function AnimalFace({ animal, getLevel, size = 120, className, st
 
   useEffect(() => {
     const svg = ref.current;
-    if (!svg) return;
+    if (!svg || motion === 'none') return;
     const q = <T extends Element = SVGElement>(sel: string) => svg.querySelector(sel) as T | null;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduce = motion === 'blink' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let level = 0;
     let nextBlink = performance.now() + 1500 + Math.random() * 1500;
     let blinkUntil = 0;
@@ -86,7 +89,7 @@ export default function AnimalFace({ animal, getLevel, size = 120, className, st
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [animal]);
+  }, [animal, motion]);
 
   return (
     <svg ref={ref} viewBox="0 0 200 230" width={size} height={size * 1.15} className={className}

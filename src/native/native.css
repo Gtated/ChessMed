@@ -490,3 +490,60 @@ html.native-app {
 .lesson-star-sparkle { position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid rgba(250, 204, 21, 0.8); box-shadow: 0 0 14px rgba(250, 204, 21, 0.6); animation: lesson-star-sparkle 500ms ease-out forwards; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .lesson-star-pop, .lesson-star-sparkle { animation: none; } .lesson-star-sparkle { display: none; } }
 
+
+/* Learn path (LearnScreen.tsx): Duolingo-style 3D round buttons with a solid lip that press down. */
+.learn-node {
+  position: absolute; border-radius: 9999px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 6px 0 var(--lip);
+  transition: transform .08s ease, box-shadow .08s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.learn-node:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--lip); }
+.learn-node-flat { box-shadow: none; }
+.learn-node-flat:active { box-shadow: none; }
+/* Certificate earned: slow light sweep (same as the Hall of Fame card). */
+.learn-node-shine { overflow: hidden; }
+.learn-node-shine::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%);
+  background-size: 250% 100%;
+  animation: hof-sweep 4.5s ease-in-out infinite;
+}
+/* START / CONTINUE bubble over the current node: bobs gently, slides when it moves to the next node. */
+.learn-bubble {
+  transform: translateX(-50%);
+  background: #fff; color: #16a34a; font-weight: 900; font-size: 13px; letter-spacing: .06em;
+  padding: 7px 12px; border-radius: 12px; border: 2px solid #d1d5db; white-space: nowrap;
+  transition: left .6s ease, top .6s ease;
+  animation: learn-bubble-bob 1.8s ease-in-out infinite;
+}
+.learn-bubble::after {
+  content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -7px;
+  border: 7px solid transparent; border-top-color: #fff; border-bottom: 0;
+}
+@keyframes learn-bubble-bob { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
+/* A lesson finished since the last visit: the node pops, then its stars pop in one by one. */
+@keyframes learn-node-pop { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.learn-node-pop { animation: learn-node-pop 500ms cubic-bezier(.34, 1.56, .64, 1) 150ms backwards; }
+.learn-star-pop { animation: lesson-star-pop 320ms cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: var(--d, 0ms); }
+/* Node card */
+@keyframes learn-pop-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.learn-pop { animation: learn-pop-in .18s ease-out; }
+.learn-pop-btn { box-shadow: 0 4px 0 var(--lip); transition: transform .08s ease, box-shadow .08s ease; }
+.learn-pop-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--lip); }
+
+/* Teachers beside the path (AnimalBuddy.tsx): breathing bob, the raised arm/prop sways, a hop on tap. */
+.buddy { -webkit-tap-highlight-color: transparent; }
+.buddy-breathe { animation: buddy-breathe 2.6s ease-in-out infinite; }
+@keyframes buddy-breathe { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-2px) scaleY(1.015); } }
+.buddy-sway { animation: buddy-sway 2.2s ease-in-out infinite; }
+@keyframes buddy-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+.buddy-hop { animation: buddy-hop 450ms cubic-bezier(.3, .7, .4, 1); }
+@keyframes buddy-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-18px); } 70% { transform: translateY(0); } 85% { transform: translateY(-4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .learn-bubble { animation: none; transition: none; }
+  .learn-node-pop, .learn-star-pop, .learn-pop, .learn-node-shine::after { animation: none; }
+  .buddy-breathe, .buddy-sway, .buddy-hop { animation: none; }
+}
