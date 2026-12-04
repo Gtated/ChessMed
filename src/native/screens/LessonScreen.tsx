@@ -14,7 +14,7 @@ import { registerBackInterceptor } from '../backButton';
 import { playSfx, preloadSfx, stopSfx } from '../sfx';
 import { LESSONS, LESSON_LINES, type BoardHint, type Lesson, type LessonStep } from '../lessonData';
 import type { BotAnimal } from '../animalVoices';
-import { COURSE, lessonProgress, readLessonProgress, saveLessonProgress } from '../course';
+import { readLessonProgress, saveLessonProgress } from '../course';
 import '../arena.css';
 
 /**
@@ -91,17 +91,6 @@ function playSan(fen: string, san: string): { fen: string; from: string; to: str
     const m = c.move(san);
     return m ? { fen: c.fen(), from: m.from, to: m.to } : null;
   } catch { return null; }
-}
-
-/** The next built lesson after this one in the course (for "Next lesson"). */
-function nextLessonRoute(id: string): string | null {
-  const all = COURSE.filter((l) => !l.comingSoon).flatMap((l) => l.lessons);
-  const i = all.findIndex((l) => l.id === id);
-  for (let k = i + 1; k < all.length && i >= 0; k++) {
-    const p = lessonProgress(all[k]);
-    if (p) return p.continueTo;
-  }
-  return null;
 }
 
 // `key` is listed because this project's React types don't add it to function components automatically.
@@ -402,8 +391,6 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
       {done ? (
         <EndCard
           stars={done.stars} popped={popped} xp={done.xp} signedIn={!!user}
-          nextRoute={nextLessonRoute(lesson.id)}
-          onNext={(r) => { haptics.light(); tokenRef.current++; stopAllVoices(); stopSfx(); navigate(r, { replace: true }); }}
           onBack={() => { haptics.light(); tokenRef.current++; stopAllVoices(); stopSfx(); navigate('/learn'); }}
         />
       ) : (
@@ -493,9 +480,10 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   );
 }
 
-function EndCard({ stars, popped, xp, signedIn, nextRoute, onNext, onBack }: {
-  stars: number; popped: number; xp: number | null; signedIn: boolean; nextRoute: string | null;
-  onNext: (route: string) => void; onBack: () => void;
+/** Lesson result. "Continue" always goes back to the Learn path, which shows the lesson cleared, grows the gold
+ *  road to the next lesson and moves the START bubble there (LearnScreen). */
+function EndCard({ stars, popped, xp, signedIn, onBack }: {
+  stars: number; popped: number; xp: number | null; signedIn: boolean; onBack: () => void;
 }) {
   return (
     <div className="relative mx-4 mt-5 overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-emerald-500/20 to-slate-900 border border-emerald-400/30 text-center">
@@ -522,13 +510,8 @@ function EndCard({ stars, popped, xp, signedIn, nextRoute, onNext, onBack }: {
       ) : (
         <p className="mt-3 text-sm text-slate-500">Sign in to earn XP for your stars.</p>
       )}
-      {nextRoute && (
-        <button onClick={() => onNext(nextRoute)} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
-          Next lesson <ChevronRight className="w-4 h-4" />
-        </button>
-      )}
-      <button onClick={onBack} className={`native-press ${nextRoute ? 'mt-2' : 'mt-5'} w-full py-3 rounded-xl ${nextRoute ? 'text-slate-300' : 'bg-green-500 text-slate-950'} font-bold`}>
-        Back to Learn
+      <button onClick={onBack} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
+        Continue <ChevronRight className="w-4 h-4" />
       </button>
     </div>
   );

@@ -547,3 +547,7 @@ html.native-app {
   .learn-node-pop, .learn-star-pop, .learn-pop, .learn-node-shine::after { animation: none; }
   .buddy-breathe, .buddy-sway, .buddy-hop { animation: none; }
 }
+/* Learn path: after a lesson is cleared, the gold road grows on to the next lesson (pathLength = 1). */
+.learn-road-grow { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: learn-road-grow 900ms ease-in-out forwards; }
+@keyframes learn-road-grow { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .learn-road-grow { animation: none; stroke-dashoffset: 0; } }

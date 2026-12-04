@@ -40,8 +40,13 @@ const BUDDIES: Record<string, { attire: BuddyAttire; pose: BuddyPose }> = {
   [BUNNY_GAME_ID]: { attire: 'knight', pose: 'flag' },
 };
 
-/** Last progress the path showed in this app session (to play the "lesson finished" pop once). */
+/** Last progress the path showed (kept on the phone), so a lesson finished since then is celebrated once:
+ *  wherever it was started from (Learn, Home's card, the Arena for Bunny) and even after the app was closed. */
 const SEEN_KEY = 'cm_learn_path_seen';
+/** More lessons "newly finished" at once than this = progress restored from the account, not just played: no pop. */
+const MAX_FRESH = 2;
+const POP_MS = 1000; // node pop + stars, then the gold road grows...
+const GROW_MS = 900; // ...for this long, then the bubble moves to the next lesson
 
 type NodeState = 'done' | 'current' | 'todo' | 'soon';
 interface PathNode {
@@ -92,10 +97,10 @@ export default function LearnScreen() {
   const navigate = useNavigate();
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, ms = 2200) => {
     setToast(msg);
     window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2200);
+    toastTimer.current = window.setTimeout(() => setToast(null), ms);
   };
 
   const { userProfile } = usePlayAuth();
@@ -108,17 +113,19 @@ export default function LearnScreen() {
   // Saves the date the first time the level shows as finished (used on the certificate).
   const levelDone = !!levelEarnedDate(level1);
 
-  // A lesson finished since the path was last shown (this session) -> pop it once, then move the bubble on.
+  // A lesson finished since the path was last shown -> it pops (stars too), the gold road grows on to the next
+  // lesson (or the certificate), then the START bubble moves there. Once per finish.
   const [intro] = useState(() => {
     const finishedNow = level1.lessons.filter((l) => lessonProgress(l)?.finished).map((l) => l.id);
     let prev: { finished: string[]; current: string | null } | null = null;
-    try { prev = JSON.parse(sessionStorage.getItem(SEEN_KEY) || 'null'); } catch { prev = null; }
-    try { sessionStorage.setItem(SEEN_KEY, JSON.stringify({ finished: finishedNow, current: currentId })); } catch { /* ignore */ }
+    try { prev = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); } catch { prev = null; }
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify({ finished: finishedNow, current: currentId })); } catch { /* ignore */ }
     const fresh = prev && Array.isArray(prev.finished) ? finishedNow.filter((id) => !prev!.finished.includes(id)) : [];
-    const popId = fresh.length ? fresh[fresh.length - 1] : null;
+    const popId = fresh.length && fresh.length <= MAX_FRESH ? fresh[fresh.length - 1] : null;
     return { popId, bubbleFrom: popId ? (prev?.current ?? popId) : null };
   });
   const [bubbleId, setBubbleId] = useState<string | null>(intro.bubbleFrom ?? currentId);
+  const [phase, setPhase] = useState<'pop' | 'grow' | 'done'>(intro.popId ? 'pop' : 'done');
   const [openId, setOpenId] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const closeGuide = useCallback(() => setGuideOpen(false), []);
@@ -197,7 +204,12 @@ export default function LearnScreen() {
   // Road: whole level dark; gold from the first node up to the current one (all of it once everything is done).
   const l1Pts: [number, number][] = [...nodes.map((n) => [n.cx, n.cy] as [number, number]), [cert.cx, cert.cy]];
   const curIdx = currentId ? nodes.findIndex((n) => n.lesson.id === currentId) : (levelDone ? certI : nodes.length - 1);
-  const goldPts = l1Pts.slice(0, curIdx + 1);
+  // During the celebration the gold stops at the just-finished lesson, then a gold piece grows to curIdx.
+  const popIdx = intro.popId ? nodes.findIndex((n) => n.lesson.id === intro.popId) : -1;
+  const grows = popIdx >= 0 && popIdx < curIdx;
+  const goldEnd = grows && phase !== 'done' ? popIdx : curIdx;
+  const goldPts = l1Pts.slice(0, goldEnd + 1);
+  const growPts = grows && phase === 'grow' ? l1Pts.slice(popIdx, curIdx + 1) : null;
 
   // ---- scrolling ----
   const scrollToY = useCallback((cy: number, behavior: ScrollBehavior) => {
@@ -223,14 +235,30 @@ export default function LearnScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [W]);
 
-  // After the pop, the bubble moves to the new current node, which scrolls into view.
+  // After the pop: the gold road grows to the next lesson while it scrolls into view, then the bubble moves there
+  // with a short "cleared" message.
   useEffect(() => {
     if (!intro.popId) return;
-    const t = window.setTimeout(() => {
+    const reduce = prefersReducedMotion();
+    const finished = nodes.find((n) => n.lesson.id === intro.popId)?.lesson;
+    const next = current?.lesson;
+    const timers: number[] = [];
+    const finish = () => {
+      setPhase('done');
       setBubbleId(currentId);
-      scrollToY(nodeY(currentId), prefersReducedMotion() ? 'auto' : 'smooth');
-    }, prefersReducedMotion() ? 200 : 1300);
-    return () => window.clearTimeout(t);
+      if (finished) {
+        showToast(next
+          ? `${finished.title} cleared! Next: ${next.title}`
+          : levelDone ? `${level1.title} cleared! Your certificate is ready` : `${finished.title} cleared!`, 3500);
+      }
+    };
+    timers.push(window.setTimeout(() => {
+      scrollToY(nodeY(currentId), reduce ? 'auto' : 'smooth');
+      if (reduce || !grows) { finish(); return; }
+      setPhase('grow');
+      timers.push(window.setTimeout(finish, GROW_MS));
+    }, reduce ? 200 : POP_MS));
+    return () => timers.forEach((t) => window.clearTimeout(t));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -327,6 +355,10 @@ export default function LearnScreen() {
           <svg className="absolute left-0 top-0 pointer-events-none" width={W} height={H} aria-hidden="true">
             <Road d={roadPath(l1Pts)} base="#1c2638" edge="#05080f" dash="#3b4a63" />
             {goldPts.length > 1 && <Road d={roadPath(goldPts)} base="#a16207" edge="#05080f" dash="#fde68a" />}
+            {growPts && (
+              <path d={roadPath(growPts)} pathLength={1} className="learn-road-grow"
+                stroke="#a16207" strokeWidth="32" fill="none" strokeLinecap="round" style={{ animationDuration: `${GROW_MS}ms` }} />
+            )}
             {sections.map((s) => s.nodes.length > 1 && (
               <Road key={s.level.id} d={roadPath(s.nodes.map((n) => [n.cx, n.cy]))} base="#141b28" edge="#05080f" dash="#2b3647" opacity={0.75} />
             ))}
@@ -348,7 +380,7 @@ export default function LearnScreen() {
             type="button" data-learn-node
             onClick={tapCertificate}
             aria-label={`${level1.certificate?.title || 'Certificate'}, ${levelDone ? 'earned' : 'not earned yet'}`}
-            className={`learn-node z-[2] ${levelDone ? 'learn-node-shine' : 'learn-node-flat'}`}
+            className={`learn-node z-[2] ${levelDone ? 'learn-node-shine' : 'learn-node-flat'} ${grows && curIdx === certI && phase === 'done' ? 'learn-node-pop' : ''}`}
             style={{
               left: cert.cx - cert.size / 2, top: cert.cy - cert.size / 2, width: cert.size, height: cert.size,
               background: levelDone ? '#fbbf24' : '#1f2937', border: levelDone ? undefined : '3px dashed #475569',
