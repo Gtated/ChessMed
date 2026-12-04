@@ -2,8 +2,9 @@
  * App-only voice settings (Profile -> Settings), saved on the phone:
  *  - cm_voices_on   '1' | '0'   Animal voices on/off: one switch for the guide voices AND the Arena reactions
  *                               (it replaces the old Arena-only key chessmed_bot_voice_off, which is read once).
- *  - cm_voice_lang  'en' | 'hi' Language the ANIMALS speak (and their speech bubbles). The rest of the app stays
- *                               English. Default: always English (Hindi only when the player picks it).
+ *  - cm_voice_lang  'en' | 'hi' Language the ANIMALS speak (and their speech bubbles) and the first-run tour's text.
+ *                               The rest of the app stays English. Asked once on the first launch (AppTour);
+ *                               default English. Changeable in More.
  */
 import { useEffect, useState } from 'react';
 
@@ -41,6 +42,8 @@ export function useVoicesOn(): boolean {
 }
 
 export function setVoiceLang(lang: VoiceLang): void { write(LANG_KEY, lang); changed(); }
+/** True once a language was picked (first-run picker in AppTour, or More -> Settings). */
+export function voiceLangChosen(): boolean { return read(LANG_KEY) !== null; }
 
 // ---- Sound effects (Learn lessons: correct / wrong / star / complete) ----
 // cm_sfx_on '1' | '0', default On. Separate from Animal voices: muting the animals keeps the sounds, and back.
