@@ -20,7 +20,10 @@ const UPDATE_HOST = 'https://chessmed-app-updates.web.app';
 const OUT = 'app-updates/public';
 const APP_WEB = 'android/app/src/main/assets/public';
 const KEEP_BUNDLES = 3;
-const notes = process.argv.slice(2).join(' ').trim();
+// --skip-native-check: owner's explicit choice to publish web code even though native files changed since the
+// last AAB. Those native changes do NOT reach phones until the next AAB; the web code must still work without them.
+const SKIP_NATIVE = process.argv.includes('--skip-native-check');
+const notes = process.argv.slice(2).filter((a) => a !== '--skip-native-check').join(' ').trim();
 
 function stop(msg) { console.error(`\n${msg}\n`); process.exit(1); }
 
@@ -32,6 +35,10 @@ const nativeBuild = JSON.parse(readFileSync('app-updates/native-build.json', 'ut
 
 function guard(when) {
   const changes = nativeChanges(nativeBuild);
+  if (changes.length && SKIP_NATIVE) {
+    console.warn(`\nWARNING (--skip-native-check): ${changes.length} native change(s) since AAB ${nativeBuild.versionCode}${when} are NOT in this live update; they need the next AAB.\n`);
+    return;
+  }
   if (changes.length) {
     stop(`This change needs a new AAB, not a live update.\nNative changes since AAB ${nativeBuild.versionName} (${nativeBuild.versionCode})${when}:\n  - ${changes.slice(0, 20).join('\n  - ')}${changes.length > 20 ? `\n  ... and ${changes.length - 20} more` : ''}`);
   }
