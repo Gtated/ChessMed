@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "chessmed-bb8d2"
+  },
+  "targets": {
+    "chessmed-bb8d2": {
+      "hosting": {
+        "app-updates": ["chessmed-app-updates"]
+      }
+    }
+  }
+}

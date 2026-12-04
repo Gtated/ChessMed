@@ -81,102 +81,169 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   if ((ctx as any).roundRect) (ctx as any).roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
 }
 
-/** Draws the certificate and returns a PNG data URL. */
-export function drawTitleCertificate(c: TitleCertificate): string {
-  const canvas = document.createElement('canvas');
+const GOLD = "#B8862B";
+const NAVY = "#0F1B33";
+
+/** Paper, borders, corner knights, brand, heading and the name line (same for every certificate). */
+function paintFrame(name: string) {
+  const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext("2d")!;
   const cx = W / 2;
-  const gold = '#B8862B';
-  const navy = '#0F1B33';
 
   // Paper
   const paper = ctx.createRadialGradient(cx, H / 2, 100, cx, H / 2, 1000);
-  paper.addColorStop(0, '#FFFDF6'); paper.addColorStop(1, '#F3E9D2');
+  paper.addColorStop(0, "#FFFDF6"); paper.addColorStop(1, "#F3E9D2");
   ctx.fillStyle = paper; ctx.fillRect(0, 0, W, H);
 
   // Borders: navy band, then thin gold lines
-  ctx.strokeStyle = navy; ctx.lineWidth = 28; ctx.strokeRect(14, 14, W - 28, H - 28);
-  ctx.strokeStyle = gold; ctx.lineWidth = 4; ctx.strokeRect(52, 52, W - 104, H - 104);
+  ctx.strokeStyle = NAVY; ctx.lineWidth = 28; ctx.strokeRect(14, 14, W - 28, H - 28);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 4; ctx.strokeRect(52, 52, W - 104, H - 104);
   ctx.lineWidth = 1.5; ctx.strokeRect(66, 66, W - 132, H - 132);
 
   // Corner knights
-  ctx.fillStyle = gold; ctx.font = `64px ${SERIF}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
-  for (const [x, y] of [[118, 118], [W - 118, 118], [118, H - 118], [W - 118, H - 118]]) ctx.fillText('♞', x, y);
+  ctx.fillStyle = GOLD; ctx.font = `64px ${SERIF}`; ctx.textBaseline = "middle"; ctx.textAlign = "center";
+  for (const [x, y] of [[118, 118], [W - 118, 118], [118, H - 118], [W - 118, H - 118]]) ctx.fillText("♞", x, y);
 
-  ctx.textBaseline = 'alphabetic';
+  ctx.textBaseline = "alphabetic";
 
   // Brand
-  ctx.fillStyle = navy; ctx.font = `700 40px ${SANS}`;
-  ctx.fillText('♞  CHESSMED ACADEMY', cx, 170);
+  ctx.fillStyle = NAVY; ctx.font = `700 40px ${SANS}`;
+  ctx.fillText("♞  CHESSMED ACADEMY", cx, 170);
 
   // Heading
-  ctx.fillStyle = navy; ctx.font = `700 84px ${SERIF}`;
-  ctx.fillText('Certificate of Achievement', cx, 285);
-  ctx.strokeStyle = gold; ctx.lineWidth = 3;
+  ctx.fillStyle = NAVY; ctx.font = `700 84px ${SERIF}`;
+  ctx.fillText("Certificate of Achievement", cx, 285);
+  ctx.strokeStyle = GOLD; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(cx - 300, 322); ctx.lineTo(cx + 300, 322); ctx.stroke();
 
-  ctx.fillStyle = '#475569'; ctx.font = `italic 38px ${SERIF}`;
-  ctx.fillText('This certifies that', cx, 400);
+  ctx.fillStyle = "#475569"; ctx.font = `italic 38px ${SERIF}`;
+  ctx.fillText("This certifies that", cx, 400);
 
   // Name
-  ctx.fillStyle = navy;
-  fitFont(ctx, c.name, '700', SERIF, 96, W - 360);
-  ctx.fillText(c.name, cx, 510);
-  ctx.strokeStyle = '#CBB78A'; ctx.lineWidth = 2;
+  ctx.fillStyle = NAVY;
+  fitFont(ctx, name, "700", SERIF, 96, W - 360);
+  ctx.fillText(name, cx, 510);
+  ctx.strokeStyle = "#CBB78A"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(cx - 420, 545); ctx.lineTo(cx + 420, 545); ctx.stroke();
+  return { canvas, ctx, cx };
+}
 
-  ctx.fillStyle = '#475569'; ctx.font = `italic 38px ${SERIF}`;
-  ctx.fillText('has earned the ChessMed title of', cx, 615);
-
-  // Red badge + title name
-  ctx.font = `700 54px ${SANS}`;
-  const badgeW = ctx.measureText(c.title.short).width + 40;
-  const gap = 26;
-  const nameSize = fitFont(ctx, c.title.name, '700', SERIF, 72, W - 400 - badgeW - gap);
-  const nameW = ctx.measureText(c.title.name).width;
-  const x0 = cx - (badgeW + gap + nameW) / 2;
-  const baseY = 720;
-  ctx.fillStyle = '#B71C1C'; roundRect(ctx, x0, baseY - 62, badgeW, 80, 10); ctx.fill();
-  ctx.fillStyle = '#FFFFFF'; ctx.font = `700 54px ${SANS}`; ctx.fillText(c.title.short, x0 + badgeW / 2, baseY - 3);
-  ctx.textAlign = 'left'; ctx.fillStyle = '#7A1414'; ctx.font = `700 ${nameSize}px ${SERIF}`;
-  ctx.fillText(c.title.name, x0 + badgeW + gap, baseY);
-  ctx.textAlign = 'center';
-
-  ctx.fillStyle = '#475569'; ctx.font = `30px ${SERIF}`;
-  ctx.fillText(`by collecting ${c.title.xp.toLocaleString('en-IN')} XP through playing and learning chess on ChessMed.`, cx, 805);
-
-  // Seal (centre bottom)
+/** Gold seal, the date / "Awarded by" columns and the footer line (same for every certificate). */
+function paintBottom(ctx: CanvasRenderingContext2D, cx: number, left: string, leftLabel: string, footer: string) {
   const sy = 935;
-  ctx.fillStyle = gold; ctx.beginPath();
+  ctx.fillStyle = GOLD; ctx.beginPath();
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * Math.PI * 2;
     const r = i % 2 ? 74 : 84;
     ctx.lineTo(cx + Math.cos(a) * r, sy + Math.sin(a) * r);
   }
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#D9A83F'; ctx.beginPath(); ctx.arc(cx, sy, 64, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#FFF4D6'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, sy, 56, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = '#FFFFFF'; ctx.font = `64px ${SERIF}`; ctx.textBaseline = 'middle';
-  ctx.fillText('♞', cx, sy + 2);
-  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = "#D9A83F"; ctx.beginPath(); ctx.arc(cx, sy, 64, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#FFF4D6"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, sy, 56, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#FFFFFF"; ctx.font = `64px ${SERIF}`; ctx.textBaseline = "middle";
+  ctx.fillText("♞", cx, sy + 2);
+  ctx.textBaseline = "alphabetic";
 
   // Date (left) and signature (right)
   const colY = 950;
-  ctx.strokeStyle = '#94A3B8'; ctx.lineWidth = 2;
+  ctx.strokeStyle = "#94A3B8"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(220, colY); ctx.lineTo(560, colY); ctx.moveTo(W - 560, colY); ctx.lineTo(W - 220, colY); ctx.stroke();
-  ctx.fillStyle = navy; ctx.font = `600 32px ${SERIF}`;
-  ctx.fillText(c.earned ? formatCertDate(c.earned) : 'ChessMed Play Arena', 390, colY - 18);
-  ctx.fillText('ChessMed Academy', W - 390, colY - 18);
-  ctx.fillStyle = '#64748B'; ctx.font = `24px ${SANS}`;
-  ctx.fillText(c.earned ? 'Date earned' : 'Earned in', 390, colY + 38);
-  ctx.fillText('Awarded by', W - 390, colY + 38);
+  ctx.fillStyle = NAVY;
+  fitFont(ctx, left, "600", SERIF, 32, 360, 20);
+  ctx.fillText(left, 390, colY - 18);
+  ctx.font = `600 32px ${SERIF}`;
+  ctx.fillText("ChessMed Academy", W - 390, colY - 18);
+  ctx.fillStyle = "#64748B"; ctx.font = `24px ${SANS}`;
+  ctx.fillText(leftLabel, 390, colY + 38);
+  ctx.fillText("Awarded by", W - 390, colY + 38);
 
   // Footer
-  ctx.fillStyle = '#94A3B8'; ctx.font = `22px ${SANS}`;
-  ctx.fillText(`Certificate ID ${titleCertId(c.uid, c.title.id)}  ·  chessmed.com  ·  A ChessMed XP title, not an official FIDE title`, cx, H - 92);
+  ctx.fillStyle = "#94A3B8"; ctx.font = `22px ${SANS}`;
+  ctx.fillText(footer, cx, H - 92);
+}
 
-  return canvas.toDataURL('image/png');
+/** Draws the certificate and returns a PNG data URL. */
+export function drawTitleCertificate(c: TitleCertificate): string {
+  const { canvas, ctx, cx } = paintFrame(c.name);
+
+  ctx.fillStyle = "#475569"; ctx.font = `italic 38px ${SERIF}`;
+  ctx.fillText("has earned the ChessMed title of", cx, 615);
+
+  // Red badge + title name
+  ctx.font = `700 54px ${SANS}`;
+  const badgeW = ctx.measureText(c.title.short).width + 40;
+  const gap = 26;
+  const nameSize = fitFont(ctx, c.title.name, "700", SERIF, 72, W - 400 - badgeW - gap);
+  const nameW = ctx.measureText(c.title.name).width;
+  const x0 = cx - (badgeW + gap + nameW) / 2;
+  const baseY = 720;
+  ctx.fillStyle = "#B71C1C"; roundRect(ctx, x0, baseY - 62, badgeW, 80, 10); ctx.fill();
+  ctx.fillStyle = "#FFFFFF"; ctx.font = `700 54px ${SANS}`; ctx.fillText(c.title.short, x0 + badgeW / 2, baseY - 3);
+  ctx.textAlign = "left"; ctx.fillStyle = "#7A1414"; ctx.font = `700 ${nameSize}px ${SERIF}`;
+  ctx.fillText(c.title.name, x0 + badgeW + gap, baseY);
+  ctx.textAlign = "center";
+
+  ctx.fillStyle = "#475569"; ctx.font = `30px ${SERIF}`;
+  ctx.fillText(`by collecting ${c.title.xp.toLocaleString("en-IN")} XP through playing and learning chess on ChessMed.`, cx, 805);
+
+  paintBottom(ctx, cx,
+    c.earned ? formatCertDate(c.earned) : "ChessMed Play Arena", c.earned ? "Date earned" : "Earned in",
+    `Certificate ID ${titleCertId(c.uid, c.title.id)}  ·  chessmed.com  ·  A ChessMed XP title, not an official FIDE title`);
+
+  return canvas.toDataURL("image/png");
+}
+
+/** A ChessMed tournament certificate (from My certificates), drawn in the app instead of opening the website. */
+export interface TournamentCertificate {
+  code: string;
+  name: string;
+  title: string;
+  date: string;
+  standing: string;
+}
+
+export function drawTournamentCertificate(c: TournamentCertificate): string {
+  const { canvas, ctx, cx } = paintFrame(c.name);
+
+  ctx.fillStyle = "#475569"; ctx.font = `italic 38px ${SERIF}`;
+  ctx.fillText("took part in", cx, 615);
+
+  ctx.fillStyle = "#7A1414";
+  fitFont(ctx, c.title, "700", SERIF, 64, W - 360, 30);
+  ctx.fillText(c.title, cx, 705);
+
+  ctx.fillStyle = NAVY; ctx.font = `600 40px ${SERIF}`;
+  fitFont(ctx, c.standing, "600", SERIF, 40, W - 400, 24);
+  ctx.fillText(c.standing, cx, 790);
+
+  paintBottom(ctx, cx, c.date || "ChessMed tournament", "Tournament date",
+    `Certificate ID ${c.code}  ·  Check it in the ChessMed app or at chessmed.com`);
+
+  return canvas.toDataURL("image/png");
+}
+
+/** Share sheet with a tournament certificate image (save to Photos / Files, or send it). */
+export async function shareTournamentCertificate(c: TournamentCertificate, dataUrl?: string): Promise<boolean> {
+  haptics.light();
+  try {
+    const data = (dataUrl || drawTournamentCertificate(c)).split(",")[1];
+    const { uri } = await Filesystem.writeFile({
+      path: `chessmed-certificate-${c.code.replace(/[^a-zA-Z0-9-]/g, "")}-${Date.now()}.png`, data, directory: Directory.Cache,
+    });
+    await Share.share({
+      title: "ChessMed certificate",
+      // Text for the people it is shared with; nothing in the app opens this link.
+      text: `My ChessMed certificate for ${c.title}. Check it: https://chessmed.com/play-zone/verify?id=${encodeURIComponent(c.code)}`,
+      files: [uri],
+      dialogTitle: "Share or save your certificate",
+    });
+    return true;
+  } catch (e: any) {
+    if (/cancel/i.test(String(e?.message || e))) return true;
+    console.warn("Certificate share failed:", e);
+    return false;
+  }
 }
 
 /** Opens the share sheet with the certificate image. Returns false only if nothing could be shared. */
@@ -197,6 +264,68 @@ export async function shareTitleCertificate(c: TitleCertificate, dataUrl?: strin
   } catch (e: any) {
     if (/cancel/i.test(String(e?.message || e))) return true;
     console.warn('Certificate share failed:', e);
+    return false;
+  }
+}
+
+// ---- Learn course: level certificates (e.g. Level 1) ----
+
+export interface LevelCertificate {
+  uid: string;
+  name: string;
+  /** e.g. "level-1" */
+  levelId: string;
+  /** e.g. "Level 1" */
+  levelTitle: string;
+  lessons: string[];
+  earned: Date;
+}
+
+/** Stable id printed on the certificate, e.g. CML-L1-4F9A2C. */
+export function levelCertId(uid: string, levelId: string) {
+  const lv = levelId.replace(/^level-/, 'L').toUpperCase();
+  return `CML-${lv}-${(uid.replace(/[^a-zA-Z0-9]/g, '').slice(-6) || 'PLAYER').toUpperCase()}`;
+}
+
+export function drawLevelCertificate(c: LevelCertificate): string {
+  const { canvas, ctx, cx } = paintFrame(c.name);
+
+  ctx.fillStyle = "#475569"; ctx.font = `italic 38px ${SERIF}`;
+  ctx.fillText("has completed", cx, 615);
+
+  const heading = `${c.levelTitle} of the ChessMed Chess Course`;
+  ctx.fillStyle = "#7A1414";
+  fitFont(ctx, heading, "700", SERIF, 64, W - 360, 30);
+  ctx.fillText(heading, cx, 705);
+
+  ctx.fillStyle = "#475569";
+  const list = c.lessons.join("  ·  ");
+  fitFont(ctx, list, "400", SERIF, 30, W - 360, 20);
+  ctx.fillText(list, cx, 790);
+
+  paintBottom(ctx, cx, formatCertDate(c.earned), "Date completed",
+    `Certificate ID ${levelCertId(c.uid, c.levelId)}  ·  chessmed.com  ·  ChessMed Learn course`);
+
+  return canvas.toDataURL("image/png");
+}
+
+export async function shareLevelCertificate(c: LevelCertificate, dataUrl?: string): Promise<boolean> {
+  haptics.light();
+  try {
+    const data = (dataUrl || drawLevelCertificate(c)).split(",")[1];
+    const { uri } = await Filesystem.writeFile({
+      path: `chessmed-${c.levelId}-certificate-${Date.now()}.png`, data, directory: Directory.Cache,
+    });
+    await Share.share({
+      title: `ChessMed ${c.levelTitle} certificate`,
+      text: `I completed ${c.levelTitle} of the ChessMed chess course! https://chessmed.com`,
+      files: [uri],
+      dialogTitle: "Share or save your certificate",
+    });
+    return true;
+  } catch (e: any) {
+    if (/cancel/i.test(String(e?.message || e))) return true;
+    console.warn("Certificate share failed:", e);
     return false;
   }
 }

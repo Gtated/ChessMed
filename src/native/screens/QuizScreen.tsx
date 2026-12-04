@@ -9,6 +9,7 @@ import { SEED_QUIZZES } from '../../data/seedData';
 import { haptics } from '../../lib/haptics';
 import { withStreakCounted } from '../streakActivity';
 import { markQuizDone } from '../dailyQuiz';
+import { maybeShowWidgetInvite } from '../WidgetInvite';
 import { Skeleton } from '../ui';
 import { gameDayStr, istCountdown } from '../time';
 import { GameHeader, SignInCard, BottomSheet, FeeRules } from '../gameUi';
@@ -40,6 +41,21 @@ export default function QuizScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+
+  // Home-screen widget invitation: once the result sheet is closed after today's quiz (never over the result).
+  // WidgetInvite checks the rules (streak 2+, no widget yet, 4-day gap, max 3 times) and waits for voices/popups.
+  const invited = React.useRef(false);
+  useEffect(() => {
+    if (!result || sheetOpen || invited.current) return;
+    invited.current = true;
+    maybeShowWidgetInvite(result.streak);
+  }, [result, sheetOpen]);
+  // "More games" closes the sheet and leaves at once, so this screen may be gone before the effect above runs.
+  const resultRef = React.useRef<Result | null>(null);
+  resultRef.current = result;
+  useEffect(() => () => {
+    if (resultRef.current && !invited.current) { invited.current = true; maybeShowWidgetInvite(resultRef.current.streak); }
+  }, []);
 
   // Same loading steps as QuizSection (same date key + seed fallback).
   useEffect(() => {

@@ -11,10 +11,12 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "android:add": "cap add android && node scripts/android-postsetup.mjs",
-    "android:sync": "vite build && cap sync android && node scripts/android-postsetup.mjs",
+    "android:sync": "vite build && cap sync android && node scripts/shrink-app-assets.mjs && node scripts/android-postsetup.mjs",
+    "android:shrink": "node scripts/shrink-app-assets.mjs",
     "android:open": "cap open android",
     "android:apk": "npm run android:sync && node scripts/gradle.mjs assembleDebug",
-    "android:aab": "npm run android:sync && node scripts/gradle.mjs bundleRelease"
+    "android:aab": "npm run android:sync && node scripts/gradle.mjs bundleRelease && node scripts/record-native-build.mjs",
+    "live:publish": "node scripts/publish-live-update.mjs"
   },
   "dependencies": {
     "@capacitor-community/text-to-speech": "^8.0.2",
@@ -29,6 +31,7 @@
     "@capacitor/share": "^8.0.3",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.3",
+    "@capgo/capacitor-updater": "^8.54.2",
     "@google/genai": "^1.29.0",
     "@tailwindcss/vite": "^4.1.14",
     "@vitejs/plugin-react": "^5.0.4",

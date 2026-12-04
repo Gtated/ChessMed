@@ -1,20 +1,18 @@
-import { Home, Swords, BookOpen, Trophy, Menu } from 'lucide-react';
-
 export type TabId = 'home' | 'play' | 'learn' | 'ranks' | 'more';
 
+/** Bottom tabs. Icons are drawn by GoldNavIcon (src/native/GoldNavIcon.tsx), named after the tab id. */
 export interface TabDef {
   id: TabId;
   label: string;
   root: string;
-  icon: typeof Home;
 }
 
 export const TABS: TabDef[] = [
-  { id: 'home', label: 'Home', root: '/', icon: Home },
-  { id: 'play', label: 'Play', root: '/play-zone', icon: Swords },
-  { id: 'learn', label: 'Learn', root: '/learn', icon: BookOpen },
-  { id: 'ranks', label: 'Ranks', root: '/play-zone/leaderboard', icon: Trophy },
-  { id: 'more', label: 'More', root: '/more', icon: Menu },
+  { id: 'home', label: 'Home', root: '/' },
+  { id: 'play', label: 'Play', root: '/play-zone' },
+  { id: 'learn', label: 'Learn', root: '/learn' },
+  { id: 'ranks', label: 'Ranks', root: '/play-zone/leaderboard' },
+  { id: 'more', label: 'More', root: '/more' },
 ];
 
 export const tabRootPaths = TABS.map((t) => t.root).concat(['/ranks']);

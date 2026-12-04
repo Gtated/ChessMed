@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Chess, type Square } from 'chess.js';
-import { X, Lightbulb, ChevronRight, Star, ExternalLink, CheckCircle2 } from 'lucide-react';
+import { X, Lightbulb, ChevronRight, Star, CheckCircle2 } from 'lucide-react';
 import ChessBoard, { type BoardShape } from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
@@ -9,19 +9,24 @@ import { haptics } from '../../lib/haptics';
 import { useLiveProfile } from '../gameUi';
 import AnimalFace from '../AnimalFace';
 import AnimalMuteButton from '../AnimalMuteButton';
-import { getVoiceLevel, playLessonLine, stopAllVoices, useGuideSubtitle } from '../guideVoice';
+import { getVoiceLevel, lessonText, playLessonLine, stopAllVoices, useGuideSubtitle } from '../guideVoice';
 import { registerBackInterceptor } from '../backButton';
+import { playSfx, preloadSfx, stopSfx } from '../sfx';
 import { LESSONS, LESSON_LINES, type BoardHint, type Lesson, type LessonStep } from '../lessonData';
+import type { BotAnimal } from '../animalVoices';
 import { COURSE, lessonProgress, readLessonProgress, saveLessonProgress } from '../course';
 import '../arena.css';
 
 /**
- * App-only: a Learn lesson (route /learn/:lessonId), e.g. Check and Checkmate taught by Lion.
+ * App-only: a Learn lesson (route /learn/:lessonId), e.g. Check and Checkmate (Lion) or Defending check (CPR, Bear).
  * Lesson lines, positions and answers come from lessonData.ts exactly as the owner approved them.
- *  - Step types: learn (Lion explains, maybe plays a demo move), try / real / boss (play a move in `answers`;
+ *  - The teacher (lesson.teacher) gives the face, voice and feedback lines (lesson.feedback, else Lion's LESSON_LINES).
+ *  - Step types: learn (the teacher explains, maybe plays a demo move), try / real / boss (play a move in `answers`;
  *    boss findAll = find every answer), quiz (buttons, or tap the piece).
- *  - Hint ladder on every answered step: 1st mistake = hint1, 2nd = lit-up board (hint2), 3rd = Lion shows it.
- *    The Hint button climbs the same ladder without counting a mistake.
+ *  - Mistakes climb a ladder: 1st = the teacher says hint1 (in the speech bubble), 2nd = lit-up board (hint2),
+ *    3rd = the teacher shows it. The Hint button lights up the board (hint2) at once; no hint text box.
+ *  - Layout stays still while a step is played: fixed-height bubble, one-line task, fixed counter row, overlays.
+ *  - Bubble text follows the voice language (lessonText): Hindi only where a Hindi clip exists.
  *  - Stars: 3 = no hint and nothing shown, 2 = hints but nothing shown, 1 = an answer was shown.
  *  - XP: same rule as Chess Basics (+10 XP per star, first finish or more stars than before, signed-in only).
  *  - Progress on the phone: localStorage 'cm_lesson_progress' (course.ts). Leaving keeps the step.
@@ -33,7 +38,7 @@ export default function LessonScreen() {
   return <LessonPlayer key={lesson.id} lesson={lesson} />;
 }
 
-/** Small tone player (same as Chess Basics). */
+/** Small tone player: only the quiet tick of a demo move now (answers use sfx.ts). */
 let audioCtx: AudioContext | null = null;
 function tone(freq: number, dur = 0.12, vol = 0.08) {
   try {
@@ -47,12 +52,17 @@ function tone(freq: number, dur = 0.12, vol = 0.08) {
     o.start(); o.stop(audioCtx.currentTime + dur);
   } catch { /* audio blocked */ }
 }
-const soundCorrect = () => { tone(660, 0.1); window.setTimeout(() => tone(880, 0.18), 90); };
-const soundWrong = () => tone(180, 0.18, 0.05);
+const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
 const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const sideToMove = (fen: string): 'white' | 'black' => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
 const isMoveStep = (s: LessonStep) => s.type === 'try' || s.type === 'real' || s.type === 'boss';
+/** Lessons where every board (also learn and quiz steps) is seen from the side to move. Check and Checkmate keep
+ *  their approved look (learn / quiz boards from White's side). */
+const BOARD_FOLLOWS_SIDE_TO_MOVE = new Set(['cpr', 'hanging', 'saving-pieces']);
+const TEACHER_EMOJI: Record<BotAnimal, string> = { bunny: '🐰', fox: '🦊', bear: '🐻', eagle: '🦅', lion: '🦁' };
+/** Letter badges for the three CPR answers. */
+const OPTION_LETTER: Record<string, string> = { Capture: 'C', Protect: 'P', Run: 'R' };
 
 /** The King's square and every square around it. */
 function kingZone(sq: string): string[] {
@@ -101,6 +111,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   const { profileRef, remember } = useLiveProfile();
   const steps = lesson.steps;
   const teacher = lesson.teacher;
+  const lines = lesson.feedback ?? LESSON_LINES; // the teacher's own praise / hint / show lines
 
   // Where to start: the saved step, or step 1 for a new or finished (replayed) lesson.
   const initial = useMemo(() => {
@@ -126,12 +137,15 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   const [flash, setFlash] = useState(false);
   const [found, setFound] = useState<string[]>([]);
   const [note, setNote] = useState<string | null>(null);
+  const [hintLit, setHintLit] = useState(false); // hint2 squares / arrows are lit on the board
+  const [restLine, setRestLine] = useState<{ id: string; text: string } | null>(null); // bubble text after hint1
   const [canNext, setCanNext] = useState(false);
   const [quizPicked, setQuizPicked] = useState<string | null>(null);
   const [quizWrong, setQuizWrong] = useState<string | null>(null);
   const [quizReveal, setQuizReveal] = useState(false);
   const [done, setDone] = useState<{ stars: number; xp: number | null } | null>(null);
   const finishingRef = useRef(false);
+  const [popped, setPopped] = useState(0); // result-card stars shown so far (they pop in one by one)
   const tokenRef = useRef(0); // bumps on every step change, so old timers / voice lines know to stop
   const timers = useRef<number[]>([]);
   const later = (fn: () => void, ms: number) => {
@@ -140,7 +154,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   };
 
   const chess = useMemo(() => new Chess(boardFen), [boardFen]);
-  const orientation = isMoveStep(step) ? sideToMove(step.fen) : 'white';
+  const orientation = isMoveStep(step) || BOARD_FOLLOWS_SIDE_TO_MOVE.has(lesson.id) ? sideToMove(step.fen) : 'white';
 
   const persist = (stepIdx: number) => {
     const prev = readLessonProgress()[lesson.id];
@@ -152,9 +166,15 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
 
   // Android back / leaving the screen.
   useEffect(() => registerBackInterceptor(() => { navigate('/learn'); return true; }), [navigate]);
-  useEffect(() => () => { tokenRef.current++; stopAllVoices(); }, []);
+  // Leaving (close, back, Next lesson) stops the voice AND the sound effect; stale steps stay quiet (tokenRef).
+  useEffect(() => { preloadSfx(); return () => { tokenRef.current++; stopAllVoices(); stopSfx(); }; }, []);
+  /** Sound effect first, then (if still on the same step) the next thing, so the teacher never talks over it. */
+  const afterSfx = (name: Parameters<typeof playSfx>[0], then: () => void, minMs = 0) => {
+    const my = tokenRef.current;
+    Promise.all([playSfx(name), wait(minMs)]).then(() => { if (my === tokenRef.current) then(); });
+  };
 
-  // New step: reset everything, then Lion says the line (and a learn step plays its demo move after).
+  // New step: reset everything, then the teacher says the line (and a learn step plays its demo move after).
   useEffect(() => {
     if (done) return;
     const my = ++tokenRef.current;
@@ -164,6 +184,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
     setShapes(step.type === 'learn' ? hintShapes(step.hint2) : []);
     setRung(0); rungRef.current = 0;
     setSolved(false); setBusy(false); setFlash(false); setFound([]); setNote(null); setCanNext(false);
+    setHintLit(false); setRestLine(null);
     setQuizPicked(null); setQuizWrong(null); setQuizReveal(false);
     persist(idx);
     if (step.type === 'learn') later(() => setCanNext(true), 1500);
@@ -183,19 +204,19 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
 
   const resetBoard = () => { setBoardFen(step.fen); setBoardKey((k) => k + 1); setBusy(false); };
 
-  const say = (line: { id: string; text: string }) => { playLessonLine(line.id, teacher, line.text); };
+  const say = (line: { id: string; text: string }) => { playLessonLine(line.id, teacher, lessonText(line.id, line.text)); };
 
   const correct = () => {
     setSolved(true); setBusy(false);
-    soundCorrect(); haptics.light();
-    say(pick(LESSON_LINES.correct));
+    stopAllVoices(); haptics.light();
+    afterSfx('correct', () => say(pick(lines.correct)));
   };
 
-  /** Lion shows the answer (third rung). */
+  /** The teacher shows the answer (third rung). */
   const reveal = () => {
     shownRef.current = true; persist(idx);
     setSolved(true);
-    say(LESSON_LINES.show[0]);
+    say(lines.show[0]);
     if (step.quiz?.kind === 'buttons') { setQuizReveal(true); return; }
     if (step.quiz?.kind === 'tapPiece') { setShapes((s) => [...s, { orig: step.quiz!.correct, brush: 'green' }]); return; }
     const left = (step.answers || []).filter((a) => !found.includes(a));
@@ -212,15 +233,32 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
     const r = ++rungRef.current;
     setRung(r);
     usedHintRef.current = true; persist(idx);
-    if (r === 1) { if (step.hint1) playLessonLine(`${step.id}-h1`, teacher, step.hint1); }
-    else if (r === 2) { setShapes(hintShapes(step.hint2)); say(LESSON_LINES.hint2[0]); }
+    if (r === 1) {
+      // Said, and shown only in the speech bubble (it stays there for this step, also when voices are off).
+      if (step.hint1) { const h = { id: `${step.id}-h1`, text: step.hint1 }; setRestLine(h); say(h); }
+    }
+    else if (r === 2) { lightHint(); }
     else reveal();
   };
 
+  /** Lights up the step's hint2 squares / arrows and says the teacher's "I've lit it up" line. */
+  const lightHint = () => {
+    setShapes(hintShapes(step.hint2)); setHintLit(true);
+    say(lines.hint2[0]);
+  };
+
+  /** The Hint button: lights the board straight away (no text). Counts as a hint for the stars. */
+  const hintButton = () => {
+    if (hintLit || busy || solved) return;
+    haptics.selection();
+    usedHintRef.current = true; persist(idx);
+    lightHint(); // mistakes keep their own ladder (1st = hint1, 2nd = lit board, 3rd = answer shown)
+  };
+
   const wrongMove = () => {
-    soundWrong(); haptics.error();
+    stopAllVoices(); haptics.error();
     setFlash(true); setBusy(true);
-    later(() => { setFlash(false); resetBoard(); climb(); }, 500);
+    afterSfx('wrong', () => { setFlash(false); resetBoard(); climb(); }, 500);
   };
 
   const onMove = (from: Square, to: Square) => {
@@ -245,8 +283,8 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
     const nf = [...found, san];
     setFound(nf);
     if (nf.length >= answers.length) { correct(); return; }
-    soundCorrect(); haptics.light();
-    say(LESSON_LINES.foundOne[0]);
+    stopAllVoices(); haptics.light();
+    afterSfx('correct', () => say(lines.foundOne[0]));
     setBusy(true);
     later(resetBoard, 1000);
   };
@@ -254,9 +292,9 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   const onQuizButton = (opt: string) => {
     if (step.quiz?.kind !== 'buttons' || solved || busy) return;
     if (opt === step.quiz.correct) { setQuizPicked(opt); correct(); return; }
-    soundWrong(); haptics.error();
+    stopAllVoices(); haptics.error();
     setQuizWrong(opt); setBusy(true);
-    later(() => { setQuizWrong(null); setBusy(false); climb(); }, 500);
+    afterSfx('wrong', () => { setQuizWrong(null); setBusy(false); climb(); }, 500);
   };
 
   const onSquareTap = (sq: string) => {
@@ -267,28 +305,40 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
       correct();
       return;
     }
-    soundWrong(); haptics.error();
+    stopAllVoices(); haptics.error();
     setFlash(true); setBusy(true);
-    later(() => { setFlash(false); setBusy(false); climb(); }, 500);
+    afterSfx('wrong', () => { setFlash(false); setBusy(false); climb(); }, 500);
   };
 
   const finish = async () => {
     if (finishingRef.current) return;
     finishingRef.current = true;
-    tokenRef.current++;
+    const my = ++tokenRef.current;
     const stars = shownRef.current ? 1 : usedHintRef.current ? 2 : 3;
     const prev = readLessonProgress()[lesson.id];
     saveLessonProgress(lesson.id, { step: 0, finished: true, stars: Math.max(prev?.stars || 0, stars) });
     const earns = !!user && (!prev?.finished || stars > (prev?.stars || 0));
     setDone({ stars, xp: earns ? null : 0 });
-    soundCorrect(); haptics.success();
-    window.setTimeout(() => playLessonLine(lesson.doneLine.id, teacher, lesson.doneLine.text), 400);
+    stopAllVoices(); haptics.success();
+    setPopped(0);
+    // Fanfare (with the confetti), then each star pops with its own sound, then the closing line.
+    // Not awaited: the buttons work at once, and leaving bumps tokenRef so the rest stays quiet.
+    (async () => {
+      await playSfx('complete');
+      for (let n = 1; n <= stars; n++) {
+        if (my !== tokenRef.current) return;
+        setPopped(n);
+        await Promise.all([playSfx('star'), wait(250)]);
+      }
+      if (my !== tokenRef.current) return;
+      say(lesson.doneLine);
+    })();
     const profile = profileRef.current;
     if (!earns || !user || !profile) return;
     try {
       const bonus = stars * 10;
       await addActivityLog({
-        userId: user.uid, type: 'quiz_daily', title: `Finished the ${lesson.title} lesson! 🦁`,
+        userId: user.uid, type: 'quiz_daily', title: `Finished the ${lesson.title} lesson! ${TEACHER_EMOJI[teacher]}`,
         description: `Earned ${stars} ⭐ in the ${lesson.title} lesson`, points: bonus, timestamp: new Date(),
       });
       const points = (profile.points || 0) + bonus;
@@ -303,17 +353,18 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
 
   const next = () => {
     haptics.light();
-    stopAllVoices();
+    tokenRef.current++; stopAllVoices(); stopSfx(); // stale first, so a pending praise line stays quiet
     if (idx < steps.length - 1) setIdx(idx + 1);
     else finish();
   };
 
-  const replayLine = () => { haptics.selection(); playLessonLine(step.id, teacher, step.say); };
+  const replayLine = () => { haptics.selection(); say(restLine || { id: step.id, text: step.say }); };
 
-  // Lion's bubble: the lesson line playing now, otherwise this step's line (also when muted).
+  // The teacher's bubble: the lesson line playing now, otherwise this step's line (also when muted).
   const live = useGuideSubtitle();
   const liveLine = live && live.id.startsWith('lesson:') ? live : null;
-  const bubbleText = done ? lesson.doneLine.text : liveLine ? liveLine.text : step.say;
+  const resting = done ? lesson.doneLine : restLine || { id: step.id, text: step.say };
+  const bubbleText = liveLine ? liveLine.text : lessonText(resting.id, resting.text);
 
   const progressPct = done ? 100 : (idx / steps.length) * 100;
   const movable = isMoveStep(step) && !solved && !busy && !done;
@@ -336,43 +387,38 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
         <AnimalMuteButton />
       </header>
 
-      {/* Lion + speech bubble */}
+      {/* Teacher + speech bubble */}
       <div className="mx-4 mt-1 flex items-start gap-2">
         <button onClick={done ? undefined : replayLine} aria-label="Hear it again" className="native-press shrink-0 -ml-1">
           <AnimalFace animal={teacher} getLevel={getVoiceLevel} size={64} />
         </button>
         <div className="relative flex-1 min-w-0 rounded-2xl rounded-tl-md bg-slate-900/90 border border-amber-400/30 px-3 py-2">
-          <p className={`text-sm leading-snug ${liveLine ? 'text-white' : 'text-slate-300'}`}>{bubbleText}</p>
+          {/* Fixed height (3 lines) so a longer or shorter line never moves the board. */}
+          <p className={`text-sm leading-snug line-clamp-3 ${liveLine ? 'text-white' : 'text-slate-300'}`}
+            style={{ height: 'calc(3 * 1.375 * 0.875rem)' }} aria-label={bubbleText}>{bubbleText}</p>
         </div>
       </div>
 
       {done ? (
         <EndCard
-          stars={done.stars} xp={done.xp} signedIn={!!user}
+          stars={done.stars} popped={popped} xp={done.xp} signedIn={!!user}
           nextRoute={nextLessonRoute(lesson.id)}
-          onNext={(r) => { haptics.light(); stopAllVoices(); navigate(r, { replace: true }); }}
-          onBack={() => { haptics.light(); navigate('/learn'); }}
+          onNext={(r) => { haptics.light(); tokenRef.current++; stopAllVoices(); stopSfx(); navigate(r, { replace: true }); }}
+          onBack={() => { haptics.light(); tokenRef.current++; stopAllVoices(); stopSfx(); navigate('/learn'); }}
         />
       ) : (
         <>
           {/* Task line */}
           {(step.task || isMoveStep(step)) && (
-            <div className="mx-4 mt-3 flex items-baseline justify-between gap-2">
-              {step.task && <p className="font-bold text-white">{step.task}</p>}
+            <div className="mx-4 mt-3 h-6 flex items-baseline justify-between gap-2">
+              {step.task && <p className="min-w-0 truncate font-bold text-white">{step.task}</p>}
               {isMoveStep(step) && <p className="shrink-0 text-xs font-semibold text-slate-400">{sideToMove(step.fen) === 'white' ? 'White' : 'Black'} to move</p>}
             </div>
           )}
-          {rung >= 1 && step.hint1 && (
-            <p className="mx-4 mt-2 flex items-start gap-2 rounded-xl p-2.5 bg-green-500/10 border border-green-500/25 text-sm text-green-200">
-              <Lightbulb className="w-4 h-4 mt-0.5 shrink-0 text-green-400" /> {step.hint1}
-            </p>
-          )}
-          {step.findAll && (
-            <p className="mx-4 mt-2 text-sm font-semibold text-amber-300">
-              {found.length} of {(step.answers || []).length} found
-              {note && <span className="ml-2 text-slate-400 font-normal">· {note}</span>}
-            </p>
-          )}
+          {/* "1 of 3 found" row: always the same height (empty when the step doesn't use it). */}
+          <p className="mx-4 mt-1 h-5 text-sm font-semibold text-amber-300 leading-5">
+            {step.findAll ? `${found.length} of ${(step.answers || []).length} found` : ''}
+          </p>
 
           {/* Board */}
           <div className="relative mt-3 native-board-fit">
@@ -386,16 +432,13 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
               onSquareTap={onSquareTap}
             />
             {flash && <div className="pointer-events-none absolute inset-0 bg-rose-500/30 rounded-md" />}
+            {/* Messages float over the board, so nothing above it moves. */}
+            {note && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <span className="px-4 py-2 rounded-full bg-slate-900/95 border border-slate-700 text-sm font-semibold text-slate-100 shadow-xl">{note}</span>
+              </div>
+            )}
           </div>
-
-          {(step.type === 'real' || step.type === 'boss') && step.lichessId && (
-            <button
-              onClick={() => window.open(`https://lichess.org/training/${step.lichessId}`, '_blank')}
-              className="native-press mx-4 mt-2 inline-flex items-center gap-1 text-xs text-slate-400 underline underline-offset-2"
-            >
-              Real game from Lichess <ExternalLink className="w-3 h-3" />
-            </button>
-          )}
         </>
       )}
 
@@ -404,16 +447,27 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
         <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
           <div className="pb-2 space-y-2">
             {step.quiz?.kind === 'buttons' && (
-              <div className="flex gap-2">
-                {step.quiz.options.map((opt) => {
+              <div className={step.quiz.options.length >= 3
+                ? 'grid grid-cols-3 max-[359px]:grid-cols-1 gap-2' // CPR: three equal buttons (stacked on very small phones)
+                : 'flex gap-2'}>
+                {step.quiz.options.map((opt, _i, options) => {
                   const right = opt === step.quiz!.correct;
                   const green = (quizPicked === opt) || (quizReveal && right);
                   const red = quizWrong === opt;
+                  const letter = options.length >= 3 ? OPTION_LETTER[opt] : undefined;
                   return (
                     <button key={opt} onClick={() => onQuizButton(opt)} disabled={solved && !green}
-                      className={`native-press flex-1 py-4 rounded-2xl border-2 text-lg font-extrabold transition-colors ${
+                      className={`native-press flex-1 ${letter ? 'min-w-0' : ''} rounded-2xl border-2 font-extrabold transition-colors ${
+                        letter ? 'py-3 px-1 text-base flex flex-col max-[359px]:flex-row items-center justify-center gap-1 max-[359px]:gap-2' : 'py-4 text-lg'} ${
                         green ? 'bg-green-500 border-green-400 text-slate-950' : red ? 'bg-rose-500/30 border-rose-400 text-white native-shake' : 'bg-slate-900 border-slate-700 text-white disabled:opacity-40'}`}>
-                      {green && <CheckCircle2 className="inline w-5 h-5 mr-1 -mt-1" />}{opt}
+                      {letter && (
+                        <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-sm font-black ${
+                          green ? 'bg-slate-950/20 text-slate-950' : 'bg-amber-400 text-slate-950'}`}>
+                          {green ? <CheckCircle2 className="w-5 h-5" /> : letter}
+                        </span>
+                      )}
+                      {!letter && green && <CheckCircle2 className="inline w-5 h-5 mr-1 -mt-1" />}
+                      {letter ? <span className="truncate max-w-full">{opt}</span> : opt}
                     </button>
                   );
                 })}
@@ -421,7 +475,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
             )}
             <div className="flex gap-2">
               {isMoveStep(step) && !solved && (
-                <button onClick={() => { haptics.selection(); climb(); }} disabled={busy || rung >= 3}
+                <button onClick={hintButton} disabled={busy || hintLit || rung >= 3}
                   className="native-press px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center gap-1.5 disabled:opacity-40">
                   <Lightbulb className="w-4 h-4 text-green-400" /> Hint
                 </button>
@@ -439,15 +493,23 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   );
 }
 
-function EndCard({ stars, xp, signedIn, nextRoute, onNext, onBack }: {
-  stars: number; xp: number | null; signedIn: boolean; nextRoute: string | null;
+function EndCard({ stars, popped, xp, signedIn, nextRoute, onNext, onBack }: {
+  stars: number; popped: number; xp: number | null; signedIn: boolean; nextRoute: string | null;
   onNext: (route: string) => void; onBack: () => void;
 }) {
   return (
     <div className="relative mx-4 mt-5 overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-emerald-500/20 to-slate-900 border border-emerald-400/30 text-center">
       <Confetti />
       <div className="flex justify-center gap-1">
-        {[1, 2, 3].map((n) => <Star key={n} className={`w-12 h-12 ${n <= stars ? 'fill-amber-400 text-amber-400' : 'text-slate-700'}`} />)}
+        {[1, 2, 3].map((n) => {
+          const lit = n <= stars && n <= popped;
+          return (
+            <span key={`${n}-${lit}`} className={`relative inline-flex ${lit ? 'lesson-star-pop' : ''}`}>
+              <Star className={`w-12 h-12 ${lit ? 'fill-amber-400 text-amber-400' : 'text-slate-700'}`} />
+              {lit && <span className="lesson-star-sparkle" />}
+            </span>
+          );
+        })}
       </div>
       <p className="mt-2 text-2xl font-extrabold text-white">Lesson complete!</p>
       <p className="mt-1 text-sm text-slate-400">

@@ -1,30 +1,22 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Award, Compass, ShieldCheck, UserCog, CalendarCheck, Mail, LogOut, ChevronRight, ExternalLink, Vibrate, Share2, Flame, Users, FileText, Gift, Medal } from 'lucide-react';
+import { ShieldCheck, UserCog, LogOut, ChevronRight, Share2, Flame } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
-import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
+import { haptics } from '../../lib/haptics';
 import { Avatar, ScreenHeader, Skeleton } from '../ui';
 import { shareAchievement } from '../share';
-import { ALL_BADGES, earnedBadgeIds } from '../badges';
 import { PlayerName, topTitle } from '../titles';
-import { replayAppTour } from '../AppTour';
-import { useReferralState } from './BadgesScreen';
 
+/**
+ * Profile (/me, from More -> profile card): only things about the player. Everything else (Book a class, Badges,
+ * Refer & Earn, My certificates, Contact, How ChessMed works, XP titles rules, Privacy policy, Delete account,
+ * Vibration) lives on the More page, so nothing is repeated here.
+ */
 export default function ProfileScreen() {
   const navigate = useNavigate();
   const { user, userProfile, loading, logout } = usePlayAuth();
   const [authOpen, setAuthOpen] = useState(false);
-  const [vibration, setVibration] = useState(() => { try { return localStorage.getItem(HAPTICS_OFF_KEY) !== '1'; } catch { return true; } });
-  const toggleVibration = () => {
-    const on = !vibration;
-    try { localStorage.setItem(HAPTICS_OFF_KEY, on ? '0' : '1'); } catch {}
-    setVibration(on);
-    if (on) haptics.medium(); // a short buzz so the player feels it is back on
-  };
-
-  // Referral counts also unlock referral badges (used for the badge count below).
-  const referral = useReferralState();
 
   const open = (path: string) => { haptics.light(); navigate(path); };
 
@@ -33,8 +25,6 @@ export default function ProfileScreen() {
   }
 
   const p = userProfile;
-  const earnedIds = earnedBadgeIds(p, referral);
-  const collected = ALL_BADGES.filter((b) => earnedIds.has(b.id)).length;
   const myName = p ? p.fullName || p.username || 'ChessMed player' : '';
   const myTitle = topTitle(p)?.short;
   const shareStreak = () => p && shareAchievement({
@@ -71,49 +61,9 @@ export default function ProfileScreen() {
         )}
       </div>
 
-      <button onClick={() => open('/me/book-class')} className="native-press mx-4 mt-3 w-[calc(100%-2rem)] py-3.5 rounded-2xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-green-900/30">
-        <CalendarCheck className="w-5 h-5" /> Book a free class
-      </button>
-
-      {/* The full badge list has its own page in More now. */}
-      {p && (
-        <button onClick={() => open('/more/badges')} className="native-press mx-4 mt-3 w-[calc(100%-2rem)] rounded-2xl bg-slate-900/80 border border-slate-800 px-4 py-3 flex items-center gap-3 text-left">
-          <Medal className="w-5 h-5 text-amber-400" />
-          <span className="flex-1 text-white font-semibold">{collected} badge{collected === 1 ? '' : 's'}</span>
-          <span className="text-xs text-slate-400">See all</span>
-          <ChevronRight className="w-4 h-4 text-slate-500" />
-        </button>
-      )}
-
       <Group title="Your account">
         <Row icon={<UserCog />} label="Your details" hint={p && user && !user.isAnonymous && !p.phone ? 'Add your phone number' : undefined} onClick={() => open('/me/details')} />
-        <Row icon={<Users />} label="Refer & Earn" hint="Invite friends and unlock badges" onClick={() => open('/me/refer')} />
-        <Row icon={<Award />} label="My certificates" onClick={() => open('/me/certificates')} />
         <Row icon={<ShieldCheck />} label="Verify a certificate" onClick={() => open('/me/verify')} />
-      </Group>
-
-      <Group title="Settings">
-        <li>
-          <button role="switch" aria-checked={vibration} onClick={toggleVibration} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
-            <span className="text-green-500"><Vibrate className="w-5 h-5" /></span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-white">Vibration</span>
-              <span className="block text-xs text-slate-500">Buzz on taps, moves and results</span>
-            </span>
-            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${vibration ? 'bg-green-500' : 'bg-slate-700'}`}>
-              <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${vibration ? 'left-6' : 'left-1'}`} />
-            </span>
-          </button>
-        </li>
-        {/* Animal voices + voice language moved to More -> Settings. */}
-      </Group>
-
-      {/* Everything here stays inside the app (no website links, so players can't reach paid website pages). */}
-      <Group title="ChessMed">
-        <Row icon={<Mail />} label="Contact us" hint="WhatsApp, email or send a message" onClick={() => open('/me/contact')} />
-        <Row icon={<Compass />} label="How ChessMed works" hint="Replay the quick app tour" onClick={() => { haptics.selection(); navigate('/'); replayAppTour(); }} />
-        <Row icon={<Gift />} label="XP titles rules" onClick={() => open('/rewards-rules')} />
-        <Row icon={<FileText />} label="Privacy policy" onClick={() => open('/privacy-policy')} />
       </Group>
 
       {user && (
@@ -125,14 +75,6 @@ export default function ProfileScreen() {
         </button>
       )}
 
-      <p className="text-center text-xs text-slate-600 mt-6">ChessMed</p>
-      {/* Kept low-key on purpose, but Google Play requires in-app account deletion to be findable.
-          Opens the info page, which has the actual Delete button (signed-in, non-guest accounts only). */}
-      <div className="text-center mt-1">
-        <button onClick={() => open('/delete-account')} className="py-2 px-3 text-[11px] text-slate-600 underline underline-offset-2">
-          Delete account
-        </button>
-      </div>
       <PlayAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />
     </div>
   );
@@ -147,8 +89,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-
-function Row({ icon, label, hint, onClick, external }: { icon: React.ReactNode; label: string; hint?: string; onClick: () => void; external?: boolean }) {
+function Row({ icon, label, hint, onClick }: { icon: React.ReactNode; label: string; hint?: string; onClick: () => void }) {
   return (
     <li>
       <button onClick={onClick} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
@@ -157,7 +98,7 @@ function Row({ icon, label, hint, onClick, external }: { icon: React.ReactNode; 
           <span className="block text-white">{label}</span>
           {hint && <span className="block text-xs text-green-400/90">{hint}</span>}
         </span>
-        {external ? <ExternalLink className="w-4 h-4 text-slate-500" /> : <ChevronRight className="w-4 h-4 text-slate-500" />}
+        <ChevronRight className="w-4 h-4 text-slate-500" />
       </button>
     </li>
   );

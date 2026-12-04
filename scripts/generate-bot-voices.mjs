@@ -24,7 +24,7 @@ if (!KEY) {
 }
 
 const MODEL = 'eleven_multilingual_v2';
-const FORMAT = 'mp3_44100_64';
+const FORMAT = 'mp3_22050_32';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const exists = (f) => access(f).then(() => true, () => false);
 

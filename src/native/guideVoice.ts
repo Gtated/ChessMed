@@ -207,6 +207,15 @@ const LESSON_CLIPS = new Set<string>(LESSON_CLIP_LIST as string[]);
 const HI_LESSON_CLIPS = new Set<string>(HINDI_LESSON_CLIP_LIST as string[]);
 
 /**
+ * The text of a lesson line in the voice language: the Hindi line when Hindi is chosen and that line has a recorded
+ * Hindi clip (same rule as playLessonLine), otherwise the English text. So the bubble and the voice always agree.
+ */
+export function lessonText(id: string, english: string): string {
+  if (voiceLang() === 'hi' && HI_LESSON_CLIPS.has(id) && HINDI_LESSON_LINES[id]) return HINDI_LESSON_LINES[id];
+  return english;
+}
+
+/**
  * Says one lesson line (clip /audio/lessons/<id>.mp3) on the shared player, with the speech bubble.
  * The bubble's id is "lesson:<id>": the lesson screen shows it beside the animal (GuideSubtitle skips it).
  * Muted = nothing plays, no bubble, resolves true at once. No clip recorded yet = bubble only, for about

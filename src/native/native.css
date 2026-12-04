@@ -59,10 +59,23 @@ html.native-app [contenteditable] {
   left: 0; right: 0; bottom: 0;
   z-index: 60;
   padding-bottom: var(--sab);
-  background: rgba(15, 23, 42, 0.96);
-  backdrop-filter: blur(16px);
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: linear-gradient(to bottom, #111a2e, #0d1526);
+  border-top: 1px solid rgba(245, 179, 1, 0.35);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.45);
 }
+/* Gold tab bar (app only): glow pill behind the selected icon + a short spring pop on tap. */
+.native-nav-glow {
+  background: radial-gradient(ellipse at center, rgba(255, 200, 40, 0.28), rgba(255, 200, 40, 0.06));
+  box-shadow: 0 0 14px rgba(255, 190, 30, 0.35);
+}
+@keyframes native-nav-pop { 0% { transform: scale(1); } 45% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.native-nav-pop { animation: native-nav-pop 250ms cubic-bezier(.34, 1.56, .64, 1); }
+@media (prefers-reduced-motion: reduce) { .native-nav-pop { animation: none; } }
+
+/* Chess Basics hint: pulsing gold circle on the target square (slower when reduced motion is on). */
+@keyframes basics-hint-pulse { 0%, 100% { transform: scale(0.8); opacity: 0.95; } 50% { transform: scale(1); opacity: 0.5; } }
+.basics-hint-pulse { animation: basics-hint-pulse 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .basics-hint-pulse { animation-duration: 3.5s; } }
 
 /* Text input inside the app's sign-in fields (16px stops Android from zooming in on focus). */
 .native-input {
@@ -470,7 +483,10 @@ html.native-app {
   max-height: 100% !important;
 }
 
-/* Launch screen (LaunchScreen.tsx): the name rises in softly under the logo. */
-@keyframes launch-name-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.native-launch-name { animation: launch-name-in 450ms ease-out 120ms both; }
-@media (prefers-reduced-motion: reduce) { .native-launch-name { animation: none; } }
+/* Learn lessons: result-card stars pop in one by one (with a gold sparkle). */
+@keyframes lesson-star-pop { 0% { transform: scale(0.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes lesson-star-sparkle { 0% { transform: scale(0.4); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }
+.lesson-star-pop { animation: lesson-star-pop 320ms cubic-bezier(.34, 1.56, .64, 1); }
+.lesson-star-sparkle { position: absolute; inset: -6px; border-radius: 9999px; border: 2px solid rgba(250, 204, 21, 0.8); box-shadow: 0 0 14px rgba(250, 204, 21, 0.6); animation: lesson-star-sparkle 500ms ease-out forwards; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .lesson-star-pop, .lesson-star-sparkle { animation: none; } .lesson-star-sparkle { display: none; } }
+

@@ -17,7 +17,7 @@ export interface CourseLesson {
   description: string;
   route: string | null;
   /** Built lessons that save progress on the phone. */
-  progress?: 'basics' | 'lesson';
+  progress?: 'basics' | 'lesson' | 'bunny';
 }
 
 export interface CourseLevel {
@@ -31,6 +31,9 @@ export interface CourseLevel {
   certificate?: { title: string; hint: string };
 }
 
+/** Course step finished by winning or drawing a game against Bunny (saved like a lesson, so it syncs too). */
+export const BUNNY_GAME_ID = 'play-bunny';
+
 export const ANIMAL_NAME: Record<BotAnimal, string> = { bunny: 'Bunny', fox: 'Fox', bear: 'Bear', eagle: 'Eagle', lion: 'Lion' };
 
 export const COURSE: CourseLevel[] = [
@@ -41,20 +44,20 @@ export const COURSE: CourseLevel[] = [
       { id: 'basics', title: 'Chess Basics', teacher: 'bear', description: 'how every piece moves', route: '/play-zone/basics', progress: 'basics' },
       { id: 'check', title: 'Check', teacher: 'lion', description: 'attack the King', route: '/learn/check', progress: 'lesson' },
       { id: 'checkmate', title: 'Checkmate', teacher: 'lion', description: 'trap the King to win', route: '/learn/checkmate', progress: 'lesson' },
-      { id: 'cpr', title: 'Defending check (CPR)', teacher: 'bear', description: 'Capture, Protect, Run', route: null },
-      { id: 'hanging', title: 'Hanging pieces', teacher: 'fox', description: 'never leave a piece unguarded', route: null },
-      { id: 'castling', title: 'Castling', teacher: 'bunny', description: 'keep your King safe', route: null },
-      { id: 'values', title: 'Value of pieces', teacher: 'fox', description: 'good trades, bad trades', route: null },
-      { id: 'mate-in-one', title: 'Mate in one', teacher: 'eagle', description: 'find the winning move', route: null },
+      { id: 'cpr', title: 'Defending check (CPR)', teacher: 'bear', description: 'Capture, Protect, Run', route: '/learn/cpr', progress: 'lesson' },
+      { id: 'hanging', title: 'Hanging pieces', teacher: 'fox', description: 'never leave a piece unguarded', route: '/learn/hanging', progress: 'lesson' },
+      { id: 'saving-pieces', title: 'Saving the pieces', teacher: 'fox', description: 'move, guard or block when attacked', route: '/learn/saving-pieces', progress: 'lesson' },
+      // Final test: a real game against Bunny in the Arena. A win or a draw finishes it (markBunnyGameDone). The Arena opens on Bunny until Bunny is beaten.
+      { id: BUNNY_GAME_ID, title: 'Play Bunny', teacher: 'bunny', description: 'win or draw a game', route: '/play-zone/arena', progress: 'bunny' },
     ],
-    certificate: { title: 'Level 1 Certificate', hint: 'Finish all 8 lessons to earn it' },
+    certificate: { title: 'Level 1 Certificate', hint: 'Finish all 6 lessons, then beat or draw Bunny' },
   },
   {
     id: 'level-2',
     title: 'Level 2',
     comingSoon: true,
     lessons: [],
-    topics: ['Chess notation', 'Stalemate', 'Queen + Rook & double-Rook mate', 'Mate in two', 'Single-Queen checkmate', 'Opening principles'],
+    topics: ['Castling', 'Value of pieces', 'Mate in one', 'Chess notation', 'Stalemate', 'Queen + Rook & double-Rook mate', 'Mate in two', 'Single-Queen checkmate', 'Opening principles'],
   },
 ];
 
@@ -95,6 +98,17 @@ export function saveLessonProgress(id: string, p: SavedLesson): void {
   learnProgressChanged(); // also saved to the account (learnSync.ts)
 }
 
+/** Called by the Arena when the player wins or draws against Bunny (or has beaten Bunny before). */
+export function markBunnyGameDone(): void {
+  if (readLessonProgress()[BUNNY_GAME_ID]?.finished) return;
+  saveLessonProgress(BUNNY_GAME_ID, { step: 1, finished: true, stars: 0 });
+}
+
+/** Learn / Home call this with the profile's badges: Bunny beaten earlier (badge `bot_bunny`) also finishes the step. */
+export function noteBunnyBadge(badges: string[] | undefined | null): void {
+  if (badges?.includes('bot_bunny')) markBunnyGameDone();
+}
+
 /** Progress of a built lesson (null for "Coming soon" lessons). Read fresh each call (it lives in localStorage). */
 export function lessonProgress(l: CourseLesson): LessonProgress | null {
   if (!l.route) return null;
@@ -106,6 +120,10 @@ export function lessonProgress(l: CourseLesson): LessonProgress | null {
       done: finished ? total : Math.min(total, saved?.step || 0), total,
       stars: saved?.stars || 0, maxStars: 3, finished, continueTo: l.route,
     };
+  }
+  if (l.progress === 'bunny') {
+    const finished = !!readLessonProgress()[l.id]?.finished;
+    return { done: finished ? 1 : 0, total: 1, stars: 0, maxStars: 0, finished, continueTo: l.route };
   }
   if (l.progress !== 'basics') return { done: 0, total: 1, stars: 0, maxStars: 0, finished: false, continueTo: l.route };
   const saved = readBasics() as Record<string, { completed?: boolean; stars?: number } | undefined>;
@@ -129,4 +147,34 @@ export function currentLesson(): { lesson: CourseLesson; progress: LessonProgres
     }
   }
   return null;
+}
+
+// ---- Level certificates (Learn) ----
+// Earned when every lesson of a level is finished. Progress and the earned date are kept on the phone and copied
+// to the account (learnSync.ts), so they survive a reinstall. Drawn in the app (titleCertificates.ts), no XP.
+
+/** True when every lesson of the level is built and finished. */
+export function levelFinished(level: CourseLevel): boolean {
+  return !level.comingSoon && level.lessons.length > 0 && level.lessons.every((l) => lessonProgress(l)?.finished);
+}
+
+const levelDateKey = (levelId: string) => `cm_level_cert_${levelId}`;
+
+/** Date the level certificate was earned. The first call after the level is finished saves "now". */
+export function levelEarnedDate(level: CourseLevel): Date | null {
+  if (!levelFinished(level)) return null;
+  try {
+    const v = localStorage.getItem(levelDateKey(level.id));
+    const d = v ? new Date(v) : null;
+    if (d && !isNaN(d.getTime())) return d;
+    const now = new Date();
+    localStorage.setItem(levelDateKey(level.id), now.toISOString());
+    learnProgressChanged();
+    return now;
+  } catch { return new Date(); }
+}
+
+/** Levels whose certificate is earned, with the date. */
+export function earnedLevelCertificates(): { level: CourseLevel; earned: Date }[] {
+  return COURSE.filter((l) => l.certificate && levelFinished(l)).map((level) => ({ level, earned: levelEarnedDate(level)! }));
 }

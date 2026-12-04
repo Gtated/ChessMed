@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, ExternalLink, Loader2, Search } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, Loader2, Search, Share2 } from 'lucide-react';
 import { verifyCertificate } from '../../lib/certificateService';
 import { haptics } from '../../lib/haptics';
-import { AppCert, fromIssued, openPdf } from '../certificates';
-import { GameHeader } from '../gameUi';
+import { AppCert, fromIssued } from '../certificates';
+import { BottomSheet, GameHeader } from '../gameUi';
+import { drawTournamentCertificate, shareTournamentCertificate } from '../titleCertificates';
+import { Skeleton } from '../ui';
 
 /** App version of /play-zone/verify. Same lookup (verifyCertificate); works without signing in. */
 export default function VerifyScreen() {
@@ -13,6 +15,14 @@ export default function VerifyScreen() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<AppCert | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The certificate is drawn and shown in the app (it used to open the website in the browser).
+  const [viewing, setViewing] = useState(false);
+  const [image, setImage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!viewing || !result) { setImage(null); return; }
+    const t = window.setTimeout(() => { try { setImage(drawTournamentCertificate(result)); } catch (e) { console.warn('Certificate draw:', e); } }, 30);
+    return () => window.clearTimeout(t);
+  }, [viewing, result]);
 
   const check = async (raw: string) => {
     const target = raw.trim();
@@ -20,6 +30,7 @@ export default function VerifyScreen() {
     (document.activeElement as HTMLElement | null)?.blur(); // close the keyboard so the result is visible
     setBusy(true);
     setResult(null);
+    setViewing(false);
     setError(null);
     try {
       const cert = await verifyCertificate(target);
@@ -76,11 +87,28 @@ export default function VerifyScreen() {
             {result.score > 0 && <Info label="Score" value={`+${result.score} XP`} />}
             <Info label="Certificate ID" value={result.code} mono />
           </dl>
-          <button onClick={() => { haptics.light(); openPdf(result); }} className="native-press mt-4 w-full py-3 rounded-xl border border-green-500/60 text-green-400 font-bold flex items-center justify-center gap-1.5">
-            Download PDF <ExternalLink className="w-4 h-4" />
+          <button onClick={() => { haptics.light(); setViewing(true); }} className="native-press mt-4 w-full py-3 rounded-xl border border-green-500/60 text-green-400 font-bold flex items-center justify-center gap-1.5">
+            <Eye className="w-4 h-4" /> View certificate
           </button>
         </section>
       )}
+
+      <BottomSheet open={viewing && !!result} onClose={() => setViewing(false)}>
+        {result && (
+          <div className="text-center">
+            <p className="text-lg font-bold text-white">{result.title}</p>
+            <div className="mt-3 rounded-lg overflow-hidden border border-slate-700 bg-[#F3E9D2] aspect-[1600/1130]">
+              {image
+                ? <img src={image} alt={`Certificate for ${result.name}`} className="w-full h-full object-contain" />
+                : <Skeleton className="w-full h-full rounded-none" />}
+            </div>
+            <button onClick={() => shareTournamentCertificate(result, image || undefined)} disabled={!image} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 disabled:opacity-60">
+              <Share2 className="w-4 h-4" /> Share or save
+            </button>
+            <button onClick={() => setViewing(false)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
+          </div>
+        )}
+      </BottomSheet>
 
       {error && (
         <section className="mx-4 mt-4 rounded-2xl border border-rose-500/30 bg-rose-500/5 p-4 flex gap-3" role="alert">

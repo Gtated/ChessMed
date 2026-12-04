@@ -21,3 +21,7 @@ android/app/google-services.json
 
 # Release signing passwords (see android/keystore.properties.example)
 android/keystore.properties
+
+# Live-update bundles (big zips, rebuilt by scripts/publish-live-update.mjs; deployed to Firebase Hosting)
+app-updates/public/bundles/
+.firebase/

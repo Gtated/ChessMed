@@ -10,6 +10,7 @@ import { getVoiceLevel, guideHeard, guideText, speakGuide, stopBotVoice, useGuid
 import { GUIDE_LINE_BY_ID } from '../guideVoices';
 import { useVoicesOn } from '../voiceSettings';
 import AnimalFace from '../AnimalFace';
+import { Chess } from 'chess.js';
 import '../arena.css';
 import { learnProgressChanged } from '../learnSync';
 
@@ -28,7 +29,8 @@ const TOPIC_INTRO: Record<string, string> = {
  */
 const PROGRESS_KEY = 'chessmed_basics_progress';
 const PIECE_NAME: Record<string, string> = { r: 'Rook', b: 'Bishop', q: 'Queen', k: 'King', n: 'Knight', p: 'Pawn' };
-const TOPIC_ICON: Record<string, string> = { r: '♜', b: '♝', q: '♛', k: '♚', n: '♞', p: '♟', target: '🎯', swords: '⚔️' };
+const PIECE_TYPES: string[] = ['r', 'b', 'q', 'k', 'n', 'p'];
+const TOPIC_ICON: Record<string, string> ={ r: '♜', b: '♝', q: '♛', k: '♚', n: '♞', p: '♟', target: '🎯', swords: '⚔️' };
 
 const toCoord = (sq: string) => ({ r: 8 - parseInt(sq[1], 10), c: sq.charCodeAt(0) - 97 });
 const toSquare = (r: number, c: number) => `${String.fromCharCode(97 + c)}${8 - r}`;
@@ -49,12 +51,23 @@ function tone(freq: number, dur = 0.12, vol = 0.08) {
   } catch { /* audio blocked */ }
 }
 
-/** Same legal-move rules as ChessBasicsArena.legalDestinations. */
-function legalDestinations(stage: ChessBasicsStage, from: string): string[] {
+/**
+ * App fix (website unchanged): Chess Basics stages whose data "best" can't be reached.
+ * bishop-4: with boulders on d4/e3 the fewest moves is 5, not 4 (search-proven), so 3 stars were impossible.
+ */
+const APP_BEST_MOVES: Record<string, number> = { 'bishop-4': 5 };
+const bestMoves = (stage: ChessBasicsStage) => APP_BEST_MOVES[stage.id] ?? stage.optimalMoves;
+
+/**
+ * Same legal-move rules as ChessBasicsArena.legalDestinations, except (app fix) a piece that was already
+ * captured (in `captured`) no longer blocks the way - the website still treats its square as occupied
+ * (that made capture-4's best of 3 impossible).
+ */
+function legalDestinations(stage: ChessBasicsStage, from: string, captured: string[] = []): string[] {
   const f = toCoord(from);
   const dests: string[] = [];
   const blocked = new Set(stage.obstacles || []);
-  const enemies = new Map((stage.enemyPieces || []).map((e) => [e.square, e.piece]));
+  const enemies = new Map((stage.enemyPieces || []).filter((e) => !captured.includes(e.square)).map((e) => [e.square, e.piece]));
   const inside = (r: number, c: number) => r >= 0 && r < 8 && c >= 0 && c < 8;
   const rays = (dirs: number[][]) => {
     for (const [dr, dc] of dirs) {
@@ -107,6 +120,61 @@ function legalDestinations(stage: ChessBasicsStage, from: string): string[] {
   return dests;
 }
 
+/** The Hint: the piece to move (from) and where it should go (to). from = null only for the "nearest star" fallback. */
+type HintMove = { from: string | null; to: string };
+
+/**
+ * Works out the next good move for the Hint (app only).
+ * - Stages with a `fen` (checkmate) at their start: chess.js picks a move by the player's piece that the stage's
+ *   checker accepts (lands on a target), preferring one that gives mate.
+ * - Otherwise: breadth-first search over (piece square, stars collected) with the screen's own move rules
+ *   (legalDestinations), so the first move of the shortest route that collects every star left.
+ * - Nothing found: light up the nearest star that's left.
+ */
+function findHint(stage: ChessBasicsStage, pos: string, collected: string[]): HintMove | null {
+  const left = stage.targets.filter((t) => !collected.includes(t));
+  if (left.length === 0) return null;
+
+  if (stage.fen && pos === stage.startSquare && collected.length === 0) {
+    try {
+      const chess = new Chess(stage.fen);
+      const ok = chess.moves({ square: pos as any, verbose: true }).filter((m) => stage.targets.includes(m.to));
+      const pick = ok.find((m) => m.san.includes('#')) || ok[0];
+      if (pick) return { from: pos, to: pick.to };
+    } catch { /* bad FEN: use the search below */ }
+  }
+
+  const idx = new Map(left.map((t, i) => [t, i]));
+  const full = (1 << left.length) - 1;
+  const key = (sq: string, mask: number) => `${sq}|${mask}`;
+  const seen = new Set<string>([key(pos, 0)]);
+  let queue: { sq: string; mask: number; first: string | null }[] = [{ sq: pos, mask: 0, first: null }];
+  for (let depth = 0; depth < 64 && queue.length; depth++) {
+    const next: typeof queue = [];
+    for (const s of queue) {
+      const taken = collected.concat(left.filter((_, i) => s.mask & (1 << i)));
+      for (const d of legalDestinations(stage, s.sq, taken)) {
+        const i = idx.get(d);
+        const mask = i === undefined ? s.mask : s.mask | (1 << i);
+        const first = s.first || d;
+        if (mask === full) return { from: pos, to: first };
+        const k = key(d, mask);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        next.push({ sq: d, mask, first });
+      }
+    }
+    queue = next;
+  }
+
+  const p = toCoord(pos);
+  const dist = (sq: string) => { const c = toCoord(sq); return Math.max(Math.abs(c.r - p.r), Math.abs(c.c - p.c)); };
+  const nearest = [...left].sort((a, b) => dist(a) - dist(b))[0];
+  return { from: null, to: nearest };
+}
+
+const HINT_GOLD = '#f5b301';
+
 export default function BasicsScreen() {
   const navigate = useNavigate();
   const { user } = usePlayAuth();
@@ -133,7 +201,7 @@ export default function BasicsScreen() {
   const [collected, setCollected] = useState<string[]>([]);
   const [moves, setMoves] = useState(0);
   const [selected, setSelected] = useState(false);
-  const [hint, setHint] = useState(false);
+  const [hint, setHint] = useState<HintMove | null>(null);
   const [done, setDone] = useState<{ stars: number; xp: number | null } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
@@ -141,7 +209,7 @@ export default function BasicsScreen() {
   const topicsRef = useRef<HTMLDivElement>(null);
 
   const resetStage = () => {
-    setPos(stage.startSquare); setCollected([]); setMoves(0); setSelected(false); setHint(false); setDone(null); setFailed(null);
+    setPos(stage.startSquare); setCollected([]); setMoves(0); setSelected(false); setHint(null); setDone(null); setFailed(null);
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(resetStage, [stage]);
@@ -166,7 +234,7 @@ export default function BasicsScreen() {
     topicsRef.current?.querySelector<HTMLElement>(`[data-topic="${topic.id}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   }, [topic.id]);
 
-  const dests = useMemo(() => legalDestinations(stage, pos), [stage, pos]);
+  const dests = useMemo(() => legalDestinations(stage, pos, collected), [stage, pos, collected]);
   const totalStars = Object.values(progress).reduce((a: number, p: any) => a + (p?.stars || 0), 0);
   const maxStars = CHESS_BASICS_TOPICS.reduce((a, t) => a + t.stages.length * 3, 0);
   const topicCleared = (t: ChessBasicsTopic) => t.stages.filter((s) => progress[s.id]?.completed).length;
@@ -238,7 +306,8 @@ export default function BasicsScreen() {
 
   const complete = async (moveCount: number) => {
     // Same star rule as the website: optimal = 3, one extra move = 2, more = 1.
-    const stars = moveCount <= stage.optimalMoves ? 3 : moveCount === stage.optimalMoves + 1 ? 2 : 1;
+    const best = bestMoves(stage);
+    const stars = moveCount <= best ? 3 : moveCount === best + 1 ? 2 : 1;
     sound(880, 0.25); haptics.success(); speakGuide('basics-done');
     const prev = progress[stage.id];
     setProgress({
@@ -279,7 +348,7 @@ export default function BasicsScreen() {
     }
     sound(330, 0.08); haptics.light();
     const n = moves + 1;
-    setMoves(n); setPos(sq); setSelected(false);
+    setMoves(n); setPos(sq); setSelected(false); setHint(null); // the hint highlight goes away after any move
     let got = collected;
     if (stage.targets.includes(sq) && !collected.includes(sq)) { got = [...collected, sq]; setCollected(got); sound(660, 0.12); }
     if (stage.targets.every((t) => got.includes(t))) { complete(n); return; }
@@ -315,13 +384,31 @@ export default function BasicsScreen() {
         {CHESS_BASICS_TOPICS.map((t) => {
           const active = t.id === topic.id;
           const cleared = topicCleared(t);
+          const done = cleared === t.stages.length;
+          const isPiece = PIECE_TYPES.includes(t.iconPiece);
+          const pct = Math.round((cleared / Math.max(1, t.stages.length)) * 100);
           return (
-            <button key={t.id} data-topic={t.id} onClick={() => selectTopic(t)}
-              className={`native-press shrink-0 flex items-center gap-2 pl-2 pr-3 py-2 rounded-2xl border ${active ? 'bg-emerald-500/15 border-emerald-400/60' : 'bg-slate-900/70 border-slate-800'}`}>
-              <span className={`w-8 h-8 rounded-xl flex items-center justify-center text-lg ${active ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-200'}`}>{TOPIC_ICON[t.iconPiece] || '♟'}</span>
-              <span className="text-left">
-                <span className={`block text-sm font-semibold leading-tight ${active ? 'text-white' : 'text-slate-300'}`}>{t.title.replace(/^The /, '')}</span>
-                <span className="block text-[11px] text-slate-500">{cleared === t.stages.length ? <span className="text-emerald-300">Done</span> : `${cleared}/${t.stages.length}`}</span>
+            <button key={t.id} data-topic={t.id} onClick={() => selectTopic(t)} aria-pressed={active}
+              className={`native-press relative shrink-0 w-[124px] flex flex-col gap-2 p-2.5 rounded-2xl border text-left transition-all ${active ? 'bg-emerald-500/10 border-emerald-400/70 ring-2 ring-emerald-400/25' : 'bg-slate-900/70 border-slate-800'}`}>
+              <span className="flex items-center gap-2">
+                <span className="relative shrink-0 w-11 h-11 rounded-xl flex items-center justify-center"
+                  style={{ background: active ? 'linear-gradient(145deg, #34d399 0%, #047857 100%)' : 'linear-gradient(145deg, #334155 0%, #1e293b 100%)', boxShadow: active ? '0 4px 14px rgba(16,185,129,.35)' : 'inset 0 0 0 1px rgba(255,255,255,.06)' }}>
+                  {isPiece
+                    ? <img src={pieceImg(t.iconPiece, 'w')} alt="" className="w-[84%] h-[84%] drop-shadow-md" />
+                    : <span className="text-xl leading-none">{TOPIC_ICON[t.iconPiece] || '♟'}</span>}
+                  {done && (
+                    <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 flex items-center justify-center shadow">
+                      <Star className="w-2.5 h-2.5 fill-slate-950 text-slate-950" />
+                    </span>
+                  )}
+                </span>
+                <span className={`min-w-0 text-sm font-bold leading-tight line-clamp-2 ${active ? 'text-white' : 'text-slate-300'}`}>{t.title.replace(/^The /, '')}</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="flex-1 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                  <span className={`block h-full rounded-full ${done ? 'bg-amber-400' : 'bg-emerald-400'}`} style={{ width: `${pct}%` }} />
+                </span>
+                <span className={`text-[10px] font-semibold tabular-nums ${done ? 'text-amber-300' : 'text-slate-500'}`}>{done ? 'Done' : `${cleared}/${t.stages.length}`}</span>
               </span>
             </button>
           );
@@ -350,18 +437,15 @@ export default function BasicsScreen() {
             <AnimalFace animal={bubbleAnimal} getLevel={getVoiceLevel} size={faceSize} />
           </button>
           <div className="relative flex-1 min-w-0 rounded-2xl rounded-tl-md bg-slate-900/90 border border-amber-400/30 px-3 py-2">
-            <p className={`text-sm leading-snug line-clamp-3 ${liveLine ? 'text-white' : 'text-slate-300'}`} aria-label={bubbleText}>{bubbleText}</p>
+            {/* Fixed height (3 lines): a hint, a wrong move or a new message never moves the board. */}
+            <p className={`text-sm leading-snug line-clamp-3 ${liveLine ? 'text-white' : 'text-slate-300'}`}
+              style={{ height: 'calc(3 * 1.375 * 0.875rem)' }} aria-label={bubbleText}>{bubbleText}</p>
           </div>
         </div>
-        {hint && stage.hint && (
-          <p className="mt-2 flex items-start gap-2 rounded-xl p-2.5 bg-green-500/10 border border-green-500/25 text-sm text-green-200">
-            <Lightbulb className="w-4 h-4 mt-0.5 shrink-0 text-green-400" /> {stage.hint}
-          </p>
-        )}
       </div>
 
       {/* Board */}
-      <div className="native-board-fit grid grid-cols-8 aspect-square w-full select-none" style={{ touchAction: 'manipulation' }}>
+      <div className="native-board-fit relative grid grid-cols-8 aspect-square w-full select-none" style={{ touchAction: 'manipulation' }}>
         {Array.from({ length: 64 }).map((_, i) => {
           const r = Math.floor(i / 8), c = i % 8;
           const sq = toSquare(r, c);
@@ -382,12 +466,32 @@ export default function BasicsScreen() {
               {obstacle && <span className="w-[70%] h-[70%] rounded-lg bg-slate-700 border-2 border-slate-600 flex items-center justify-center text-sm">🪨</span>}
               {enemy && <img src={pieceImg(enemy.piece[1].toLowerCase(), enemy.piece[0])} alt={enemy.piece} className="absolute w-[88%] h-[88%] pointer-events-none" />}
               {friend && <img src={pieceImg(friend.piece[1].toLowerCase(), friend.piece[0])} alt={friend.piece} className="absolute w-[88%] h-[88%] pointer-events-none" />}
+              {hint?.to === sq && <span className="basics-hint-pulse absolute inset-[7%] rounded-full pointer-events-none" style={{ border: `4px solid ${HINT_GOLD}`, background: 'rgba(245,179,1,.28)', boxShadow: '0 0 12px rgba(245,179,1,.7)' }} />}
+              {hint?.from === sq && <span className="absolute inset-[3%] rounded-full pointer-events-none" style={{ border: `3px solid ${HINT_GOLD}`, boxShadow: '0 0 10px rgba(245,179,1,.6)' }} />}
               {here && <img src={pieceImg(stage.pieceType, stage.pieceColor)} alt={PIECE_NAME[stage.pieceType]} className={`absolute w-[90%] h-[90%] pointer-events-none transition-transform ${selected ? 'scale-110 -translate-y-[4%]' : ''}`} />}
               {r === 7 && <span className={`absolute bottom-0 right-0.5 text-[10px] font-bold pointer-events-none ${dark ? 'text-[#f0d9b5]' : 'text-[#b58863]'}`}>{String.fromCharCode(97 + c)}</span>}
               {c === 0 && <span className={`absolute top-0 left-0.5 text-[10px] font-bold pointer-events-none ${dark ? 'text-[#f0d9b5]' : 'text-[#b58863]'}`}>{8 - r}</span>}
             </button>
           );
         })}
+        {/* Hint arrow: a thin gold arrow from the piece to the square it should go to */}
+        {hint?.from && hint.from !== hint.to && (() => {
+          const a = toCoord(hint.from), b = toCoord(hint.to);
+          const x1 = a.c + 0.5, y1 = a.r + 0.5, x2 = b.c + 0.5, y2 = b.r + 0.5;
+          const len = Math.hypot(x2 - x1, y2 - y1);
+          const ux = (x2 - x1) / len, uy = (y2 - y1) / len;
+          const sx = x1 + ux * 0.38, sy = y1 + uy * 0.38, ex = x2 - ux * 0.36, ey = y2 - uy * 0.36;
+          return (
+            <svg viewBox="0 0 8 8" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+              <defs>
+                <marker id="basics-hint-head" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+                  <path d="M0 0 L10 5 L0 10 Z" fill={HINT_GOLD} />
+                </marker>
+              </defs>
+              <line x1={sx} y1={sy} x2={ex} y2={ey} stroke={HINT_GOLD} strokeWidth="0.1" strokeLinecap="round" opacity="0.9" markerEnd="url(#basics-hint-head)" />
+            </svg>
+          );
+        })()}
       </div>
 
       <p className="mx-4 mt-3 text-sm text-slate-400">
@@ -399,10 +503,10 @@ export default function BasicsScreen() {
         <div className="flex items-center gap-2 pb-2">
           <div className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-900 border border-slate-800">
             <p className="text-[11px] text-slate-500 leading-tight">Moves</p>
-            <p className="font-bold text-white leading-tight">{moves} <span className="text-slate-500 font-normal">/ best {stage.optimalMoves}</span></p>
+            <p className="font-bold text-white leading-tight">{moves} <span className="text-slate-500 font-normal">/ best {bestMoves(stage)}</span></p>
           </div>
-          <button onClick={() => { haptics.selection(); setHint((h) => !h); }} disabled={!stage.hint} className="native-press px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center gap-1.5 disabled:opacity-40">
-            <Lightbulb className="w-4 h-4 text-green-400" /> Hint
+          <button onClick={() => { haptics.selection(); setHint(findHint(stage, pos, collected)); }} disabled={!!done || !!failed} className="native-press px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center gap-1.5 disabled:opacity-40">
+            <Lightbulb className="w-4 h-4" style={{ color: HINT_GOLD }} /> Hint
           </button>
           <button onClick={() => { haptics.light(); resetStage(); }} className="native-press px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center gap-1.5">
             <RotateCcw className="w-4 h-4" /> Reset
@@ -419,7 +523,7 @@ export default function BasicsScreen() {
             </div>
             <p className="mt-2 text-2xl font-extrabold text-white">Lesson complete!</p>
             <p className="mt-1 text-sm text-slate-400">
-              {done.stars === 3 ? `Perfect: ${moves} move${moves === 1 ? '' : 's'}.` : `${moves} moves. The best is ${stage.optimalMoves}. Replay for 3 stars.`}
+              {done.stars === 3 ? `Perfect: ${moves} move${moves === 1 ? '' : 's'}.` : `${moves} moves. The best is ${bestMoves(stage)}. Replay for 3 stars.`}
             </p>
             {user ? (
               <p className="mt-3 text-sm font-semibold text-emerald-300">

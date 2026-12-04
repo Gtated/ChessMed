@@ -1,8 +1,27 @@
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import type { Root } from 'react-dom/client';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { installNativeFetch, installNativeWindowOpen } from './runtime';
+
+/**
+ * Live updates: tells the updater "this bundle works" only after React has rendered the app shell
+ * (effects don't run when that render crashed), then starts the update check a little later so it
+ * doesn't compete with startup. A bundle that crashes before this is rolled back by the plugin.
+ */
+function LiveUpdateReady() {
+  useEffect(() => {
+    let timer = 0;
+    const raf = requestAnimationFrame(() => {
+      import('./liveUpdate').then((m) => {
+        m.markAppReady();
+        timer = window.setTimeout(() => m.startLiveUpdates(), 3000);
+      }).catch(() => {});
+    });
+    return () => { cancelAnimationFrame(raf); clearTimeout(timer); };
+  }, []);
+  return null;
+}
 
 /** Called from src/main.tsx only when running inside the Android app. */
 export async function bootNative(root: Root): Promise<void> {
@@ -33,13 +52,11 @@ export async function bootNative(root: Root): Promise<void> {
   root.render(
     <StrictMode>
       <NativeApp />
+      <LiveUpdateReady />
     </StrictMode>,
   );
 
-  // Android's icon splash goes as soon as the first frame is painted: the app's own launch screen
-  // (LaunchScreen.tsx: logo + "ChessMed", same navy) is already on screen underneath and holds until Home is
-  // ready. It also plays the welcome chime. Hard fallback so the native splash can never get stuck.
-  const hide = () => SplashScreen.hide({ fadeOutDuration: 150 }).catch(() => {});
-  requestAnimationFrame(() => requestAnimationFrame(hide));
-  setTimeout(hide, 4000);
+  // Only ONE launch screen: Android's icon splash stays until the first screen is ready (LaunchScreen.tsx hides
+  // it and plays the welcome chime, at most ~6 s). Last-resort fallback in case React never gets that far.
+  setTimeout(() => SplashScreen.hide({ fadeOutDuration: 150 }).catch(() => {}), 8000);
 }

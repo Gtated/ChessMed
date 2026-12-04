@@ -9,6 +9,7 @@ import { useNativeBackButton } from './backButton';
 import { initPush } from './push';
 import { syncStreakWidget, listenForWidgetRoutes } from './streakWidget';
 import AppTour from './AppTour';
+import { WidgetInviteHost } from './WidgetInvite';
 import AppMessagePopup from '../components/AppMessagePopup';
 import { speakGuide, stopBotVoice } from './botVoice';
 import GuideSubtitle from './GuideSubtitle';
@@ -140,6 +141,7 @@ export default function NativeShell() {
       <OfflineIndicator />
       <Toast message={toast} />
       <GuideSubtitle navHidden={hideNav} />
+      <WidgetInviteHost showToast={showToast} />
       {/* Admin promo pop-ups (same component as the website). Sits above the tab bar; CSS adds safe areas. */}
       <div className="native-app-message">
         <AppMessagePopup platform="app" />

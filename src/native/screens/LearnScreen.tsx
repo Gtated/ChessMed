@@ -4,10 +4,11 @@ import { Lock, Star, Award, ChevronRight, Play, CheckCircle2 } from 'lucide-reac
 import { haptics } from '../../lib/haptics';
 import { Toast } from '../ui';
 import AnimalFace from '../AnimalFace';
-import { ANIMAL_NAME, COURSE, CourseLesson, currentLesson, lessonProgress } from '../course';
+import { ANIMAL_NAME, COURSE, CourseLesson, currentLesson, lessonProgress, levelEarnedDate, noteBunnyBadge } from '../course';
+import { usePlayAuth } from '../../context/PlayAuthContext';
 
 /**
- * Learn tab: the course path (src/native/course.ts). Level 1 has 8 lessons; Chess Basics, Check and Checkmate are built,
+ * Learn tab: the course path (src/native/course.ts). Level 1 has 6 lessons; Chess Basics, Check, Checkmate and CPR are built,
  * the rest show "Coming soon". Level 2 is a dimmed preview. No purchase screen (premium comes later).
  */
 export default function LearnScreen() {
@@ -20,10 +21,14 @@ export default function LearnScreen() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2200);
   };
 
+  const { userProfile } = usePlayAuth();
+  noteBunnyBadge(userProfile?.badges); // Bunny beaten before -> "Play Bunny" step done (no-op after the first time)
   const level1 = COURSE.find((l) => !l.comingSoon)!;
   const later = COURSE.filter((l) => l.comingSoon);
   const doneCount = level1.lessons.filter((l) => lessonProgress(l)?.finished).length;
   const current = currentLesson();
+  // Saves the date the first time the level shows as finished (used on the certificate).
+  const levelDone = !!levelEarnedDate(level1);
 
   const openLesson = (l: CourseLesson) => {
     const p = lessonProgress(l);
@@ -99,6 +104,11 @@ export default function LearnScreen() {
                         {p.finished && <CheckCircle2 className="ml-1 w-3.5 h-3.5 text-emerald-400" />}
                       </span>
                     )}
+                    {p && p.maxStars === 0 && p.finished && (
+                      <span className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-emerald-300">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Done
+                      </span>
+                    )}
                     {locked && <span className="mt-0.5 block text-[11px] font-semibold text-slate-500">Coming soon</span>}
                   </span>
                   {!locked && <ChevronRight className="w-4 h-4 text-slate-500" />}
@@ -107,15 +117,25 @@ export default function LearnScreen() {
             );
           })}
           {level1.certificate && (
-            <li className="flex items-center gap-3 py-2">
-              <span className={`shrink-0 w-[60px] h-[60px] rounded-full flex items-center justify-center border-2 ${
-                doneCount === level1.lessons.length ? 'bg-amber-400/20 border-amber-400 text-amber-300' : 'bg-slate-900 border-dashed border-slate-700 text-slate-500'}`}>
-                <Award className="w-7 h-7" />
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block font-bold text-white leading-tight">{level1.certificate.title}</span>
-                <span className="block text-xs text-slate-400">{level1.certificate.hint}</span>
-              </span>
+            <li>
+              <button
+                type="button"
+                disabled={!levelDone}
+                onClick={() => { haptics.light(); navigate(`/me/certificates?level=${level1.id}`); }}
+                className={`w-full flex items-center gap-3 py-2 text-left ${levelDone ? 'native-press' : ''}`}
+              >
+                <span className={`shrink-0 w-[60px] h-[60px] rounded-full flex items-center justify-center border-2 ${
+                  levelDone ? 'bg-amber-400/20 border-amber-400 text-amber-300' : 'bg-slate-900 border-dashed border-slate-700 text-slate-500'}`}>
+                  <Award className="w-7 h-7" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold text-white leading-tight">{level1.certificate.title}</span>
+                  <span className={`block text-xs ${levelDone ? 'text-amber-300 font-semibold' : 'text-slate-400'}`}>
+                    {levelDone ? 'Earned! Tap to see your certificate' : level1.certificate.hint}
+                  </span>
+                </span>
+                {levelDone && <ChevronRight className="w-4 h-4 shrink-0 text-amber-300" />}
+              </button>
             </li>
           )}
         </ol>

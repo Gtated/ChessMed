@@ -10,7 +10,7 @@
  * - Eagle Arena clips (public/audio/bots/eagle/*.mp3) are re-made once with EAGLE_VOICE_ID below.
  *   A small marker file (public/audio/bots/eagle/voice-id.txt) remembers that, so it is not done twice.
  * - Voices, model and settings come from BOT_VOICES in src/native/animalVoices.ts (Eagle's id is replaced here).
- * - 64 kbps MP3, same as the existing bot clips. Files that already exist are skipped, so running it
+ * - 32 kbps MP3, 22.05 kHz (small; the app build shrinks older 64 kbps clips the same way). Files that already exist are skipped, so running it
  *   again only fills the gaps (and costs no credits for clips already made).
  * - Stops at the first bad key, missing voice or used-up credits.
  * - The API key is read from the ELEVENLABS_API_KEY environment variable only. It is never printed or saved.
@@ -34,7 +34,7 @@ if (!KEY) {
 }
 
 const MODEL = 'eleven_multilingual_v2';
-const FORMAT = 'mp3_44100_64';
+const FORMAT = 'mp3_22050_32';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const exists = (f) => access(f).then(() => true, () => false);
 

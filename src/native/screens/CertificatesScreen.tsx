@@ -1,21 +1,23 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { collection, getDocs, query, where } from 'firebase/firestore';
-import { Award, ChevronRight, Copy, ExternalLink, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
+import { Award, ChevronRight, Copy, Eye, GraduationCap, RefreshCw, Share2, ShieldCheck } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { db } from '../../lib/firebase';
 import { getUserCertificates } from '../../lib/certificateService';
 import { haptics } from '../../lib/haptics';
-import { AppCert, copyText, fromIssued, fromRegistration, openPdf, verifyLink } from '../certificates';
+import { AppCert, copyText, fromIssued, fromRegistration, verifyLink } from '../certificates';
 import { BottomSheet, GameHeader, SignInCard } from '../gameUi';
 import { TITLES, TitleBadge, TitleDef, TitleId, ownedTitleIds } from '../titles';
-import { drawTitleCertificate, formatCertDate, shareTitleCertificate, titleCertId, titleEarnedDates } from '../titleCertificates';
+import { drawLevelCertificate, drawTitleCertificate, drawTournamentCertificate, formatCertDate, levelCertId, shareLevelCertificate, shareTitleCertificate, shareTournamentCertificate, titleCertId, titleEarnedDates, type LevelCertificate } from '../titleCertificates';
+import { earnedLevelCertificates } from '../course';
 import { BackButton, Skeleton, Toast } from '../ui';
 
 /**
  * "My certificates": the certificates issued to this account (play_certificates, like the website hub) plus
  * tournament registrations found by the account's email (like the website's /certificates portal),
- * plus one personal certificate for each XP title the player owns (drawn in the app, see titleCertificates.ts).
+ * plus one personal certificate for each XP title the player owns (drawn in the app, see titleCertificates.ts),
+ * plus a course certificate for each finished Learn level (course.ts earnedLevelCertificates).
  */
 export default function CertificatesScreen() {
   const navigate = useNavigate();
@@ -59,6 +61,55 @@ export default function CertificatesScreen() {
     }, 30);
     return () => window.clearTimeout(id);
   }, [viewing?.id, dates, certName]);
+
+  // Learn course certificates (Level 1...): earned on this phone when every lesson of the level is finished.
+  const levels = useMemo(() => earnedLevelCertificates(), []);
+  const levelCert = (id: string): LevelCertificate | null => {
+    const l = levels.find((x) => x.level.id === id);
+    return l && user ? {
+      uid: user.uid, name: certName, levelId: l.level.id, levelTitle: l.level.title,
+      lessons: l.level.lessons.map((x) => x.title), earned: l.earned,
+    } : null;
+  };
+  const [viewingLevel, setViewingLevel] = useState<string | null>(null);
+  const [levelImage, setLevelImage] = useState<string | null>(null);
+  // Opened from the Learn tab: /me/certificates?level=level-1
+  useEffect(() => {
+    const id = params.get('level');
+    if (id && levels.some((l) => l.level.id === id)) { setViewingLevel(id); params.delete('level'); setParams(params, { replace: true }); }
+  }, []);
+  useEffect(() => {
+    const c = viewingLevel ? levelCert(viewingLevel) : null;
+    if (!c) { setLevelImage(null); return; }
+    setLevelImage(null);
+    const id = window.setTimeout(() => {
+      try { setLevelImage(drawLevelCertificate(c)); }
+      catch (e) { console.warn('Certificate draw:', e); }
+    }, 30);
+    return () => window.clearTimeout(id);
+  }, [viewingLevel, certName, user?.uid]);
+  const shareLevel = async () => {
+    const c = viewingLevel ? levelCert(viewingLevel) : null;
+    if (c && !(await shareLevelCertificate(c, levelImage || undefined))) say('Could not share the certificate');
+  };
+  const hasOwn = titles.length > 0 || levels.length > 0;
+
+  // Tournament certificates are drawn in the app too (they used to open the website in the browser).
+  const [viewingCert, setViewingCert] = useState<AppCert | null>(null);
+  const [certImage, setCertImage] = useState<string | null>(null);
+  useEffect(() => {
+    if (!viewingCert) { setCertImage(null); return; }
+    setCertImage(null);
+    const id = window.setTimeout(() => {
+      try { setCertImage(drawTournamentCertificate(viewingCert)); }
+      catch (e) { console.warn("Certificate draw:", e); }
+    }, 30);
+    return () => window.clearTimeout(id);
+  }, [viewingCert?.code]);
+  const shareTournament = async () => {
+    if (!viewingCert) return;
+    if (!(await shareTournamentCertificate(viewingCert, certImage || undefined))) say("Could not share the certificate");
+  };
 
   const shareCert = async () => {
     if (!viewing || !user) return;
@@ -161,7 +212,30 @@ export default function CertificatesScreen() {
         </section>
       )}
 
-      {user && titles.length > 0 && certs !== null && certs.length > 0 && (
+      {user && levels.length > 0 && (
+        <section className="px-4 mb-5">
+          <h2 className="mb-2 text-sm font-semibold text-slate-300">Course certificates</h2>
+          <ul className="space-y-2.5">
+            {levels.map(({ level, earned }) => (
+              <li key={level.id}>
+                <button
+                  onClick={() => { haptics.light(); setViewingLevel(level.id); }}
+                  className="native-press w-full flex items-center gap-3 rounded-2xl p-3.5 text-left bg-gradient-to-br from-emerald-500/10 to-slate-900 border border-emerald-400/25"
+                >
+                  <span className="w-14 h-11 shrink-0 rounded-xl bg-slate-950/60 border border-white/5 flex items-center justify-center text-emerald-300"><GraduationCap className="w-6 h-6" /></span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-semibold text-white truncate">{level.certificate?.title || `${level.title} Certificate`}</span>
+                    <span className="block text-xs text-slate-400 truncate">Completed {formatCertDate(earned)} · {levelCertId(user.uid, level.id)}</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 shrink-0 text-slate-500" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {user && hasOwn && certs !== null && certs.length > 0 && (
         <h2 className="px-4 mb-2 text-sm font-semibold text-slate-300">Tournament certificates</h2>
       )}
 
@@ -169,7 +243,7 @@ export default function CertificatesScreen() {
         <SignInCard game="ChessMed" blurb="Sign in with the email you used for the tournament to see your certificates." />
       ) : certs === null ? (
         <div className="px-4 space-y-3" aria-busy="true"><Skeleton className="h-40" /><Skeleton className="h-40" /></div>
-      ) : certs.length === 0 && titles.length > 0 && !failed ? (
+      ) : certs.length === 0 && hasOwn && !failed ? (
         <p className="px-4 text-xs text-slate-500">Certificates from ChessMed tournaments will also show up here.</p>
       ) : certs.length === 0 ? (
         <div className="mx-4 rounded-2xl p-6 bg-slate-900/80 border border-slate-800 text-center">
@@ -199,8 +273,8 @@ export default function CertificatesScreen() {
               </dl>
               <p className="mt-2 text-xs text-slate-500 font-mono">ID {c.code}</p>
               <div className="mt-3 grid grid-cols-3 gap-2">
-                <button onClick={() => { haptics.light(); openPdf(c); }} className="native-press col-span-3 py-3 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1.5">
-                  Download PDF <ExternalLink className="w-4 h-4" />
+                <button onClick={() => { haptics.light(); setViewingCert(c); }} className="native-press col-span-3 py-3 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1.5">
+                  <Eye className="w-4 h-4" /> View certificate
                 </button>
                 <button onClick={() => copy(c)} className="native-press col-span-1 py-2.5 rounded-xl border border-slate-700 text-slate-200 text-sm font-semibold flex items-center justify-center gap-1">
                   <Copy className="w-4 h-4" /> Link
@@ -211,7 +285,7 @@ export default function CertificatesScreen() {
               </div>
             </li>
           ))}
-          <p className="text-xs text-slate-500 text-center pt-1">The PDF opens in your browser, where you can save or share it.</p>
+          <p className="text-xs text-slate-500 text-center pt-1">Open a certificate to save it to your phone or share it.</p>
         </ul>
       )}
       {/* Title certificate viewer */}
@@ -229,6 +303,44 @@ export default function CertificatesScreen() {
             </button>
             <p className="mt-2 text-xs text-slate-500">Pick Photos, Drive or Files to save it, or send it to a friend.</p>
             <button onClick={() => setViewing(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
+          </div>
+        )}
+      </BottomSheet>
+
+      {/* Course (Level) certificate viewer */}
+      <BottomSheet open={!!viewingLevel} onClose={() => setViewingLevel(null)}>
+        {viewingLevel && (
+          <div className="text-center">
+            <p className="text-lg font-bold text-white flex items-center justify-center gap-2"><GraduationCap className="w-5 h-5 text-emerald-300" /> {levels.find((l) => l.level.id === viewingLevel)?.level.certificate?.title}</p>
+            <div className="mt-3 rounded-lg overflow-hidden border border-slate-700 bg-[#F3E9D2] aspect-[1600/1130]">
+              {levelImage
+                ? <img src={levelImage} alt={`Course certificate for ${certName}`} className="w-full h-full object-contain" />
+                : <Skeleton className="w-full h-full rounded-none" />}
+            </div>
+            <button onClick={shareLevel} disabled={!levelImage} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 disabled:opacity-60">
+              <Share2 className="w-4 h-4" /> Share or save
+            </button>
+            <p className="mt-2 text-xs text-slate-500">Pick Photos, Drive or Files to save it, or send it to a friend.</p>
+            <button onClick={() => setViewingLevel(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
+          </div>
+        )}
+      </BottomSheet>
+
+      {/* Tournament certificate viewer (in the app; nothing opens the browser) */}
+      <BottomSheet open={!!viewingCert} onClose={() => setViewingCert(null)}>
+        {viewingCert && (
+          <div className="text-center">
+            <p className="text-lg font-bold text-white">{viewingCert.title}</p>
+            <div className="mt-3 rounded-lg overflow-hidden border border-slate-700 bg-[#F3E9D2] aspect-[1600/1130]">
+              {certImage
+                ? <img src={certImage} alt={`Certificate for ${viewingCert.name}`} className="w-full h-full object-contain" />
+                : <Skeleton className="w-full h-full rounded-none" />}
+            </div>
+            <button onClick={shareTournament} disabled={!certImage} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2 disabled:opacity-60">
+              <Share2 className="w-4 h-4" /> Share or save
+            </button>
+            <p className="mt-2 text-xs text-slate-500">Pick Photos, Drive or Files to save it, or send it to a friend.</p>
+            <button onClick={() => setViewingCert(null)} className="native-press mt-2 w-full py-3 rounded-xl text-slate-400 font-semibold">Close</button>
           </div>
         )}
       </BottomSheet>

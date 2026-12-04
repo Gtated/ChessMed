@@ -2,16 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Gift, ChevronRight, ChevronDown, Medal, Award, Crown, Sparkles, CalendarCheck, Users, Volume2, Languages, Compass,
-  Mail, FileText, ShieldCheck, Trash2, LifeBuoy, BookOpen,
+  Mail, FileText, ShieldCheck, Trash2, LifeBuoy, BookOpen, Vibrate, Music, Smartphone,
 } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { getUserCertificates } from '../../lib/certificateService';
-import { haptics } from '../../lib/haptics';
+import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
 import { Avatar, ScreenHeader } from '../ui';
 import { ALL_BADGES, earnedBadgeIds } from '../badges';
 import { PlayerName, TitleBadge, nextTitle, ownedTitleIds } from '../titles';
+import { earnedLevelCertificates } from '../course';
 import { replayAppTour } from '../AppTour';
-import { setVoiceLang, setVoicesOn, voiceLang, type VoiceLang, useVoicesOn } from '../voiceSettings';
+import { openWidgetInvite, useWidgetPinned } from '../WidgetInvite';
+import { setVoiceLang, setVoicesOn, voiceLang, type VoiceLang, useVoicesOn, useSfxOn, setSfxOn } from '../voiceSettings';
+import { playSfx, stopSfx } from '../sfx';
 import { speakBotLine, stopBotVoice } from '../botVoice';
 import { useReferralState } from './BadgesScreen';
 
@@ -39,7 +42,7 @@ export default function MoreScreen() {
   const goal = nextTitle(p);
   const goalPct = goal ? Math.min(100, (points / goal.xp) * 100) : 100;
   const badgeCount = p ? ALL_BADGES.filter((b) => earnedBadgeIds(p, referral).has(b.id)).length : 0;
-  const certCount = (issued ?? 0) + ownedTitleIds(p).size;
+  const certCount = (issued ?? 0) + ownedTitleIds(p).size + (p ? earnedLevelCertificates().length : 0);
   const myName = p ? p.fullName || p.username || 'ChessMed player' : '';
 
   return (
@@ -115,8 +118,25 @@ function Tile({ icon, name, status, onClick }: { icon: React.ReactNode; name: st
 function Settings({ onTour, open }: { onTour: () => void; open: (path: string) => void }) {
   // Animal voices (guides + Arena) and the language the animals speak (moved here from Profile).
   const voices = useVoicesOn();
+  const widgetPinned = useWidgetPinned();
   const [lang, setLang] = useState<VoiceLang>(voiceLang);
   const [helpOpen, setHelpOpen] = useState(false);
+  // Vibration (moved here from Profile; same key, so the setting is kept).
+  const [vibration, setVibration] = useState(() => { try { return localStorage.getItem(HAPTICS_OFF_KEY) !== '1'; } catch { return true; } });
+  const toggleVibration = () => {
+    const on = !vibration;
+    try { localStorage.setItem(HAPTICS_OFF_KEY, on ? '0' : '1'); } catch {}
+    setVibration(on);
+    if (on) haptics.medium(); // a short buzz so the player feels it is back on
+  };
+  // Sound effects (lessons), separate from Animal voices.
+  const sfx = useSfxOn();
+  const toggleSfx = () => {
+    haptics.selection();
+    if (sfx) stopSfx();
+    setSfxOn(!sfx);
+    if (!sfx) window.setTimeout(() => playSfx('correct'), 50); // a short sample so the player hears it is on
+  };
   const toggleVoices = () => {
     haptics.selection();
     setVoicesOn(!voices);
@@ -132,6 +152,18 @@ function Settings({ onTour, open }: { onTour: () => void; open: (path: string) =
     <section className="mt-5">
       <h2 className="px-5 mb-2 text-xs font-semibold text-slate-500">Settings</h2>
       <ul className="mx-4 rounded-2xl bg-slate-900/80 border border-slate-800 divide-y divide-slate-800">
+        <li>
+          <button role="switch" aria-checked={vibration} onClick={toggleVibration} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
+            <span className="text-green-500"><Vibrate className="w-5 h-5" /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-white">Vibration</span>
+              <span className="block text-xs text-slate-500">Buzz on taps, moves and results</span>
+            </span>
+            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${vibration ? 'bg-green-500' : 'bg-slate-700'}`}>
+              <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${vibration ? 'left-6' : 'left-1'}`} />
+            </span>
+          </button>
+        </li>
         <li>
           <button role="switch" aria-checked={voices} onClick={toggleVoices} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
             <span className="text-green-500"><Volume2 className="w-5 h-5" /></span>
@@ -159,6 +191,20 @@ function Settings({ onTour, open }: { onTour: () => void; open: (path: string) =
             ))}
           </span>
         </li>
+        <li>
+          <button role="switch" aria-checked={sfx} onClick={toggleSfx} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
+            <span className="text-green-500"><Music className="w-5 h-5" /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-white">Sound effects</span>
+              <span className="block text-xs text-slate-500">Chimes for right and wrong answers in lessons</span>
+            </span>
+            <span className={`relative shrink-0 w-12 h-7 rounded-full transition-colors ${sfx ? 'bg-green-500' : 'bg-slate-700'}`}>
+              <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${sfx ? 'left-6' : 'left-1'}`} />
+            </span>
+          </button>
+        </li>
+        <Row icon={<Smartphone />} label="Home-screen widget" hint={widgetPinned ? 'Added ✓' : 'Show your streak on your home screen'}
+          onClick={() => { haptics.light(); openWidgetInvite(); }} />
         <Row icon={<Compass />} label="How ChessMed works" hint="Replay the quick app tour" onClick={onTour} />
         <li>
           <button onClick={() => { haptics.selection(); setHelpOpen((o) => !o); }} aria-expanded={helpOpen} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">
@@ -176,8 +222,21 @@ function Settings({ onTour, open }: { onTour: () => void; open: (path: string) =
           )}
         </li>
       </ul>
+      <AppVersion />
     </section>
   );
+}
+
+/** "Version 1.2.5 (live 1)": shows which live update testers are on. */
+function AppVersion() {
+  const [label, setLabel] = useState('');
+  useEffect(() => {
+    let alive = true;
+    import('../liveUpdate').then((m) => m.appVersionLabel()).then((v) => { if (alive) setLabel(v); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  if (!label) return null;
+  return <p className="mt-3 text-center text-xs text-slate-600">ChessMed version {label}</p>;
 }
 
 function Row({ icon, label, hint, onClick }: { icon: React.ReactNode; label: string; hint?: string; onClick: () => void }) {

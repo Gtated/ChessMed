@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle, Snowflake, BookOpen, X } from 'lucide-react';
 import AnimalFace from '../AnimalFace';
-import { ANIMAL_NAME, currentLesson } from '../course';
+import { ANIMAL_NAME, currentLesson, noteBunnyBadge } from '../course';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { getUserActivities, getGlobalRatingLeaderboard } from '../../lib/chessFirebase';
@@ -207,7 +207,7 @@ export default function HomeScreen() {
             </p>
           </section>
 
-          <TodaysLesson onOpen={go} />
+          <TodaysLesson onOpen={go} badges={userProfile?.badges} />
 
           {/* Today's tasks */}
           <section className="rounded-2xl bg-slate-900/80 border border-slate-800">
@@ -345,7 +345,8 @@ export default function HomeScreen() {
 }
 
 /** Same lesson as the Learn tab's Continue card (course.ts). Hidden once every available lesson is finished. */
-function TodaysLesson({ onOpen }: { onOpen: (path: string) => void }) {
+function TodaysLesson({ onOpen, badges }: { onOpen: (path: string) => void; badges?: string[] }) {
+  noteBunnyBadge(badges); // Bunny beaten before -> the "Play Bunny" step is done
   const current = currentLesson();
   if (!current) return null;
   const { lesson, progress } = current;

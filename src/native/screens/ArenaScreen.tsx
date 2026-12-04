@@ -16,6 +16,7 @@ import AnimalMuteButton from '../AnimalMuteButton';
 import type { ReactionEvent } from '../animalVoices';
 import { BOT_BADGE_IDS, highestBeaten, isBotUnlocked, recordBotWin } from '../botProgress';
 import { BOT_BADGES, BadgeEmblem } from '../badges';
+import { markBunnyGameDone } from '../course';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { BackButton, ScreenHeader, Skeleton, useGoBack } from '../ui';
@@ -32,7 +33,9 @@ import { PlayerName } from '../titles';
  */
 
 const PIECE_VALUES: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-const GLYPH: Record<string, string> = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
+/** "Play as" picker: the same cburnett Kings as the board. */
+const SIDE_KING = { w: 'https://lichess1.org/assets/piece/cburnett/wK.svg', b: 'https://lichess1.org/assets/piece/cburnett/bK.svg' };
+const GLYPH: Record<string, string> ={ p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
 
 const TIME_CONTROLS = [
   { id: 'bullet', label: 'Bullet', sub: '1 + 0', timeLimit: 60, increment: 0 },
@@ -66,6 +69,15 @@ function playAudioNote(type: 'move' | 'check' | 'gameover' | 'start') {
     osc.start(); osc.stop(ctx.currentTime + cfg[2]);
   } catch { /* audio blocked */ }
 }
+
+/** App-only difficulty badge for the selected opponent (soft fill + text in the animal's colour). */
+const DIFFICULTY: Record<number, { peppers: string; name: string; cls: string }> = {
+  1: { peppers: '🌶️', name: 'Easy', cls: 'bg-emerald-500/20 text-emerald-400' },
+  2: { peppers: '🌶️🌶️', name: 'Casual', cls: 'bg-sky-500/20 text-sky-400' },
+  3: { peppers: '🌶️🌶️🌶️', name: 'Medium', cls: 'bg-purple-500/20 text-purple-400' },
+  4: { peppers: '🌶️🌶️🌶️🌶️', name: 'Hard', cls: 'bg-amber-500/20 text-amber-400' },
+  5: { peppers: '🔥', name: 'Super Strong', cls: 'bg-rose-500/20 text-rose-400' },
+};
 
 export default function ArenaScreen() {
   useGuideIntro('arena-01'); // first visit: Bunny welcomes the player to the Arena
@@ -105,6 +117,8 @@ export default function ArenaScreen() {
     pickedLevelRef.current = true;
     setAiLevel(Math.min(5, beaten + 1) as ChessAiLevel);
   }, [authLoading, beaten]);
+  // Beat Bunny before this step existed? The Learn "Play Bunny" step counts as done.
+  useEffect(() => { if (beaten >= 1) markBunnyGameDone(); }, [beaten]);
   // Never leave a locked animal selected (e.g. after signing out).
   useEffect(() => { if (!isPlaying && !unlocked(aiLevel)) setAiLevel(Math.min(5, beaten + 1) as ChessAiLevel); }, [beaten]);
   const gameTokenRef = useRef(0);
@@ -118,6 +132,7 @@ export default function ArenaScreen() {
   useEffect(() => { soundRef.current = soundOn; }, [soundOn]);
 
   const bot = CHESS_AI_LEVELS[aiLevel] || CHESS_AI_LEVELS[1];
+  const difficulty = DIFFICULTY[aiLevel] || DIFFICULTY[1];
   const playerName = userProfile?.fullName || userProfile?.username || 'You';
   const isGameActive = isPlaying || !!gameResult;
   const sound = (t: Parameters<typeof playAudioNote>[0]) => { if (soundRef.current) playAudioNote(t); };
@@ -185,6 +200,12 @@ export default function ArenaScreen() {
   useEffect(() => {
     if (!gameResult || ladderSettledRef.current === gameResult) return;
     ladderSettledRef.current = gameResult;
+    // Learn > Level 1 final step: a win OR a draw against Bunny (course.ts). An agreed draw only counts after
+    // 20 moves each, so offering a draw on move 1 isn't a shortcut to the certificate.
+    if (aiLevel === 1) {
+      const agreed = gameResult.reason.startsWith('Draw agreed');
+      if (gameResult.winner === orientation || (gameResult.winner === 'draw' && (!agreed || chess.history().length >= 40))) markBunnyGameDone();
+    }
     if (gameResult.winner !== orientation) return;
     const lvl = aiLevel;
     const signedIn = !!user && !!userProfile;
@@ -435,16 +456,17 @@ export default function ArenaScreen() {
           <div className="flex items-center gap-3">
             <span className="text-4xl">{bot.emoji}</span>
             <div className="flex-1 min-w-0">
-              <p className="font-bold text-white leading-tight">{bot.name}</p>
-              <p className="text-xs text-slate-400">{bot.title} · {bot.tag}</p>
+              <p className="font-bold text-white leading-tight truncate">{bot.name}</p>
+              <p className="text-xs text-slate-400 truncate">{bot.title} · {bot.tag.split('•')[0].trim()}</p>
             </div>
+            {/* Difficulty: a label, not a control (no tap, no border) */}
+            <span role="img" aria-label={`Difficulty: ${difficulty.name}`}
+              className={`shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold ${difficulty.cls}`}>
+              {difficulty.peppers} {difficulty.name}
+            </span>
           </div>
           <p className="mt-3 text-sm text-slate-300">{bot.description}</p>
           <p className="mt-2 text-sm italic text-slate-400">“{bot.quote}”</p>
-          <div className="mt-3 flex items-center gap-1.5">
-            <span className="text-[11px] text-slate-500 mr-1">Difficulty</span>
-            {[1, 2, 3, 4, 5].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= aiLevel ? bot.colorScheme.dot : 'bg-slate-800'}`} />)}
-          </div>
         </div>
 
         {/* Time control */}
@@ -461,18 +483,42 @@ export default function ArenaScreen() {
 
         {/* Colour */}
         <h2 className="px-4 mt-5 text-xs uppercase tracking-wider text-slate-500 mb-2">Play as</h2>
-        <div className="px-4 grid grid-cols-3 gap-2">
-          {([['white', '♔', 'White'], ['random', '🎲', 'Random'], ['black', '♚', 'Black']] as const).map(([id, icon, label]) => (
-            <button key={id} onClick={() => { haptics.selection(); setPreferredColor(id); }}
-              className={`native-press rounded-xl py-3 text-center border ${preferredColor === id ? 'bg-slate-100 text-slate-950 border-slate-100' : 'bg-slate-900/70 border-slate-800 text-slate-300'}`}>
-              <span className="block text-2xl leading-none">{icon}</span>
-              <span className="block mt-1 text-xs font-bold">{label}</span>
-            </button>
-          ))}
+        <div className="px-4 grid grid-cols-3 gap-2.5">
+          {([['white', 'White', 'You move first'], ['random', 'Random', 'Surprise me'], ['black', 'Black', 'Bot moves first']] as const).map(([id, label, sub]) => {
+            const on = preferredColor === id;
+            const tile = id === 'white'
+              ? 'linear-gradient(145deg, #f8fafc 0%, #cbd5e1 100%)'
+              : id === 'black'
+                ? 'linear-gradient(145deg, #334155 0%, #0b1120 100%)'
+                : 'linear-gradient(135deg, #e2e8f0 0%, #e2e8f0 50%, #1e293b 50%, #0b1120 100%)';
+            return (
+              <button key={id} onClick={() => { haptics.selection(); setPreferredColor(id); }} aria-pressed={on}
+                className={`native-press relative rounded-2xl p-2 pb-2.5 text-center border transition-all ${on ? 'bg-green-500/10 border-green-500 ring-2 ring-green-500/40' : 'bg-slate-900/70 border-slate-800'}`}>
+                <span className="relative block mx-auto w-full aspect-square rounded-xl overflow-hidden shadow-inner"
+                  style={{ background: tile, boxShadow: on ? '0 6px 18px rgba(34,197,94,.25)' : 'inset 0 0 0 1px rgba(255,255,255,.06)' }}>
+                  {id === 'random' ? (
+                    <>
+                      <img src={SIDE_KING.w} alt="" className="absolute left-[2%] top-[2%] w-[62%] h-[62%] drop-shadow-md" />
+                      <img src={SIDE_KING.b} alt="" className="absolute right-[2%] bottom-[2%] w-[62%] h-[62%] drop-shadow-md" />
+                    </>
+                  ) : (
+                    <img src={id === 'white' ? SIDE_KING.w : SIDE_KING.b} alt="" className="absolute inset-[10%] w-[80%] h-[80%] drop-shadow-lg" />
+                  )}
+                </span>
+                {on && (
+                  <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-green-500 text-slate-950 flex items-center justify-center shadow">
+                    <Check className="w-3.5 h-3.5" strokeWidth={3} />
+                  </span>
+                )}
+                <span className={`block mt-2 text-sm font-bold leading-tight ${on ? 'text-white' : 'text-slate-300'}`}>{label}</span>
+                <span className={`block text-[10px] leading-tight ${on ? 'text-green-300' : 'text-slate-500'}`}>{sub}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Sticky start button above the tab bar */}
-        <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-2" style={{ bottom: 'calc(60px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 70%, rgba(15, 23, 42,0))' }}>
+        <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-2" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 70%, rgba(15, 23, 42,0))' }}>
           <button onClick={startMatch} className="native-press w-full py-4 rounded-2xl bg-gradient-to-r from-green-500 to-green-600 text-slate-950 font-extrabold text-base flex items-center justify-center gap-2 shadow-lg shadow-green-600/20">
             <Play className="w-5 h-5 fill-slate-950" /> Play {bot.emoji} {bot.animal}
           </button>

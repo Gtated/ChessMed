@@ -41,3 +41,19 @@ export function useVoicesOn(): boolean {
 }
 
 export function setVoiceLang(lang: VoiceLang): void { write(LANG_KEY, lang); changed(); }
+
+// ---- Sound effects (Learn lessons: correct / wrong / star / complete) ----
+// cm_sfx_on '1' | '0', default On. Separate from Animal voices: muting the animals keeps the sounds, and back.
+const SFX_KEY = 'cm_sfx_on';
+export function sfxOn(): boolean { return read(SFX_KEY) !== '0'; }
+export function setSfxOn(on: boolean): void { write(SFX_KEY, on ? '1' : '0'); changed(); }
+/** React hook: Sound effects on/off. */
+export function useSfxOn(): boolean {
+  const [on, setOn] = useState(sfxOn);
+  useEffect(() => {
+    const update = () => setOn(sfxOn());
+    window.addEventListener(VOICE_SETTINGS_EVENT, update);
+    return () => window.removeEventListener(VOICE_SETTINGS_EVENT, update);
+  }, []);
+  return on;
+}

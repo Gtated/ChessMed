@@ -55,6 +55,15 @@ export interface Lesson {
   steps: LessonStep[];
   /** Said when the lesson is finished. */
   doneLine: { id: string; text: string };
+  /** The teacher's own feedback lines. Lessons without it use LESSON_LINES (Lion's). */
+  feedback?: FeedbackLines;
+}
+
+export interface FeedbackLines {
+  correct: { id: string; text: string }[];
+  hint2: { id: string; text: string }[];
+  show: { id: string; text: string }[];
+  foundOne: { id: string; text: string }[];
 }
 
 const CHECK_STEPS: LessonStep[] = [
@@ -201,6 +210,236 @@ const CHECKMATE_STEPS: LessonStep[] = [
   },
 ];
 
+
+/**
+ * Lesson 4: Defending check (CPR), taught by Bear. Every position is a real Lichess puzzle position (CC0), taken
+ * from the full Lichess puzzle database (easy, popular puzzles). Some come from inside a puzzle (after its first
+ * moves), so the Lichess link opens that puzzle at its start.
+ */
+const CPR_STEPS: LessonStep[] = [
+  {
+    id: 'cpr-01', type: 'learn', fen: '8/8/8/5k2/8/5q2/6K1/8 w - - 0 66', demo: 'Kxf3', lichessId: 'cBvHI',
+    say: "Hello, friends! I'm Bear, the King's bodyguard. Remember the golden rule: when the King hears \"Check!\", we must save him at once. There are three ways, and I call them C-P-R. C is for Capture: take the piece that is attacking. Look, the enemy Queen came too close, and nobody protects her. My King captures her!",
+  },
+  {
+    id: 'cpr-02', type: 'try', fen: '8/8/8/8/8/1K6/1q5Q/1k6 w - - 15 90', lichessId: 'e0F5C',
+    say: 'Your turn! The enemy Queen is giving check, right next to your King. Capture her with your own Queen!',
+    task: 'Capture the attacker', answers: ['Qxb2#'],
+    hint1: 'Your Queen can reach the enemy Queen. Look along the second rank.',
+    hint2: { arrows: [['h2', 'b2']] },
+  },
+  {
+    id: 'cpr-03', type: 'learn', fen: '8/8/2KQ2kp/5r2/8/8/8/8 b - - 2 73', demo: 'Rf6', lichessId: 'G81TK',
+    say: 'P is for Protect. Put one of your pieces in the way, like a shield, so the attack cannot reach the King. Watch my Rook jump in front!',
+  },
+  {
+    id: 'cpr-04', type: 'try', fen: '8/8/8/8/8/4PR2/4K1qk/8 w - - 4 61', lichessId: '4qvno',
+    say: 'Now you protect the King. Put your Rook in the way of the Queen!',
+    task: 'Block the check', answers: ['Rf2'],
+    hint1: 'The Queen attacks along the row. Which square between the Queen and your King can your Rook reach?',
+    hint2: { squares: ['f2'] },
+  },
+  {
+    id: 'cpr-05', type: 'learn', fen: '8/8/KPk5/8/8/3b4/8/8 w - - 1 52', demo: 'Ka7', lichessId: 'KorMY',
+    say: 'R is for Run. When nothing can capture the attacker or block it, the King steps to a safe square. Watch!',
+  },
+  {
+    id: 'cpr-06', type: 'try', fen: '8/8/8/6p1/5kPK/8/8/8 w - - 0 62', lichessId: 'Uic9e',
+    say: 'Your King must run! A little Pawn is giving check. Find a safe square.',
+    task: 'Move the King to safety', answers: ['Kh5', 'Kh3'],
+    hint1: "The Pawn is protected by the enemy King, so you can't capture it. Step to a square nobody attacks.",
+    hint2: { kingZone: 'h4' },
+  },
+
+  {
+    id: 'cpr-07', type: 'quiz', fen: '8/8/8/P1K4Q/7k/6p1/8/8 b - - 0 74', lichessId: 'OW4sK',
+    say: 'The enemy Queen is right next to your King. Which way saves him?',
+    task: 'How do you save the King?', quiz: { kind: 'buttons', options: ['Capture', 'Protect', 'Run'], correct: 'Capture' },
+    hint1: 'Is anyone protecting the Queen?',
+    hint2: { arrows: [['h4', 'h5']] },
+  },
+  {
+    id: 'cpr-08', type: 'quiz', fen: '1R5k/6pp/8/3q4/5P2/7P/4p1P1/7K b - - 1 44', lichessId: 'cCazN',
+    say: 'The enemy Rook is on your back rank. Which way saves the King this time?',
+    task: 'How do you save the King?', quiz: { kind: 'buttons', options: ['Capture', 'Protect', 'Run'], correct: 'Protect' },
+    hint1: 'The King is stuck behind his Pawns, and nothing can capture the Rook. Can a piece step in between?',
+    hint2: { squares: ['g8'] },
+  },
+  {
+    id: 'cpr-09', type: 'real', fen: '8/8/8/4N3/6P1/3q2K1/3k4/8 w - - 0 61', lichessId: 'nHLkE',
+    say: 'Scouts have brought a real battle from the chessfield! The enemy Queen gives check. Find the best way to save your King.',
+    task: 'Save the King the best way', answers: ['Nxd3'],
+    hint1: 'Running works, but one of your pieces can capture the Queen. Remember how the Knight jumps!',
+    hint2: { arrows: [['e5', 'd3']] },
+  },
+
+  {
+    id: 'cpr-10', type: 'real', fen: '8/8/8/8/8/p1K5/k2Q4/1q6 b - - 1 75', lichessId: 'hFsTS',
+    say: 'This time you lead the black army, and your King is in check! Find the best way to save him.',
+    task: 'Save the King the best way', answers: ['Qb2+', 'Ka1'],
+    hint1: 'Your King has almost nowhere to run. Put your Queen in the way, on a square where your King protects her, and give check back!',
+    hint2: { arrows: [['b1', 'b2']] },
+  },
+
+  {
+    id: 'cpr-11', type: 'boss', fen: '8/8/1p6/k1Q5/p1K5/8/8/8 b - - 0 67', lichessId: 'Q05oT',
+    say: "Bear's challenge! Here all three ways work: Capture, Protect and Run. Find all three to become a Royal Bodyguard!",
+    task: 'Find all 3 ways: C, P and R', answers: ['bxc5', 'b5+', 'Ka6'], findAll: true,
+    hint1: 'Your Pawn can capture, the same Pawn can block, and the King has one safe square.',
+    hint2: { squares: ['c5', 'b5', 'a6'] },
+  },
+
+];
+
+/** Bear's feedback lines (used by lessons he teaches). */
+export const BEAR_LINES: FeedbackLines = {
+  correct: [
+    { id: 'bear-correct-1', text: 'Well done, my friend!' },
+    { id: 'bear-correct-2', text: "That's the way! The King is safe." },
+    { id: 'bear-correct-3', text: 'Great job!' },
+  ],
+  hint2: [{ id: 'bear-hint2', text: "Look at the board. I've lit it up for you." }],
+  show: [{ id: 'bear-show', text: "Let me show you. Watch closely, and you'll get the next one!" }],
+  foundOne: [{ id: 'bear-found-one', text: 'Yes! Now find another way.' }],
+};
+
+/**
+ * Lesson 5: Hanging pieces, taught by Fox. Real Lichess puzzle positions (CC0) from the full puzzle database:
+ * an enemy Knight or bigger that nobody guards, and the Lichess solution captures it.
+ */
+const HANG_STEPS: LessonStep[] = [
+  {
+    id: 'hang-01', type: 'learn', fen: '8/8/6n1/7P/3k4/8/K7/8 w - - 0 60', demo: 'hxg6', lichessId: 'I4VEG',
+    say: "Hi, friends! I'm Fox, the cleverest animal in the kingdom. Let me tell you a secret: a piece that nobody protects is called a hanging piece. It's like a sweet left on the table. Anyone can take it for free! Watch me grab one.",
+  },
+  {
+    id: 'hang-02', type: 'try', fen: '8/3r3k/pp2pb2/6p1/5pN1/1P5P/P5K1/8 w - - 0 39', lichessId: 'oLJcn',
+    say: 'Your turn! An enemy piece is hanging. Nobody protects it. Capture it for free!',
+    task: 'Capture the hanging piece', answers: ['Nxf6+'],
+    hint1: 'Look at the black Bishop. Nobody protects it. Which of your pieces can jump to it?',
+    hint2: { arrows: [['g4', 'f6']] },
+  },
+  {
+    id: 'hang-03', type: 'try', fen: '6k1/p4p1p/2r3p1/1p1P4/2p5/1P5P/P4PP1/6K1 w - - 0 27', lichessId: 'U5frj',
+    say: 'Another free piece is waiting for you. Can you find it and capture it?',
+    task: 'Capture the hanging piece', answers: ['dxc6'],
+    hint1: 'A Rook is standing right next to your Pawn. Remember, Pawns capture diagonally!',
+    hint2: { arrows: [['d5', 'c6']] },
+  },
+  {
+    id: 'hang-04', type: 'quiz', fen: '8/3r1p2/3k1p2/p2R1P1p/4R3/1P1p4/6PP/6K1 b - - 0 39', lichessId: 'wGGcZ',
+    say: 'Look carefully. Which enemy piece is hanging? Tap it!',
+    task: 'Tap the hanging piece', quiz: { kind: 'tapPiece', correct: 'd5' },
+    hint1: 'Find the white piece that your pieces attack, with nobody to protect it.',
+    hint2: { arrows: [['d6', 'd5']] },
+  },
+  {
+    id: 'hang-05', type: 'quiz', fen: '6k1/p6p/2p1p1p1/8/8/4Q1P1/PPP5/1K1N1r2 b - - 0 25', lichessId: 'xi9HI',
+    say: 'Sharp eyes now! Tap the enemy piece that nobody protects.',
+    task: 'Tap the hanging piece', quiz: { kind: 'tapPiece', correct: 'd1' },
+    hint1: 'Check each white piece. Is it attacked? Does anything protect it?',
+    hint2: { arrows: [['f1', 'd1']] },
+  },
+  {
+    id: 'hang-06', type: 'real', fen: 'r4rk1/3q1p1p/p3pb2/1pp5/4N3/3P4/PPP2PPP/R3K2R w KQ - 0 15', lichessId: 'dJTRo',
+    say: 'Scouts have brought a real battle from the chessfield! The enemy left a piece hanging. Find it and capture it!',
+    task: 'Capture the hanging piece', answers: ['Nxf6+'],
+    hint1: 'A black Bishop is unprotected. Your Knight can capture it, with check!',
+    hint2: { arrows: [['e4', 'f6']] },
+  },
+  {
+    id: 'hang-07', type: 'real', fen: 'r4rk1/ppp2pp1/3p3p/8/4PPn1/1PPPB1N1/1P4K1/R4R2 b - - 0 21', lichessId: 'f5sTo',
+    say: 'Another real battle! Somewhere on this board, a piece is waiting for you. Find it and capture it!',
+    task: 'Capture the hanging piece', answers: ['Nxe3+'],
+    hint1: 'Look at the white Bishop in the middle. Who protects it? Your Knight can capture it with check!',
+    hint2: { arrows: [['g4', 'e3']] },
+  },
+  {
+    id: 'hang-08', type: 'boss', fen: '2k2r2/1ppq4/p2p2p1/3Pp2p/2P1P1bP/2N1b3/PP4P1/R3KR2 w Q - 0 21', lichessId: 'aYyg3',
+    say: "Fox's challenge! This battle is full of tricks. Find the hanging piece and win it, and you'll be as clever as a fox!",
+    task: 'Win the hanging piece', answers: ['Rxf8+'],
+    hint1: 'Look along the f-file. Which black piece has no friend to protect it?',
+    hint2: { arrows: [['f1', 'f8']] },
+  },
+];
+
+/**
+ * Lesson 6: Saving the pieces, taught by Fox. Real Lichess puzzle positions (CC0): one of your pieces (Knight or bigger)
+ * is attacked and unguarded. Try steps accept every move that leaves no piece hanging and allows no mate in one;
+ * real-game steps accept the Lichess solution (the challenge also accepts any safe Rook move, as the owner chose).
+ */
+const SAVE_STEPS: LessonStep[] = [
+  {
+    id: 'save-01', type: 'learn', fen: '8/5pk1/8/5np1/8/8/8/3K1R2 b - - 1 52', demo: 'Ne3+', lichessId: '6yTcR',
+    say: "Hello again, friend! It's Fox. Last time you grabbed free pieces. Now let's make sure the enemy never grabs yours! When the enemy attacks one of your pieces and nobody protects it, save it: move it to a safe square, or bring a friend to protect it. Watch my Knight run to safety!",
+  },
+  {
+    id: 'save-02', type: 'try', fen: '8/8/2r3k1/8/2N3K1/5P1P/8/8 w - - 9 51', lichessId: 'yWntL',
+    say: 'Uh-oh! One of your pieces is under attack, and nobody protects it. Move it to a safe square!',
+    task: 'Move the Knight to safety', answers: ['Na5', 'Ne5+', 'Ne3', 'Nd2', 'Nb2', 'Na3'],
+    hint1: "The Rook attacks your Knight along the file. Jump to a square the Rook can't reach.",
+    hint2: { squares: ['e5', 'e3', 'd2', 'b2', 'a3', 'a5'] },
+  },
+  {
+    id: 'save-03', type: 'learn', fen: '8/2p5/2p5/3q4/1P6/2K5/2N3k1/5R2 w - - 12 60', demo: 'Ne3+', lichessId: 'dPdF1',
+    say: "Now the second way. If your piece can't run, or doesn't want to, bring a friend to protect it. Watch my Knight jump in to guard the Rook!",
+  },
+  {
+    id: 'save-04', type: 'try', fen: '1r3N1K/8/6Pk/8/8/8/8/8 w - - 2 59', lichessId: 'bFuyv',
+    say: 'Your piece is in danger again. This time, protect it with another piece!',
+    task: 'Protect the Knight', answers: ['g7', 'Kg8'],
+    hint1: 'Your Knight has no safe square to run to. Can your Pawn or your King guard it?',
+    hint2: { squares: ['g7', 'g8'] },
+  },
+  {
+    id: 'save-05', type: 'quiz', fen: '8/1ppk4/p7/5n1R/P7/8/8/7K b - - 0 38', lichessId: '4VYiW',
+    say: 'Look at your own pieces. Which one is in danger? Tap it!',
+    task: 'Tap your piece in danger', quiz: { kind: 'tapPiece', correct: 'f5' },
+    hint1: 'Find your piece that an enemy attacks, with nobody to protect it.',
+    hint2: { arrows: [['h5', 'f5']] },
+  },
+  {
+    id: 'save-06', type: 'quiz', fen: '6k1/7p/p5p1/1p6/1P2N1r1/6P1/2K5/8 w - - 2 38', lichessId: 'sUAfJ',
+    say: 'Sharp eyes! Tap your piece that is in danger.',
+    task: 'Tap your piece in danger', quiz: { kind: 'tapPiece', correct: 'e4' },
+    hint1: 'Which of your pieces is the enemy Rook attacking?',
+    hint2: { arrows: [['g4', 'e4']] },
+  },
+  {
+    id: 'save-07', type: 'try', fen: '8/1k5p/6p1/5N2/2r5/7P/6PK/8 w - - 0 43', lichessId: 'xXdi3',
+    say: 'A little Pawn is attacking your Knight. Save it!',
+    task: 'Save the Knight', answers: ['Nd6+', 'Ne7', 'Ng7', 'Nh6', 'Ng3', 'Ne3'],
+    hint1: 'The Pawn attacks diagonally. Move your Knight to a square nobody attacks.',
+    hint2: { squares: ['d6', 'e7', 'g7', 'h6', 'g3', 'e3'] },
+  },
+  {
+    id: 'save-08', type: 'real', fen: '8/4k2p/1q4p1/4Pp2/5N2/4R2P/6PK/8 w - - 3 45', lichessId: 'Z4WK4',
+    say: 'Scouts have brought a real battle from the chessfield! One of your pieces is in danger. Find the best way to save it!',
+    task: 'Save your Rook the best way', answers: ['Nd5+'],
+    hint1: 'Your Rook is attacked by the Queen. Instead of running, protect it with your Knight, with check!',
+    hint2: { arrows: [['f4', 'd5']] },
+  },
+  {
+    id: 'save-09', type: 'boss', fen: '4r3/5pkp/2Q3p1/1p6/p1pP4/P1P4P/1P2q1P1/5R1K w - - 1 30', lichessId: 'QNyQl',
+    say: "Fox's challenge! Your Rook is in danger, and this battle is full of tricks. Save it the clever way!",
+    task: 'Save your Rook', answers: ['Qf6+', 'Rf3', 'Rf4', 'Rf6', 'Rg1', 'Rc1', 'Rb1', 'Ra1'],
+    hint1: 'Your Rook is attacked by the Queen. Can your own Queen give check and protect the Rook at the same time?',
+    hint2: { arrows: [['c6', 'f6']] },
+  },
+];
+
+/** Fox's feedback lines (used by lessons he teaches). */
+export const FOX_LINES: FeedbackLines = {
+  correct: [
+    { id: 'fox-correct-1', text: 'Clever move!' },
+    { id: 'fox-correct-2', text: 'Sharp eyes! Well done.' },
+    { id: 'fox-correct-3', text: "That's my clever friend!" },
+  ],
+  hint2: [{ id: 'fox-hint2', text: "Look at the board. I've lit it up for you." }],
+  show: [{ id: 'fox-show', text: 'Let me show you a little trick. Watch closely!' }],
+  foundOne: [{ id: 'fox-found-one', text: 'Yes! Now find another one.' }],
+};
+
 export const LESSONS: Record<string, Lesson> = {
   check: {
     id: 'check', title: 'Check', teacher: 'lion', steps: CHECK_STEPS,
@@ -210,10 +449,22 @@ export const LESSONS: Record<string, Lesson> = {
     id: 'checkmate', title: 'Checkmate', teacher: 'lion', steps: CHECKMATE_STEPS,
     doneLine: { id: 'mate-done', text: 'You did it! You can checkmate the King now. Roar! You are a true Lion-hearted champion!' },
   },
+  cpr: {
+    id: 'cpr', title: 'Defending check (CPR)', teacher: 'bear', steps: CPR_STEPS, feedback: BEAR_LINES,
+    doneLine: { id: 'cpr-done', text: 'Brilliant! Now you know C-P-R: Capture, Protect, Run. Your King will always be safe with you!' },
+  },
+  hanging: {
+    id: 'hanging', title: 'Hanging pieces', teacher: 'fox', steps: HANG_STEPS, feedback: FOX_LINES,
+    doneLine: { id: 'hang-done', text: 'Well done, clever one! Remember my secret: always look for hanging pieces, take the free ones, and never leave your own pieces alone!' },
+  },
+  'saving-pieces': {
+    id: 'saving-pieces', title: 'Saving the pieces', teacher: 'fox', steps: SAVE_STEPS, feedback: FOX_LINES,
+    doneLine: { id: 'save-done', text: 'Brilliant! Now your pieces are safe with you. Run to a safe square, or bring a friend to protect them. You are as clever as a fox!' },
+  },
 };
 
 /** Lines Lion says in every lesson (feedback). One is picked at random where there are several. */
-export const LESSON_LINES = {
+export const LESSON_LINES: FeedbackLines = {
   correct: [
     { id: 'lion-correct-1', text: 'Roar! Well done!' },
     { id: 'lion-correct-2', text: "That's it, brave one!" },
@@ -238,5 +489,11 @@ export function allLessonClips(): { id: string; animal: BotAnimal; text: string 
     out.push({ id: l.doneLine.id, animal: l.teacher, text: l.doneLine.text });
   }
   for (const group of Object.values(LESSON_LINES)) for (const line of group) out.push({ id: line.id, animal: 'lion', text: line.text });
+  for (const l of Object.values(LESSONS)) {
+    if (!l.feedback) continue;
+    for (const group of Object.values(l.feedback)) for (const line of group) {
+      if (!out.some((c) => c.id === line.id)) out.push({ id: line.id, animal: l.teacher, text: line.text });
+    }
+  }
   return out;
 }

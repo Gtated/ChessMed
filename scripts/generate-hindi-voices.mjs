@@ -10,7 +10,7 @@
  * - Arena clips:  public/audio/hi/bots/<animal>/<event>-<index>.mp3
  * - Lines come from src/native/hindiVoices.ts; voices and settings from BOT_VOICES
  *   (src/native/animalVoices.ts), with the new male Eagle voice.
- * - 64 kbps MP3. Files that already exist are skipped, so the full run does not redo the test clips
+ * - 32 kbps MP3, 22.05 kHz. Files that already exist are skipped, so the full run does not redo the test clips
  *   (delete a test clip first if you want it made again).
  * - Stops at the first bad key, missing voice or used-up credits.
  * - The API key is read from the ELEVENLABS_API_KEY environment variable only. It is never printed or saved.
@@ -36,7 +36,7 @@ if (!KEY) {
 }
 
 const MODEL = 'eleven_multilingual_v2';
-const FORMAT = 'mp3_44100_64';
+const FORMAT = 'mp3_22050_32';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const exists = (f) => access(f).then(() => true, () => false);
 

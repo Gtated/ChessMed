@@ -35,6 +35,12 @@ const config: CapacitorConfig = {
       skipNativeAuth: true,
       providers: ['google.com', 'phone'],
     },
+    // Live updates of the web code, self-hosted (src/native/liveUpdate.ts, scripts/publish-live-update.mjs).
+    CapacitorUpdater: {
+      autoUpdate: false, // we run our own update check (manual mode)
+      statsUrl: '', // no stats sent anywhere
+      resetWhenUpdate: true, // a new AAB from Play always wins over an older live update
+    },
   },
 };
 
