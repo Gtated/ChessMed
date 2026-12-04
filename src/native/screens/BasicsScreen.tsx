@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Star, Lightbulb, RotateCcw, ChevronRight, Volume2, VolumeX, XCircle } from 'lucide-react';
 import { CHESS_BASICS_TOPICS, ChessBasicsStage, ChessBasicsTopic, UserBasicsProgress } from '../../data/chessBasicsData';
@@ -211,6 +211,36 @@ export default function BasicsScreen() {
   const [shakeSq, setShakeSq] = useState<string | null>(null);
   const topicsRef = useRef<HTMLDivElement>(null);
 
+  // Fit the board in the screen: never taller than the space between Bear's bubble and the action bar,
+  // so the whole board shows without scrolling (on tall phones it stays full width).
+  const boardRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  const [boardMax, setBoardMax] = useState<number | null>(null);
+  const [dockH, setDockH] = useState(84);
+  const [showTip, setShowTip] = useState(true);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const board = boardRef.current, dock = dockRef.current;
+      if (!board || !dock) return;
+      const top = board.getBoundingClientRect().top + window.scrollY; // where the board starts on the page
+      const dockTop = dock.getBoundingClientRect().top; // the action bar is fixed: its top on the screen
+      const full = board.parentElement?.clientWidth || window.innerWidth; // board size when nothing limits it
+      const room = dockTop - top - 12;
+      // The "Tap the rook..." line (+ gap) only stays when the board still gets its full width; Bear's bubble says the same.
+      const tip = 32;
+      const withTip = room - tip >= full;
+      setShowTip(withTip);
+      setBoardMax(Math.max(180, Math.floor(withTip ? room - tip : room)));
+      setDockH(Math.ceil(dock.offsetHeight));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    if (dockRef.current) ro.observe(dockRef.current);
+    if (topicsRef.current) ro.observe(topicsRef.current);
+    window.addEventListener('resize', fit);
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
+  }, []);
+
   const resetStage = () => {
     setPos(stage.startSquare); setCollected([]); setMoves(0); setSelected(false); setHint(null); setDone(null); setFailed(null);
   };
@@ -382,7 +412,7 @@ export default function BasicsScreen() {
   };
 
   return (
-    <div className="pb-36">
+    <div style={{ paddingBottom: dockH + 8 }}>
       <GameHeader
         title="Chess Basics"
         guide={[TOPIC_INTRO[topic.id], stage.id].filter(Boolean)}
@@ -460,7 +490,8 @@ export default function BasicsScreen() {
       </div>
 
       {/* Board */}
-      <div className="native-board-fit relative grid grid-cols-8 aspect-square w-full select-none" style={{ touchAction: 'manipulation' }}>
+      <div ref={boardRef} className="native-board-fit relative grid grid-cols-8 aspect-square w-full select-none"
+        style={{ touchAction: 'manipulation', ...(boardMax ? { ['--board-max' as string]: `${boardMax}px` } : {}) } as React.CSSProperties}>
         {Array.from({ length: 64 }).map((_, i) => {
           const r = Math.floor(i / 8), c = i % 8;
           const sq = toSquare(r, c);
@@ -509,12 +540,12 @@ export default function BasicsScreen() {
         })()}
       </div>
 
-      <p className="mx-4 mt-3 text-sm text-slate-400">
+      {showTip && <p className="mx-4 mt-3 text-sm text-slate-400 text-center">
         {selected ? 'Tap a highlighted square to move.' : `Tap the ${PIECE_NAME[stage.pieceType].toLowerCase()} to see where it can go.`}
-      </p>
+      </p>}
 
       {/* Actions above the tab bar */}
-      <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
+      <div ref={dockRef} className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
         <div className="flex items-center gap-2 pb-2">
           <div className="flex-1 px-4 py-2.5 rounded-2xl bg-slate-900 border border-slate-800">
             <p className="text-[11px] text-slate-500 leading-tight">Moves</p>
