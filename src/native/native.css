@@ -539,13 +539,33 @@ html.native-app {
 @keyframes buddy-breathe { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-2px) scaleY(1.015); } }
 .buddy-sway { animation: buddy-sway 2.2s ease-in-out infinite; }
 @keyframes buddy-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
-.buddy-hop { animation: buddy-hop 450ms cubic-bezier(.3, .7, .4, 1); }
-@keyframes buddy-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-18px); } 70% { transform: translateY(0); } 85% { transform: translateY(-4px); } }
+/* Tap = tickle: a hop, then a giggly side-to-side wiggle. */
+.buddy-hop { transform-origin: 50% 95%; animation: buddy-hop 750ms cubic-bezier(.3, .7, .4, 1); }
+@keyframes buddy-hop {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  25% { transform: translateY(-18px) rotate(0); }
+  45% { transform: translateY(0) rotate(-7deg); }
+  58% { transform: translateY(-3px) rotate(7deg); }
+  71% { transform: translateY(0) rotate(-5deg); }
+  84% { transform: translateY(-1px) rotate(4deg); }
+}
+.buddy-giggle-word {
+  position: absolute; left: 50%; top: -6px; white-space: nowrap; pointer-events: none;
+  padding: 2px 8px; border-radius: 9999px; background: #fff; color: #db2777;
+  font-size: 12px; font-weight: 800; box-shadow: 0 2px 0 rgba(0, 0, 0, .25);
+  animation: buddy-giggle-word 1100ms ease-out forwards;
+}
+@keyframes buddy-giggle-word {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(.7); }
+  15% { opacity: 1; transform: translate(-50%, -4px) scale(1.05); }
+  75% { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -22px) scale(1); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .learn-bubble { animation: none; transition: none; }
   .learn-node-pop, .learn-star-pop, .learn-pop, .learn-node-shine::after { animation: none; }
-  .buddy-breathe, .buddy-sway, .buddy-hop { animation: none; }
+  .buddy-breathe, .buddy-sway, .buddy-hop, .buddy-giggle-word { animation: none; }
 }
 /* Learn path: after a lesson is cleared, the gold road grows on to the next lesson (pathLength = 1). */
 .learn-road-grow { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: learn-road-grow 900ms ease-in-out forwards; }

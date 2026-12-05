@@ -6,9 +6,10 @@
  * The outfit is drawn in layers: behind the body (capes), on the body (ties, armour, belts) and on the head
  * (hats, glasses), so the same animal can wear a different outfit in another lesson.
  * Idle animation is CSS (native.css: .buddy-*): breathing bob, the raised arm/prop sways, the face blinks.
- * All of it stops with prefers-reduced-motion. Tapping makes the character hop once (light haptic, no sound).
+ * All of it stops with prefers-reduced-motion. Tapping tickles the character: it hops and wiggles, laughs
+ * (AnimalFace giggle face) and says "hee hee!" for about a second (light haptic, no sound).
  */
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import AnimalFace from './AnimalFace';
 import type { BotAnimal } from './animalVoices';
 import { haptics } from '../lib/haptics';
@@ -38,6 +39,9 @@ const HEAD_Y = -8;
 const HEAD_SIZE = 90; // AnimalFace width; its 200-unit viewBox -> 0.45 scale
 
 /** Moves the head-layer pieces (hats) so they sit on each animal's real head. */
+const GIGGLE_MS = 1100;
+const GIGGLE_WORDS = ['hee hee!', 'hehe!', 'haha!', 'tickles!'];
+
 const HAT_DY: Partial<Record<BuddyAttire, number>> = { professor: 6, king: 6, detective: 2, knight: -4 };
 
 function Arm({ x1, y1, x2, y2, sleeve, fur, dark }: { x1: number; y1: number; x2: number; y2: number; sleeve: string; fur: string; dark: string }) {
@@ -63,6 +67,9 @@ export default function AnimalBuddy({ animal, attire = 'none', pose = 'wave', wi
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const checkId = `bd-check-${uid}`;
   const [hop, setHop] = useState(0);
+  const [giggling, setGiggling] = useState(false);
+  const giggleTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(giggleTimer.current), []);
   const [fur, belly, dark] = COL[animal];
   const sleeve = attire === 'guard' ? '#111827' : attire === 'detective' ? '#a16207' : fur;
   const feet = attire === 'guard' ? '#111827' : attire === 'knight' ? '#94a3b8' : dark;
@@ -230,7 +237,13 @@ export default function AnimalBuddy({ animal, attire = 'none', pose = 'wave', wi
     raised = arm(84, 108, 100, 88);
   }
 
-  const onTap = () => { haptics.light(); setHop((h) => h + 1); };
+  const onTap = () => {
+    haptics.light();
+    setHop((h) => h + 1);
+    setGiggling(true);
+    clearTimeout(giggleTimer.current);
+    giggleTimer.current = setTimeout(() => setGiggling(false), GIGGLE_MS);
+  };
 
   return (
     <div
@@ -257,7 +270,7 @@ export default function AnimalBuddy({ animal, attire = 'none', pose = 'wave', wi
             <ellipse cx="60" cy="124" rx="18" ry="21" fill={belly} />
             {onBody}
             <g transform={`translate(${HEAD_X} ${HEAD_Y})`}>
-              <AnimalFace animal={animal} size={HEAD_SIZE} motion={faceMotion} />
+              <AnimalFace animal={animal} size={HEAD_SIZE} motion={faceMotion} giggle={giggling} />
             </g>
             {onFace}
             {still}
@@ -265,6 +278,9 @@ export default function AnimalBuddy({ animal, attire = 'none', pose = 'wave', wi
           </g>
         </svg>
       </div>
+      {giggling && (
+        <span key={hop} className="buddy-giggle-word">{GIGGLE_WORDS[hop % GIGGLE_WORDS.length]}</span>
+      )}
     </div>
   );
 }
