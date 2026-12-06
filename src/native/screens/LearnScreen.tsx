@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Star, Award, ChevronRight, CheckCircle2, Check, Swords, Trophy, BookOpen } from 'lucide-react';
 import { haptics } from '../../lib/haptics';
 import { Toast } from '../ui';
@@ -9,16 +9,18 @@ import { BottomSheet } from '../gameUi';
 import { registerBackInterceptor } from '../backButton';
 import {
   ANIMAL_NAME, BUNNY_GAME_ID, COURSE, CourseLesson, CourseLevel, LessonProgress,
-  currentLesson, lessonProgress, levelEarnedDate, noteBunnyBadge,
+  currentLesson, lessonProgress, levelEarnedDate, levelOfLesson, levelUnlocked, lockedMessage, noteBunnyBadge, previousLevel,
 } from '../course';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 
 /**
  * Learn tab: a Duolingo-style path (app only). A winding road with round 3D buttons, one per lesson of
- * src/native/course.ts, then the level certificate; full-body teachers (AnimalBuddy) stand beside the road.
- * Same data and rules as before: progress comes from lessonProgress()/currentLesson(), nothing is locked that
- * wasn't, and this screen awards nothing. Later levels show as locked "Coming soon" nodes.
- * Tapping a node opens a small card under it; its button opens the lesson (p.continueTo).
+ * src/native/course.ts, level after level, each ending in its certificate; full-body teachers (AnimalBuddy)
+ * stand beside the road. Progress comes from lessonProgress()/currentLesson(); this screen awards nothing.
+ * Levels unlock in order (course.ts levelUnlocked): a locked level's banner and nodes are grey with a lock, and
+ * tapping them only shows "Finish Level 1 first!". Coming-soon levels show their topics as locked nodes.
+ * Tapping an open node opens a small card under it; its button opens the lesson (p.continueTo).
+ * Everything shown uses level.title / certificate.title, never the level id (ids are storage keys).
  */
 
 /** Zigzag: horizontal offsets from the centre line, repeating. */
@@ -31,9 +33,9 @@ const BUDDY_RATIO = 182 / 130; // AnimalBuddy height / width
 const BANNER_H = 84;
 
 /** Which teacher stands beside which lesson, and in what outfit. Lessons not listed get the plain animal,
- *  but only beside the first lesson that animal teaches. */
+ *  but only beside the first lesson that animal teaches in its level. */
 const BUDDIES: Record<string, { attire: BuddyAttire; pose: BuddyPose }> = {
-  basics: { attire: 'professor', pose: 'book' },
+  'basics-rook': { attire: 'professor', pose: 'book' },
   check: { attire: 'king', pose: 'scepter' },
   cpr: { attire: 'guard', pose: 'shield' },
   hanging: { attire: 'detective', pose: 'magnify' },
@@ -48,17 +50,24 @@ const MAX_FRESH = 2;
 const POP_MS = 1000; // node pop + stars, then the gold road grows...
 const GROW_MS = 900; // ...for this long, then the bubble moves to the next lesson
 
-type NodeState = 'done' | 'current' | 'todo' | 'soon';
+type NodeState = 'done' | 'current' | 'todo' | 'soon' | 'locked';
 interface PathNode {
   lesson: CourseLesson; index: number; p: LessonProgress | null; state: NodeState;
   cx: number; cy: number; size: number;
 }
 interface LockedNode { key: string; label: string; cx: number; cy: number; }
-interface LaterSection { level: CourseLevel; top: number; nodes: LockedNode[]; }
-interface Buddy { id: string; animal: CourseLesson['teacher']; attire: BuddyAttire; pose: BuddyPose; x: number; y: number; w: number; }
+interface Cert { cx: number; cy: number; size: number; }
+/** One level on the path. The first level's banner lives in the sticky header (top = 0, no inline banner). */
+interface Section {
+  level: CourseLevel; li: number; top: number;
+  unlocked: boolean; done: boolean;
+  nodes: PathNode[]; cert: Cert | null; topicNodes: LockedNode[];
+}
+interface Buddy { id: string; animal: CourseLesson['teacher']; attire: BuddyAttire; pose: BuddyPose; x: number; y: number; w: number; dim: boolean; }
 type Rect = [number, number, number, number]; // left, top, right, bottom
 
 const overlaps = (a: Rect, b: Rect) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const isBunnyStep = (l: CourseLesson) => l.progress === 'bunny';
 
 /** Smooth road through the points: cubic curves with control points straight below / above each node. */
 function roadPath(pts: [number, number][]): string {
@@ -85,6 +94,7 @@ const stepLine = (p: LessonProgress) => `Step ${Math.min(p.done + 1, p.total)} o
 function ariaFor(n: PathNode): string {
   const base = `${n.lesson.title}, lesson ${n.index + 1}`;
   const p = n.p;
+  if (n.state === 'locked') return `${base}, locked`;
   if (!p) return `${base}, coming soon`;
   if (p.finished) return `${base}, finished${p.maxStars ? `, ${p.stars} of ${p.maxStars} stars` : ''}`;
   if (p.done > 0) return `${base}, in progress, ${stepLine(p).toLowerCase()}`;
@@ -95,6 +105,7 @@ const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motio
 
 export default function LearnScreen() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
   const showToast = (msg: string, ms = 2200) => {
@@ -103,20 +114,29 @@ export default function LearnScreen() {
     toastTimer.current = window.setTimeout(() => setToast(null), ms);
   };
 
+  // Sent here by the lock guard (a locked lesson's link): say why.
+  useEffect(() => {
+    const msg = (location.state as { learnToast?: string } | null)?.learnToast;
+    if (!msg) return;
+    haptics.selection();
+    showToast(msg);
+    navigate(location.pathname, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const { userProfile } = usePlayAuth();
-  noteBunnyBadge(userProfile?.badges); // Bunny beaten before -> "Play Bunny" step done (no-op after the first time)
-  const level1 = COURSE.find((l) => !l.comingSoon)!;
-  const later = COURSE.filter((l) => l.comingSoon);
-  const doneCount = level1.lessons.filter((l) => lessonProgress(l)?.finished).length;
+  noteBunnyBadge(userProfile?.badges); // Bunny beaten before -> both Bunny steps done (no-op after the first time)
+  const builtLevels = COURSE.filter((l) => !l.comingSoon);
   const current = currentLesson();
   const currentId = current?.lesson.id ?? null;
-  // Saves the date the first time the level shows as finished (used on the certificate).
-  const levelDone = !!levelEarnedDate(level1);
+  const currentLevel = current ? levelOfLesson(current.lesson.id) : undefined;
+  // Saves the date the first time a level shows as finished (used on the certificate).
+  const levelDoneIds = new Set(builtLevels.filter((l) => !!levelEarnedDate(l)).map((l) => l.id));
 
   // A lesson finished since the path was last shown -> it pops (stars too), the gold road grows on to the next
   // lesson (or the certificate), then the START bubble moves there. Once per finish.
   const [intro] = useState(() => {
-    const finishedNow = level1.lessons.filter((l) => lessonProgress(l)?.finished).map((l) => l.id);
+    const finishedNow = builtLevels.flatMap((lv) => lv.lessons).filter((l) => lessonProgress(l)?.finished).map((l) => l.id);
     let prev: { finished: string[]; current: string | null } | null = null;
     try { prev = JSON.parse(localStorage.getItem(SEEN_KEY) || 'null'); } catch { prev = null; }
     try { localStorage.setItem(SEEN_KEY, JSON.stringify({ finished: finishedNow, current: currentId })); } catch { /* ignore */ }
@@ -127,8 +147,8 @@ export default function LearnScreen() {
   const [bubbleId, setBubbleId] = useState<string | null>(intro.bubbleFrom ?? currentId);
   const [phase, setPhase] = useState<'pop' | 'grow' | 'done'>(intro.popId ? 'pop' : 'done');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [guideOpen, setGuideOpen] = useState(false);
-  const closeGuide = useCallback(() => setGuideOpen(false), []);
+  const [guideLevel, setGuideLevel] = useState<CourseLevel | null>(null);
+  const closeGuide = useCallback(() => setGuideLevel(null), []);
 
   // ---- measure ----
   const pathRef = useRef<HTMLDivElement>(null);
@@ -149,67 +169,88 @@ export default function LearnScreen() {
 
   // ---- layout (pixels inside the path box) ----
   const cxAt = (i: number) => W / 2 + OFF[i % OFF.length];
-  const nodes: PathNode[] = level1.lessons.map((lesson, i) => {
-    const p = lessonProgress(lesson);
-    const state: NodeState = !p ? 'soon' : p.finished ? 'done' : lesson.id === currentId ? 'current' : 'todo';
-    return { lesson, index: i, p, state, cx: cxAt(i), cy: PAD_TOP + i * GAP, size: state === 'current' ? 84 : 72 };
-  });
-  const certI = nodes.length;
-  const cert = { cx: cxAt(certI), cy: PAD_TOP + certI * GAP, size: 88 };
-  let y = cert.cy + 44 + 64;
-  const sections: LaterSection[] = later.map((level) => {
-    const top = y;
-    const items = level.topics?.length ? level.topics : [level.title];
-    const ln = items.map((label, k) => ({ key: `${level.id}-${k}`, label, cx: cxAt(k), cy: top + BANNER_H + 64 + k * GAP }));
-    y = (ln.length ? ln[ln.length - 1].cy : top + BANNER_H) + 44 + 64;
-    return { level, top, nodes: ln };
+  let y = 0;
+  const sections: Section[] = COURSE.map((level, li) => {
+    const top = li === 0 ? 0 : y;
+    const head = li === 0 ? 0 : top + BANNER_H;
+    if (level.comingSoon) {
+      const items = level.topics?.length ? level.topics : [level.title];
+      const topicNodes = items.map((label, k) => ({ key: `${level.id}-${k}`, label, cx: cxAt(k), cy: head + 64 + k * GAP }));
+      y = (topicNodes.length ? topicNodes[topicNodes.length - 1].cy : head) + 44 + 64;
+      return { level, li, top, unlocked: false, done: false, nodes: [], cert: null, topicNodes };
+    }
+    const unlocked = levelUnlocked(level);
+    const nodes: PathNode[] = level.lessons.map((lesson, i) => {
+      const p = lessonProgress(lesson);
+      const state: NodeState = !unlocked ? 'locked' : !p ? 'soon' : p.finished ? 'done' : lesson.id === currentId ? 'current' : 'todo';
+      return { lesson, index: i, p, state, cx: cxAt(i), cy: head + PAD_TOP + i * GAP, size: state === 'current' ? 84 : 72 };
+    });
+    const certI = nodes.length;
+    const cert = { cx: cxAt(certI), cy: head + PAD_TOP + certI * GAP, size: 88 };
+    y = cert.cy + 44 + 64;
+    return { level, li, top, unlocked, done: levelDoneIds.has(level.id), nodes, cert, topicNodes: [] };
   });
   const H = y + 16;
+  const allNodes = sections.flatMap((s) => s.nodes);
+  const lastCert = [...sections].reverse().find((s) => s.cert)?.cert;
 
-  // Teachers: beside the first node they teach, on the side with room; never over a node or another teacher.
+  // Teachers: beside the first node they teach (per level), on the side with room; never over a node or another teacher.
   const buddies: Buddy[] = [];
   if (W > 0) {
-    const blocked: Rect[] = nodes.map((n) => {
+    const blocked: Rect[] = allNodes.map((n) => {
       const half = n.size / 2 + (n.state === 'current' ? 12 : 0);
-      const wide = n.lesson.id === BUNNY_GAME_ID ? Math.max(half, 44) : half;
+      const wide = isBunnyStep(n.lesson) ? Math.max(half, 44) : half;
       return [n.cx - wide - 6, n.cy - half - (n.state === 'current' || n.lesson.id === bubbleId ? 52 : 8), n.cx + wide + 6, n.cy + half + 34] as Rect;
     });
-    blocked.push([cert.cx - 70, cert.cy - 50, cert.cx + 70, cert.cy + 80]);
-    const seen = new Set<string>();
-    for (const n of nodes) {
-      let cfg = BUDDIES[n.lesson.id];
-      if (!cfg) {
-        if (seen.has(n.lesson.teacher)) continue;
-        cfg = { attire: 'none', pose: 'wave' };
-      }
-      seen.add(n.lesson.teacher);
-      const reach = n.size / 2 + (n.state === 'current' ? 12 : 0) + 8;
-      const free = { r: W - SIDE - (n.cx + reach), l: n.cx - reach - SIDE };
-      const order: ('l' | 'r')[] = free.r >= free.l ? ['r', 'l'] : ['l', 'r'];
-      for (const side of order) {
-        const w = Math.min(BUDDY_W, free[side]);
-        if (w < 72) continue;
-        const h = w * BUDDY_RATIO;
-        const x = side === 'r' ? W - SIDE - w : SIDE;
-        const top = n.cy - h * 0.55;
-        const rect: Rect = [x, top, x + w, top + h];
-        if (blocked.some((b) => overlaps(rect, b))) continue;
-        blocked.push(rect);
-        buddies.push({ id: n.lesson.id, animal: n.lesson.teacher, attire: cfg.attire, pose: cfg.pose, x, y: top, w });
-        break;
+    for (const s of sections) if (s.cert) blocked.push([s.cert.cx - 70, s.cert.cy - 50, s.cert.cx + 70, s.cert.cy + 80]);
+    for (const s of sections) {
+      const seen = new Set<string>();
+      for (const n of s.nodes) {
+        let cfg = BUDDIES[n.lesson.id];
+        if (!cfg) {
+          if (seen.has(n.lesson.teacher)) continue;
+          cfg = { attire: 'none', pose: 'wave' };
+        }
+        seen.add(n.lesson.teacher);
+        const reach = n.size / 2 + (n.state === 'current' ? 12 : 0) + 8;
+        const free = { r: W - SIDE - (n.cx + reach), l: n.cx - reach - SIDE };
+        const order: ('l' | 'r')[] = free.r >= free.l ? ['r', 'l'] : ['l', 'r'];
+        for (const side of order) {
+          const w = Math.min(BUDDY_W, free[side]);
+          if (w < 72) continue;
+          const h = w * BUDDY_RATIO;
+          const x = side === 'r' ? W - SIDE - w : SIDE;
+          const top = n.cy - h * 0.55;
+          const rect: Rect = [x, top, x + w, top + h];
+          if (blocked.some((b) => overlaps(rect, b))) continue;
+          blocked.push(rect);
+          buddies.push({ id: n.lesson.id, animal: n.lesson.teacher, attire: cfg.attire, pose: cfg.pose, x, y: top, w, dim: !s.unlocked });
+          break;
+        }
       }
     }
   }
 
-  // Road: whole level dark; gold from the first node up to the current one (all of it once everything is done).
-  const l1Pts: [number, number][] = [...nodes.map((n) => [n.cx, n.cy] as [number, number]), [cert.cx, cert.cy]];
-  const curIdx = currentId ? nodes.findIndex((n) => n.lesson.id === currentId) : (levelDone ? certI : nodes.length - 1);
-  // During the celebration the gold stops at the just-finished lesson, then a gold piece grows to curIdx.
-  const popIdx = intro.popId ? nodes.findIndex((n) => n.lesson.id === intro.popId) : -1;
-  const grows = popIdx >= 0 && popIdx < curIdx;
-  const goldEnd = grows && phase !== 'done' ? popIdx : curIdx;
-  const goldPts = l1Pts.slice(0, goldEnd + 1);
-  const growPts = grows && phase === 'grow' ? l1Pts.slice(popIdx, curIdx + 1) : null;
+  // Road per level: dark; gold through the finished lessons up to the first unfinished one (the current one),
+  // all of it to the certificate once the level is done. During the celebration the gold stops at the
+  // just-finished lesson, then a gold piece grows on.
+  const popLevelId = intro.popId ? levelOfLesson(intro.popId)?.id : undefined;
+  const roads = sections.filter((s) => s.cert).map((s) => {
+    const pts: [number, number][] = [...s.nodes.map((n) => [n.cx, n.cy] as [number, number]), [s.cert!.cx, s.cert!.cy]];
+    const certI = s.nodes.length;
+    const firstTodo = s.nodes.findIndex((n) => !n.p?.finished);
+    const target = !s.unlocked ? -1 : s.done ? certI : firstTodo < 0 ? certI - 1 : firstTodo;
+    const popIdx = s.level.id === popLevelId ? s.nodes.findIndex((n) => n.lesson.id === intro.popId) : -1;
+    const grows = popIdx >= 0 && popIdx < target;
+    const goldEnd = grows && phase !== 'done' ? popIdx : target;
+    return {
+      s, pts, certI, target, grows,
+      gold: goldEnd >= 1 ? pts.slice(0, goldEnd + 1) : null,
+      grow: grows && phase === 'grow' ? pts.slice(popIdx, target + 1) : null,
+    };
+  });
+  const popRoad = roads.find((r) => r.s.level.id === popLevelId);
+  const grows = !!popRoad?.grows;
 
   // ---- scrolling ----
   const scrollToY = useCallback((cy: number, behavior: ScrollBehavior) => {
@@ -220,8 +261,8 @@ export default function LearnScreen() {
     window.scrollTo({ top: Math.max(0, docY - headerH - visible / 2), behavior });
   }, [headerH]);
   const nodeY = (id: string | null) => {
-    if (!id) return cert.cy;
-    return nodes.find((n) => n.lesson.id === id)?.cy ?? cert.cy;
+    const n = id ? allNodes.find((x) => x.lesson.id === id) : undefined;
+    return n?.cy ?? lastCert?.cy ?? 0;
   };
 
   // Open on the current node (or the just-finished one), without animation.
@@ -235,25 +276,32 @@ export default function LearnScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [W]);
 
-  // After the pop: the gold road grows to the next lesson while it scrolls into view, then the bubble moves there
-  // with a short "cleared" message.
+  // After the pop: the gold road grows to the next lesson (or the level's certificate) while it scrolls into
+  // view, then the bubble moves to the current lesson (the next level's first one when a level was cleared).
   useEffect(() => {
     if (!intro.popId) return;
     const reduce = prefersReducedMotion();
-    const finished = nodes.find((n) => n.lesson.id === intro.popId)?.lesson;
+    const finished = allNodes.find((n) => n.lesson.id === intro.popId)?.lesson;
+    const popSection = popRoad?.s;
+    const levelCleared = !!popSection?.done;
     const next = current?.lesson;
+    const growTo = popRoad && popRoad.target >= 0 ? popRoad.pts[popRoad.target][1] : nodeY(currentId);
     const timers: number[] = [];
     const finish = () => {
       setPhase('done');
       setBubbleId(currentId);
       if (finished) {
-        showToast(next
-          ? `${finished.title} cleared! Next: ${next.title}`
-          : levelDone ? `${level1.title} cleared! Your certificate is ready` : `${finished.title} cleared!`, 3500);
+        showToast(levelCleared && popSection
+          ? `${popSection.level.title} cleared! Your ${popSection.level.certificate?.title || 'certificate'} is ready`
+          : next ? `${finished.title} cleared! Next: ${next.title}` : `${finished.title} cleared!`, 3500);
+      }
+      // A cleared level: the next level's first lesson is now current, further down the path.
+      if (levelCleared && currentId && levelOfLesson(currentId)?.id !== popSection?.level.id) {
+        timers.push(window.setTimeout(() => scrollToY(nodeY(currentId), reduce ? 'auto' : 'smooth'), reduce ? 0 : 1200));
       }
     };
     timers.push(window.setTimeout(() => {
-      scrollToY(nodeY(currentId), reduce ? 'auto' : 'smooth');
+      scrollToY(growTo, reduce ? 'auto' : 'smooth');
       if (reduce || !grows) { finish(); return; }
       setPhase('grow');
       timers.push(window.setTimeout(finish, GROW_MS));
@@ -262,19 +310,19 @@ export default function LearnScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sticky banner follows the scroll: shows the level whose section has reached the header.
+  // Sticky banner follows the scroll: shows the level whose section has reached the header (0 = first level).
   const sectionRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const [stickyLevel, setStickyLevel] = useState(-1); // -1 = Level 1, else index into `later`
+  const [stickyLevel, setStickyLevel] = useState(0);
   useEffect(() => {
-    if (!W || !sections.length) return;
+    if (!W || sections.length < 2) return;
     const update = () => {
-      let active = -1;
-      sectionRefs.current.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= headerH - BANNER_H * 0.5) active = i; });
+      let active = 0;
+      sectionRefs.current.forEach((el, i) => { if (i > 0 && el && el.getBoundingClientRect().top <= headerH - BANNER_H * 0.5) active = i; });
       setStickyLevel(active);
     };
     const band = Math.max(1, window.innerHeight - headerH);
     const io = new IntersectionObserver(update, { rootMargin: `-${Math.round(headerH - BANNER_H * 0.5)}px 0px -${Math.round(band)}px 0px`, threshold: [0, 1] });
-    sectionRefs.current.forEach((el) => el && io.observe(el));
+    sectionRefs.current.forEach((el, i) => i > 0 && el && io.observe(el));
     update();
     return () => io.disconnect();
   }, [W, headerH, sections.length]);
@@ -293,7 +341,15 @@ export default function LearnScreen() {
     return () => { off(); cancelAnimationFrame(raf); };
   }, [openId]);
 
+  const sayLocked = (level: CourseLevel) => {
+    haptics.selection();
+    setOpenId(null);
+    showToast(lockedMessage(level));
+  };
+
   const openLesson = (l: CourseLesson) => {
+    const lv = levelOfLesson(l.id);
+    if (lv && !levelUnlocked(lv)) { sayLocked(lv); return; }
     const p = lessonProgress(l);
     if (!p) {
       haptics.selection();
@@ -304,18 +360,22 @@ export default function LearnScreen() {
     navigate(p.continueTo);
   };
 
-  const tapNode = (n: PathNode) => {
+  const tapNode = (n: PathNode, s: Section) => {
+    if (n.state === 'locked') { sayLocked(s.level); return; }
     if (!n.p) { openLesson(n.lesson); return; }
     haptics.light();
     setOpenId((id) => (id === n.lesson.id ? null : n.lesson.id));
   };
 
-  const tapCertificate = () => {
+  const tapCertificate = (s: Section) => {
     setOpenId(null);
-    if (levelDone) { haptics.light(); navigate(`/me/certificates?level=${level1.id}`); return; }
+    if (!s.unlocked) { sayLocked(s.level); return; }
+    if (s.done) { haptics.light(); navigate(`/me/certificates?level=${s.level.id}`); return; }
     haptics.selection();
-    showToast(level1.certificate?.hint || 'Finish every lesson to earn the certificate');
+    showToast(s.level.certificate?.hint || 'Finish every lesson to earn the certificate');
   };
+
+  const openGuide = (level: CourseLevel) => { haptics.light(); setOpenId(null); setGuideLevel(level); };
 
   const onRootClick = (e: React.MouseEvent) => {
     if (!openId) return;
@@ -323,9 +383,15 @@ export default function LearnScreen() {
     setOpenId(null);
   };
 
-  const openNode = openId ? nodes.find((n) => n.lesson.id === openId) : undefined;
-  const bubbleNode = bubbleId ? nodes.find((n) => n.lesson.id === bubbleId) : undefined;
-  const stickyLv = stickyLevel >= 0 ? later[stickyLevel] : null;
+  const openNode = openId ? allNodes.find((n) => n.lesson.id === openId) : undefined;
+  const bubbleNode = bubbleId ? allNodes.find((n) => n.lesson.id === bubbleId && n.state !== 'locked') : undefined;
+  const stickySection = sections[stickyLevel] || sections[0];
+  // Header count: the level in view if it has lessons, else the level being played.
+  const countLevel = !stickySection.level.comingSoon ? stickySection.level : (currentLevel || builtLevels[builtLevels.length - 1]);
+  const countDone = countLevel.lessons.filter((l) => lessonProgress(l)?.finished).length;
+  const bannerFor = (s: Section) => (
+    <LevelBanner level={s.level} unlocked={s.unlocked} onGuide={!s.level.comingSoon && s.unlocked ? () => openGuide(s.level) : undefined} />
+  );
 
   return (
     <div className="pb-8" onClick={onRootClick}>
@@ -338,14 +404,10 @@ export default function LearnScreen() {
         <header className="px-4 pt-4 pb-3 flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold tracking-tight text-white">Learn</h1>
           <span className="shrink-0 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-xs font-bold text-emerald-300">
-            {doneCount} of {level1.lessons.length} done
+            {countLevel.title}: {countDone} of {countLevel.lessons.length} done
           </span>
         </header>
-        <div className="px-4 pb-3">
-          {stickyLv
-            ? <LevelBanner level={stickyLv} />
-            : <LevelBanner level={level1} onGuide={() => { haptics.light(); setOpenId(null); setGuideOpen(true); }} />}
-        </div>
+        <div className="px-4 pb-3">{bannerFor(stickySection)}</div>
         <div aria-hidden className="absolute left-0 right-0 -bottom-3 h-3 bg-gradient-to-b from-[#0F172A] to-transparent pointer-events-none" />
       </div>
 
@@ -353,43 +415,87 @@ export default function LearnScreen() {
       <div ref={pathRef} className="relative mx-auto w-full max-w-[480px] overflow-hidden" style={{ height: W ? H : '100dvh' }}>
         {W > 0 && (<>
           <svg className="absolute left-0 top-0 pointer-events-none" width={W} height={H} aria-hidden="true">
-            <Road d={roadPath(l1Pts)} base="#1c2638" edge="#05080f" dash="#3b4a63" />
-            {goldPts.length > 1 && <Road d={roadPath(goldPts)} base="#a16207" edge="#05080f" dash="#fde68a" />}
-            {growPts && (
-              <path d={roadPath(growPts)} pathLength={1} className="learn-road-grow"
-                stroke="#a16207" strokeWidth="32" fill="none" strokeLinecap="round" style={{ animationDuration: `${GROW_MS}ms` }} />
-            )}
-            {sections.map((s) => s.nodes.length > 1 && (
-              <Road key={s.level.id} d={roadPath(s.nodes.map((n) => [n.cx, n.cy]))} base="#141b28" edge="#05080f" dash="#2b3647" opacity={0.75} />
+            {roads.map((r) => (
+              <React.Fragment key={r.s.level.id}>
+                {r.s.unlocked
+                  ? <Road d={roadPath(r.pts)} base="#1c2638" edge="#05080f" dash="#3b4a63" />
+                  : <Road d={roadPath(r.pts)} base="#141b28" edge="#05080f" dash="#2b3647" opacity={0.75} />}
+                {r.gold && r.gold.length > 1 && <Road d={roadPath(r.gold)} base="#a16207" edge="#05080f" dash="#fde68a" />}
+                {r.grow && (
+                  <path d={roadPath(r.grow)} pathLength={1} className="learn-road-grow"
+                    stroke="#a16207" strokeWidth="32" fill="none" strokeLinecap="round" style={{ animationDuration: `${GROW_MS}ms` }} />
+                )}
+              </React.Fragment>
+            ))}
+            {sections.map((s) => s.topicNodes.length > 1 && (
+              <Road key={s.level.id} d={roadPath(s.topicNodes.map((n) => [n.cx, n.cy]))} base="#141b28" edge="#05080f" dash="#2b3647" opacity={0.75} />
             ))}
           </svg>
 
           {buddies.map((b) => (
             <AnimalBuddy
               key={b.id} animal={b.animal} attire={b.attire} pose={b.pose} width={b.w}
-              className="absolute z-[1]" style={{ left: b.x, top: b.y }}
+              className="absolute z-[1]" style={{ left: b.x, top: b.y, opacity: b.dim ? 0.45 : 1 }}
             />
           ))}
 
-          {nodes.map((n) => (
-            <LessonNode key={n.lesson.id} n={n} pop={n.lesson.id === intro.popId} onTap={() => tapNode(n)} />
+          {/* Level banners (the first level's is in the sticky header) */}
+          {sections.map((s) => s.li > 0 && (
+            <div key={s.level.id} ref={(el) => { sectionRefs.current[s.li] = el; }} className="absolute left-0 right-0 pointer-events-none" style={{ top: s.top, height: H - s.top }}>
+              <div className="px-4 pointer-events-auto">{bannerFor(s)}</div>
+            </div>
           ))}
 
-          {/* Certificate (end of the level) */}
-          <button
-            type="button" data-learn-node
-            onClick={tapCertificate}
-            aria-label={`${level1.certificate?.title || 'Certificate'}, ${levelDone ? 'earned' : 'not earned yet'}`}
-            className={`learn-node z-[2] ${levelDone ? 'learn-node-shine' : 'learn-node-flat'} ${grows && curIdx === certI && phase === 'done' ? 'learn-node-pop' : ''}`}
-            style={{
-              left: cert.cx - cert.size / 2, top: cert.cy - cert.size / 2, width: cert.size, height: cert.size,
-              background: levelDone ? '#fbbf24' : '#1f2937', border: levelDone ? undefined : '3px dashed #475569',
-              ['--lip' as string]: levelDone ? '#d97706' : 'transparent',
-            } as React.CSSProperties}
-          >
-            <Trophy className={`w-10 h-10 ${levelDone ? 'text-white' : 'text-slate-500'}`} strokeWidth={2.2} />
-          </button>
-          <NodeLabel cx={cert.cx} top={cert.cy + cert.size / 2 + 10} text={level1.certificate?.title || 'Certificate'} gold={levelDone} />
+          {sections.map((s) => (
+            <React.Fragment key={s.level.id}>
+              {s.nodes.map((n) => (
+                <LessonNode key={n.lesson.id} n={n} pop={n.lesson.id === intro.popId} onTap={() => tapNode(n, s)} />
+              ))}
+
+              {/* Certificate (end of the level) */}
+              {s.cert && (() => {
+                const c = s.cert;
+                const earned = s.done;
+                const popCert = grows && popRoad?.s === s && popRoad.target === popRoad.certI && phase === 'done';
+                const title = s.level.certificate?.title || 'Certificate';
+                return (<>
+                  <button
+                    type="button" data-learn-node
+                    onClick={() => tapCertificate(s)}
+                    aria-label={`${title}, ${earned ? 'earned' : s.unlocked ? 'not earned yet' : 'locked'}`}
+                    className={`learn-node z-[2] ${earned ? 'learn-node-shine' : 'learn-node-flat'} ${popCert ? 'learn-node-pop' : ''}`}
+                    style={{
+                      left: c.cx - c.size / 2, top: c.cy - c.size / 2, width: c.size, height: c.size,
+                      background: earned ? '#fbbf24' : '#1f2937', border: earned ? undefined : '3px dashed #475569',
+                      opacity: s.unlocked ? 1 : 0.7,
+                      ['--lip' as string]: earned ? '#d97706' : 'transparent',
+                    } as React.CSSProperties}
+                  >
+                    {s.unlocked
+                      ? <Trophy className={`w-10 h-10 ${earned ? 'text-white' : 'text-slate-500'}`} strokeWidth={2.2} />
+                      : <Lock className="w-8 h-8 text-slate-500" strokeWidth={2.4} />}
+                  </button>
+                  <NodeLabel cx={c.cx} top={c.cy + c.size / 2 + 10} text={title} gold={earned} />
+                </>);
+              })()}
+
+              {/* Coming-soon level: one locked node per topic */}
+              {s.topicNodes.map((ln) => (
+                <React.Fragment key={ln.key}>
+                  <button
+                    type="button" data-learn-node
+                    onClick={() => { haptics.selection(); setOpenId(null); showToast(`Coming soon! ${ln.label} is in ${s.level.title}.`); }}
+                    aria-label={`${ln.label}, ${s.level.title}, coming soon`}
+                    className="learn-node z-[2]"
+                    style={{ left: ln.cx - 36, top: ln.cy - 36, width: 72, height: 72, background: '#1f2937', ['--lip' as string]: '#111827' } as React.CSSProperties}
+                  >
+                    <Lock className="w-7 h-7 text-slate-500" strokeWidth={2.4} />
+                  </button>
+                  <NodeLabel cx={ln.cx} top={ln.cy + 46} text={ln.label} />
+                </React.Fragment>
+              ))}
+            </React.Fragment>
+          ))}
 
           {/* START / CONTINUE bubble above the current node */}
           {bubbleNode && bubbleNode.p && (
@@ -400,27 +506,6 @@ export default function LearnScreen() {
               {bubbleNode.p.done === 0 ? 'START' : 'CONTINUE'}
             </div>
           )}
-
-          {/* Later levels: banner + one locked node per topic */}
-          {sections.map((s, si) => (
-            <div key={s.level.id} ref={(el) => { sectionRefs.current[si] = el; }} className="absolute left-0 right-0" style={{ top: s.top, height: H - s.top }}>
-              <div className="px-4"><LevelBanner level={s.level} /></div>
-              {s.nodes.map((ln) => (
-                <React.Fragment key={ln.key}>
-                  <button
-                    type="button" data-learn-node
-                    onClick={() => { haptics.selection(); setOpenId(null); showToast(`Coming soon! ${ln.label} is in ${s.level.title}.`); }}
-                    aria-label={`${ln.label}, ${s.level.title}, coming soon`}
-                    className="learn-node z-[2]"
-                    style={{ left: ln.cx - 36, top: ln.cy - s.top - 36, width: 72, height: 72, background: '#1f2937', ['--lip' as string]: '#111827' } as React.CSSProperties}
-                  >
-                    <Lock className="w-7 h-7 text-slate-500" strokeWidth={2.4} />
-                  </button>
-                  <NodeLabel cx={ln.cx} top={ln.cy - s.top + 46} text={ln.label} />
-                </React.Fragment>
-              ))}
-            </div>
-          ))}
 
           {/* Tap a node -> card under it */}
           {openNode && openNode.p && (
@@ -433,12 +518,14 @@ export default function LearnScreen() {
         </>)}
       </div>
 
-      {/* Guide: every lesson of Level 1 as a list (the old Learn list) */}
-      <BottomSheet open={guideOpen} onClose={closeGuide}>
-        <h2 className="text-lg font-extrabold text-white">{level1.title}: {level1.name || 'Lessons'}</h2>
-        <p className="text-xs text-slate-400 mb-2">{level1.lessons.length} steps · Certificate at the end</p>
-        <GuideList level={level1} levelDone={levelDone} onOpen={(l) => { setGuideOpen(false); openLesson(l); }}
-          onCertificate={() => { setGuideOpen(false); navigate(`/me/certificates?level=${level1.id}`); }} />
+      {/* Guide: every lesson of a level as a list (the old Learn list) */}
+      <BottomSheet open={!!guideLevel} onClose={closeGuide}>
+        {guideLevel && (<>
+          <h2 className="text-lg font-extrabold text-white">{guideLevel.title}: {guideLevel.name || 'Lessons'}</h2>
+          <p className="text-xs text-slate-400 mb-2">{guideLevel.lessons.length} steps · Certificate at the end</p>
+          <GuideList level={guideLevel} levelDone={levelDoneIds.has(guideLevel.id)} onOpen={(l) => { setGuideLevel(null); openLesson(l); }}
+            onCertificate={() => { const id = guideLevel.id; setGuideLevel(null); navigate(`/me/certificates?level=${id}`); }} />
+        </>)}
       </BottomSheet>
 
       <Toast message={toast} />
@@ -446,14 +533,17 @@ export default function LearnScreen() {
   );
 }
 
-function LevelBanner({ level, onGuide }: { level: CourseLevel; onGuide?: () => void }) {
-  if (level.comingSoon) {
+function LevelBanner({ level, unlocked, onGuide }: { level: CourseLevel; unlocked: boolean; onGuide?: () => void }) {
+  if (level.comingSoon || !unlocked) {
+    const prev = previousLevel(level);
     return (
       <div className="rounded-2xl px-4 py-3 flex items-center justify-between gap-3" style={{ background: '#3d3a55', boxShadow: '0 5px 0 #29263d', minHeight: BANNER_H - 8 }}>
         <div className="min-w-0">
-          <p className="text-[11px] font-extrabold tracking-[0.12em] text-slate-300">{level.title.toUpperCase()} · COMING SOON</p>
-          <p className="text-lg font-extrabold text-slate-100 leading-tight">{level.name || 'Coming soon'}</p>
-          {level.topics?.length ? <p className="text-xs font-semibold text-slate-400 truncate">{level.topics.length} topics · {level.topics.slice(0, 3).join(' · ')}…</p> : null}
+          <p className="text-[11px] font-extrabold tracking-[0.12em] text-slate-300">{level.title.toUpperCase()} · {level.comingSoon ? 'COMING SOON' : 'LOCKED'}</p>
+          <p className="text-lg font-extrabold text-slate-100 leading-tight truncate">{level.name || (level.comingSoon ? 'Coming soon' : level.title)}</p>
+          {level.comingSoon
+            ? (level.topics?.length ? <p className="text-xs font-semibold text-slate-400 truncate">{level.topics.length} topics · {level.topics.slice(0, 3).join(' · ')}…</p> : null)
+            : <p className="text-xs font-semibold text-slate-400 truncate">Finish {prev?.title || 'the level before'} to unlock</p>}
         </div>
         <span className="shrink-0 w-11 h-11 rounded-xl border-2 border-slate-500/60 flex items-center justify-center">
           <Lock className="w-5 h-5 text-slate-300" />
@@ -482,18 +572,21 @@ const NODE_LOOK: Record<NodeState, { bg: string; lip: string }> = {
   current: { bg: '#22c55e', lip: '#15803d' }, // green-500 / green-700
   todo: { bg: '#334155', lip: '#0f172a' }, // slate-700 / slate-900
   soon: { bg: '#1f2937', lip: '#111827' },
+  locked: { bg: '#1f2937', lip: '#111827' }, // a level not unlocked yet: grey with a lock
 };
 
 function LessonNode({ n, pop, onTap }: { n: PathNode; pop: boolean; onTap: () => void; key?: React.Key }) {
   const { bg, lip } = NODE_LOOK[n.state];
-  const isBunny = n.lesson.id === BUNNY_GAME_ID;
-  const p = n.p;
+  const isBunny = isBunnyStep(n.lesson);
+  const locked = n.state === 'locked';
+  const p = locked ? null : n.p; // a locked level shows no progress marks
   const ringBox = n.size + 24;
   const R = ringBox / 2 - 5;
   const C = 2 * Math.PI * R;
   const frac = p && p.total ? Math.min(1, p.done / p.total) : 0;
   let inner: React.ReactNode;
-  if (n.state === 'done') inner = <Check className="w-10 h-10 text-white" strokeWidth={4} />;
+  if (locked) inner = <Lock className="w-7 h-7 text-slate-500" strokeWidth={2.4} />;
+  else if (n.state === 'done') inner = <Check className="w-10 h-10 text-white" strokeWidth={4} />;
   else if (isBunny) inner = <Swords className={`w-9 h-9 ${n.state === 'current' ? 'text-white' : 'text-slate-300'}`} strokeWidth={2.2} />;
   else inner = (
     <AnimalFace animal={n.lesson.teacher} size={n.state === 'current' ? 56 : 48} motion="none"
@@ -537,7 +630,7 @@ function LessonNode({ n, pop, onTap }: { n: PathNode; pop: boolean; onTap: () =>
           <Star className="w-3 h-3 fill-current" /> {p.stars} / {p.maxStars}
         </div>
       )}
-      {isBunny && <NodeLabel cx={n.cx} top={below + 10} text="Final test" />}
+      {isBunny && <NodeLabel cx={n.cx} top={below + 10} text={n.lesson.id === BUNNY_GAME_ID ? 'Final test' : 'First game'} />}
     </>
   );
 }
@@ -555,7 +648,7 @@ function NodeLabel({ cx, top, text, gold }: { cx: number; top: number; text: str
 }
 
 function NodePopover({ n, p, W, current, onGo }: { n: PathNode; p: LessonProgress; W: number; current: boolean; onGo: () => void }) {
-  const hasBelow = (p.finished && p.maxStars > 0) || (p.maxStars > 3 && p.done > 0) || n.lesson.id === BUNNY_GAME_ID;
+  const hasBelow = (p.finished && p.maxStars > 0) || (p.maxStars > 3 && p.done > 0) || isBunnyStep(n.lesson);
   const top = n.cy + n.size / 2 + (hasBelow ? 36 : 18);
   const arrowX = Math.max(20, Math.min(W - 2 * SIDE - 40, n.cx - SIDE - 10));
   const label = p.finished ? 'PRACTISE AGAIN' : p.done > 0 ? 'CONTINUE' : 'START';

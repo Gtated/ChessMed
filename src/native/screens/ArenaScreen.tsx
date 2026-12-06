@@ -17,7 +17,7 @@ import AnimalMuteButton from '../AnimalMuteButton';
 import type { ReactionEvent } from '../animalVoices';
 import { BOT_BADGE_IDS, highestBeaten, isBotUnlocked, recordBotWin } from '../botProgress';
 import { BOT_BADGES, BadgeEmblem } from '../badges';
-import { markBunnyGameDone } from '../course';
+import { markBunnyFirstDone, markBunnyGameDone } from '../course';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { BackButton, ScreenHeader, Skeleton, useGoBack } from '../ui';
@@ -88,7 +88,12 @@ export default function ArenaScreen() {
   // Learn > Level 1 "Play Bunny" opens /play-zone/arena?learn=bunny: the game starts at once against Bunny,
   // no clock, playing White (no setup screen). The result sheet then offers "Back to Learn".
   const [params, setParams] = useSearchParams();
-  const [fromLearn] = useState(() => params.get('learn') === 'bunny');
+  // Learn > Level 1 "Your first game" opens ?learn=bunny-first the same way (any full game finishes it).
+  const [learnMode] = useState(() => {
+    const v = params.get('learn');
+    return v === 'bunny' || v === 'bunny-first' ? v : null;
+  });
+  const fromLearn = !!learnMode;
 
   const [aiLevel, setAiLevel] = useState<ChessAiLevel>(1);
   const [tc, setTc] = useState<(typeof TIME_CONTROLS)[number]>(() => (fromLearn ? TIME_CONTROLS[3] : TIME_CONTROLS[1]));
@@ -124,7 +129,7 @@ export default function ArenaScreen() {
     setAiLevel(Math.min(5, beaten + 1) as ChessAiLevel);
   }, [authLoading, beaten]);
   // Beat Bunny before this step existed? The Learn "Play Bunny" step counts as done.
-  useEffect(() => { if (beaten >= 1) markBunnyGameDone(); }, [beaten]);
+  useEffect(() => { if (beaten >= 1) { markBunnyGameDone(); markBunnyFirstDone(); } }, [beaten]);
   // Never leave a locked animal selected (e.g. after signing out).
   useEffect(() => { if (!isPlaying && !unlocked(aiLevel)) setAiLevel(Math.min(5, beaten + 1) as ChessAiLevel); }, [beaten]);
   const gameTokenRef = useRef(0);
@@ -211,6 +216,11 @@ export default function ArenaScreen() {
     if (aiLevel === 1) {
       const agreed = gameResult.reason.startsWith('Draw agreed');
       if (gameResult.winner === orientation || (gameResult.winner === 'draw' && (!agreed || chess.history().length >= 40))) markBunnyGameDone();
+      // Learn > Level 1 "Your first game": ANY full game against Bunny, win or lose. Checkmate, stalemate, a draw
+      // or the clock end it fully; resigning (or agreeing a draw) only counts after 10 moves by the child.
+      const childMoves = chess.history({ verbose: true }).filter((m) => m.color === orientation[0]).length;
+      const cutShort = agreed || gameResult.reason.endsWith('resigned.');
+      if (!cutShort || childMoves >= 10) markBunnyFirstDone();
     }
     if (gameResult.winner !== orientation) return;
     const lvl = aiLevel;
@@ -584,6 +594,11 @@ export default function ArenaScreen() {
     <div className="native-wide flex flex-col min-h-[calc(100dvh-var(--sat,0px)-var(--sab,0px))]">
       {/* Top: opponent (landscape: top of the right-hand panel) */}
       <div className="nl-top">
+      {learnMode === 'bunny-first' && (
+        <p className="mx-3 mt-2 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-center text-sm font-bold text-emerald-200">
+          Your first game: win or lose, just finish it!
+        </p>
+      )}
       {renderBar({ emoji: bot.emoji, name: bot.name, sub: botThinking ? 'thinking…' : `${bot.rating}`, time: botTime, active: !playerTurn && isPlaying, caps: botCaps, adv: -playerAdv > 0 ? -playerAdv : 0, isBot: true })}
       </div>
 
@@ -664,7 +679,7 @@ export default function ArenaScreen() {
               <button onClick={() => { haptics.light(); setGameResult(null); setIsPlaying(false); }} className="native-press py-3.5 rounded-xl bg-slate-800 text-white font-semibold">New opponent</button>
             </div>
             {fromLearn ? (
-              // Came from Learn's "Play Bunny": the path shows the final test cleared (and the certificate) after a win/draw.
+              // Came from Learn ("Play Bunny" / "Your first game"): the path shows the step cleared (and the certificate).
               <button onClick={() => { haptics.light(); setGameResult(null); navigate('/learn'); }} className="native-press mt-3 w-full py-3 rounded-xl border border-slate-700 text-slate-200 font-semibold flex items-center justify-center gap-2">
                 <ArrowLeft className="w-4 h-4" /> Back to Learn
               </button>

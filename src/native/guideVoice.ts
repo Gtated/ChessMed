@@ -167,7 +167,9 @@ export const guideHeard = (id: string): boolean => readPlayed().includes(id);
 
 /** A guide line's text in the language the animals speak (Hindi when chosen and recorded). */
 export function guideText(id: string): string {
-  if (voiceLang() === 'hi' && HI_CLIPS.has(`guide/${id}`) && HINDI_GUIDE_LINES[id]) return HINDI_GUIDE_LINES[id];
+  // Hindi text when its Hindi clip plays, or when the line has no clip at all yet (nothing plays, so the text
+  // can't disagree with an English clip).
+  if (voiceLang() === 'hi' && HINDI_GUIDE_LINES[id] && (HI_CLIPS.has(`guide/${id}`) || !GUIDE_CLIPS.has(id))) return HINDI_GUIDE_LINES[id];
   return GUIDE_LINE_BY_ID[id]?.text || '';
 }
 

@@ -28,7 +28,7 @@ const TOPIC_INTRO: Record<string, string> = {
  * are the SAME as the website's ChessBasicsArena - only the screen is rebuilt. Mirror logic fixes in both.
  */
 const PROGRESS_KEY = 'chessmed_basics_progress';
-/** Every Basics lesson in order (all topics). When all are completed, Chess Basics is finished on the Learn path. */
+/** Every Basics lesson in order (all topics). Used for the Play tab's "Chess Basics complete!" (each topic is its own Learn lesson). */
 const ALL_STAGES = CHESS_BASICS_TOPICS.flatMap((t) => t.stages.map((s) => ({ topic: t.id, id: s.id })));
 const allCompleted = (p: UserBasicsProgress) => ALL_STAGES.every((s) => p[s.id]?.completed);
 const PIECE_NAME: Record<string, string> = { r: 'Rook', b: 'Bishop', q: 'Queen', k: 'King', n: 'Knight', p: 'Pawn' };
@@ -196,6 +196,10 @@ export default function BasicsScreen() {
     () => CHESS_BASICS_TOPICS.find((t) => t.id === params.get('topic')) || CHESS_BASICS_TOPICS[0],
     [params],
   );
+  // Opened from the Learn path (?from=learn): one topic = one lesson. No topic chips, and the last stage ends
+  // the lesson (Bear's "basics-<topic>-done" line + Back to Learn). Without it (Play tab) nothing changes.
+  const [fromLearn] = useState(() => params.get('from') === 'learn');
+  const topicAllDone = (p: UserBasicsProgress) => topic.stages.every((s) => p[s.id]?.completed);
   // Learn tab / Home "Continue lesson" open /play-zone/basics?topic=rook&stage=rook-3 (the next unfinished lesson).
   const [stageIdx, setStageIdx] = useState(() => Math.max(0, topic.stages.findIndex((s) => s.id === params.get('stage'))));
   const stage = topic.stages[stageIdx] || topic.stages[0];
@@ -205,7 +209,7 @@ export default function BasicsScreen() {
   const [moves, setMoves] = useState(0);
   const [selected, setSelected] = useState(false);
   const [hint, setHint] = useState<HintMove | null>(null);
-  const [done, setDone] = useState<{ stars: number; xp: number | null; chapterDone?: boolean } | null>(null);
+  const [done, setDone] = useState<{ stars: number; xp: number | null; chapterDone?: boolean; lessonDone?: boolean } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [shakeSq, setShakeSq] = useState<string | null>(null);
@@ -332,6 +336,13 @@ export default function BasicsScreen() {
     haptics.light();
     setDone(null); setFailed(null);
     if (stageIdx < topic.stages.length - 1) { setStageIdx((i) => i + 1); return; }
+    if (fromLearn) {
+      // Learn: stay in this topic. A stage still to do opens; otherwise the lesson is over.
+      const todo = topic.stages.findIndex((s) => !progress[s.id]?.completed);
+      if (todo >= 0) { setStageIdx(todo); return; }
+      navigate('/learn');
+      return;
+    }
     const ti = CHESS_BASICS_TOPICS.findIndex((t) => t.id === topic.id);
     if (ti < CHESS_BASICS_TOPICS.length - 1) { setParams({ topic: CHESS_BASICS_TOPICS[ti + 1].id }, { replace: true }); setStageIdx(0); return; }
     // Last lesson of the last topic (Checkmate): don't loop back to its first puzzle. Open a lesson still to do,
@@ -350,17 +361,20 @@ export default function BasicsScreen() {
     // Same star rule as the website: optimal = 3, one extra move = 2, more = 1.
     const best = bestMoves(stage);
     const stars = moveCount <= best ? 3 : moveCount === best + 1 ? 2 : 1;
-    sound(880, 0.25); haptics.success(); speakGuide('basics-done');
+    sound(880, 0.25); haptics.success();
     const prev = progress[stage.id];
     const after: UserBasicsProgress = {
       ...progress,
       [stage.id]: { completed: true, stars: Math.max(prev?.stars || 0, stars), movesTaken: moveCount, bestMoves: prev ? Math.min(prev.bestMoves, moveCount) : moveCount },
     };
     setProgress(after);
-    // This lesson finished the whole chapter (display only: XP below is unchanged).
-    const chapterDone = !allCompleted(progress) && allCompleted(after);
+    // From Learn: this stage finished the topic's lesson (first time), or the last stage was replayed with all done.
+    const lessonDone = fromLearn && topicAllDone(after) && (!topicAllDone(progress) || stageIdx === topic.stages.length - 1);
+    speakGuide(lessonDone ? `basics-${topic.id}-done` : 'basics-done');
+    // This lesson finished the whole chapter (display only: XP below is unchanged). Not shown in Learn mode.
+    const chapterDone = !fromLearn && !allCompleted(progress) && allCompleted(after);
     const earns = !!user && (!prev || stars > prev.stars);
-    setDone({ stars, xp: earns ? null : 0, chapterDone });
+    setDone({ stars, xp: earns ? null : 0, chapterDone, lessonDone });
     const profile = profileRef.current;
     if (!earns || !user || !profile) return;
     try {
@@ -372,10 +386,10 @@ export default function BasicsScreen() {
       const points = (profile.points || 0) + bonus;
       await updateUserProfile(user.uid, { points });
       remember({ ...profile, points });
-      setDone({ stars, xp: bonus, chapterDone });
+      setDone({ stars, xp: bonus, chapterDone, lessonDone });
     } catch (e) {
       console.error('Basics XP not saved:', e);
-      setDone({ stars, xp: 0, chapterDone });
+      setDone({ stars, xp: 0, chapterDone, lessonDone });
     }
   };
 
@@ -414,9 +428,11 @@ export default function BasicsScreen() {
   return (
     <div style={{ paddingBottom: dockH + 8 }}>
       <GameHeader
-        title="Chess Basics"
+        title={fromLearn ? topic.title : 'Chess Basics'}
         guide={[TOPIC_INTRO[topic.id], stage.id].filter(Boolean)}
-        subtitle={`${totalStars} / ${maxStars} stars · free`}
+        subtitle={fromLearn
+          ? `${topic.stages.reduce((a, s) => a + (progress[s.id]?.stars || 0), 0)} / ${topic.stages.length * 3} stars · free`
+          : `${totalStars} / ${maxStars} stars · free`}
         right={
           <button aria-label={soundOn ? 'Mute' : 'Sound on'} onClick={() => { haptics.selection(); setSoundOn((s) => !s); }} className="native-press w-11 h-11 mr-1 rounded-full flex items-center justify-center text-slate-300">
             {soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
@@ -424,8 +440,8 @@ export default function BasicsScreen() {
         }
       />
 
-      {/* Topics */}
-      <div ref={topicsRef} className="arena-scroll flex gap-2 overflow-x-auto px-4 pb-3" style={{ scrollbarWidth: 'none' }}>
+      {/* Topics (hidden when opened from Learn: one topic = one lesson there) */}
+      {!fromLearn && <div ref={topicsRef} className="arena-scroll flex gap-2 overflow-x-auto px-4 pb-3" style={{ scrollbarWidth: 'none' }}>
         {CHESS_BASICS_TOPICS.map((t) => {
           const active = t.id === topic.id;
           const cleared = topicCleared(t);
@@ -458,7 +474,7 @@ export default function BasicsScreen() {
             </button>
           );
         })}
-      </div>
+      </div>}
 
       {/* Lesson */}
       {/* Lesson: swipe left / right to change lesson (the board below is not part of the swipe) */}
@@ -567,9 +583,18 @@ export default function BasicsScreen() {
             <div className="flex justify-center gap-1">
               {[1, 2, 3].map((n) => <Star key={n} className={`w-11 h-11 ${n <= done.stars ? 'fill-green-500 text-green-500' : 'text-slate-700'}`} />)}
             </div>
-            <p className="mt-2 text-2xl font-extrabold text-white">{done.chapterDone ? 'Chess Basics complete!' : 'Lesson complete!'}</p>
+            <p className="mt-2 text-2xl font-extrabold text-white">{done.chapterDone ? 'Chess Basics complete!' : done.lessonDone ? `${topic.title}: lesson complete!` : 'Lesson complete!'}</p>
             {done.chapterDone && (
               <p className="mt-1 text-sm font-semibold text-amber-300">You finished every lesson in this chapter. Your next chapter is waiting on the Learn path.</p>
+            )}
+            {done.lessonDone && (
+              // Bear's "lesson done" line (also shown as text: the clip may not be recorded yet, or voices are off).
+              <div className="mt-3 flex items-start gap-2 text-left">
+                <AnimalFace animal="bear" getLevel={getVoiceLevel} size={52} className="shrink-0" />
+                <p className="flex-1 rounded-2xl rounded-tl-md bg-slate-800/80 border border-amber-400/30 px-3 py-2 text-sm text-slate-200 leading-snug">
+                  {guideText(`basics-${topic.id}-done`)}
+                </p>
+              </div>
             )}
             <p className="mt-1 text-sm text-slate-400">
               {done.stars === 3 ? `Perfect: ${moves} move${moves === 1 ? '' : 's'}.` : `${moves} moves. The best is ${bestMoves(stage)}. Replay for 3 stars.`}
@@ -581,7 +606,11 @@ export default function BasicsScreen() {
             ) : (
               <p className="mt-3 text-sm text-slate-500">Sign in to earn XP for your stars.</p>
             )}
-            {done.chapterDone ? (
+            {done.lessonDone || (fromLearn && stageIdx === topic.stages.length - 1 && topicAllDone(progress)) ? (
+              <button onClick={() => { haptics.light(); setDone(null); navigate('/learn'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
+                Back to Learn <ChevronRight className="w-4 h-4" />
+              </button>
+            ) : done.chapterDone ? (
               <button onClick={() => { haptics.light(); setDone(null); navigate('/learn'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
                 Continue <ChevronRight className="w-4 h-4" />
               </button>
@@ -602,7 +631,7 @@ export default function BasicsScreen() {
           <p className="mt-2 text-2xl font-extrabold text-white">Not this time</p>
           <p className="mt-1 text-sm text-slate-300">{failed}</p>
           <button onClick={() => { haptics.light(); resetStage(); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">Try again</button>
-          <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Back to games</button>
+          <button onClick={() => { haptics.light(); navigate(fromLearn ? '/learn' : '/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">{fromLearn ? 'Back to Learn' : 'Back to games'}</button>
         </div>
       </BottomSheet>
     </div>

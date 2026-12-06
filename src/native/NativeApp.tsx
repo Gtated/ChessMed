@@ -12,7 +12,10 @@ const PlayHubScreen = lazy(() => import('./screens/PlayHubScreen'));
 const RewardsScreen = lazy(() => import('./screens/RewardsScreen'));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
 const LearnScreen = lazy(() => import('./screens/LearnScreen'));
-const LessonScreen = lazy(() => import('./screens/LessonScreen'));
+// Learn lessons of a locked level never open (LearnLockGuard): Lesson, Chess Basics and Arena are wrapped.
+const learnLocked = <P extends object>(m: { default: React.ComponentType<P> }) =>
+  import('./LearnLockGuard').then((g) => ({ default: g.withLearnLock(m.default) }));
+const LessonScreen = lazy(() => import('./screens/LessonScreen').then(learnLocked));
 const MoreScreen = lazy(() => import('./screens/MoreScreen'));
 const MembershipScreen = lazy(() => import('./screens/MoreScreen').then((m) => ({ default: m.MembershipScreen })));
 const BadgesScreen = lazy(() => import('./screens/BadgesScreen'));
@@ -25,8 +28,8 @@ const CertificatesScreen = lazy(() => import('./screens/CertificatesScreen'));
 const VerifyScreen = lazy(() => import('./screens/VerifyScreen'));
 
 // Existing website screens, reused as-is (same Firebase + API + game logic)
-const BasicsScreen = lazy(() => import('./screens/BasicsScreen'));
-const ArenaScreen = lazy(() => import('./screens/ArenaScreen'));
+const BasicsScreen = lazy(() => import('./screens/BasicsScreen').then(learnLocked));
+const ArenaScreen = lazy(() => import('./screens/ArenaScreen').then(learnLocked));
 const PuzzlesScreen = lazy(() => import('./screens/PuzzlesScreen'));
 const StormScreen = lazy(() => import('./screens/StormScreen'));
 const TriviaScreen = lazy(() => import('./screens/TriviaScreen'));

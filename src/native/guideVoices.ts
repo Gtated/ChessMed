@@ -1,6 +1,6 @@
 /**
  * ChessMed guide voices: the lines the animals speak in walkthroughs and game intros (Android app).
- * Source of truth: the "ChessMed Voice Script" sheet (82 lines, reviewed by the owner on 28 Nov 2026).
+ * Source of truth: the "ChessMed Voice Script" sheet (82 lines, reviewed by the owner on 28 Nov 2026; + 7 "lesson done" lines for the Learn path, Dec 2026).
  * Clips: public/audio/guide/<id>.mp3, made by scripts/generate-guide-voices.mjs (list: guideClips.json) with the voice of each animal
  * in BOT_VOICES (src/native/animalVoices.ts). The text doubles as the on-screen subtitle.
  */
@@ -71,6 +71,14 @@ export const GUIDE_LINES: GuideLine[] = [
   { id: "basics-done", animal: 'bear', text: "Well done, friend! On to the next lesson.", when: "A lesson is finished", section: "Chess Basics" },
   { id: "basics-notmate", animal: 'bear', text: "Hmm, that's not checkmate yet. Try another attacking move.", when: "Checkmate lesson, wrong move", section: "Chess Basics" },
   { id: "basics-pawnstuck", animal: 'bear', text: "Oh! Pawns only move forward, so that last star is out of reach now. Let's try again.", when: "Pawn lesson, star can no longer be reached", section: "Chess Basics" },
+  // Learn path Level 1 (Dec 2026): Bear's line when a piece lesson (one Chess Basics topic) is finished from Learn.
+  { id: "basics-rook-done", animal: 'bear', text: "Well done! The Rook is your straight-line friend now. Next up, the Bishop!", when: "Learn: The Rook lesson finished", section: "Chess Basics" },
+  { id: "basics-bishop-done", animal: 'bear', text: "Brilliant! The diagonals are all yours. Next, meet the Queen!", when: "Learn: The Bishop lesson finished", section: "Chess Basics" },
+  { id: "basics-queen-done", animal: 'bear', text: "Wow! You can move the strongest piece on the board. Next, the King!", when: "Learn: The Queen lesson finished", section: "Chess Basics" },
+  { id: "basics-king-done", animal: 'bear', text: "Nicely done! One careful step at a time, just like a real King. Next, the Knight!", when: "Learn: The King lesson finished", section: "Chess Basics" },
+  { id: "basics-knight-done", animal: 'bear', text: "Hooray! You've tamed the tricky Knight. Next, the little Pawn!", when: "Learn: The Knight lesson finished", section: "Chess Basics" },
+  { id: "basics-pawn-done", animal: 'bear', text: "Super! Even a little Pawn can become a Queen, and now you know how. Next, capturing!", when: "Learn: The Pawn lesson finished", section: "Chess Basics" },
+  { id: "basics-capture-done", animal: 'bear', text: "You've met every piece! Now it's time for your first real game. Bunny is waiting!", when: "Learn: Combat & Capture lesson finished", section: "Chess Basics" },
   { id: "arena-01", animal: 'bunny', text: "Welcome to the Arena! Pick an animal and play a real game. Beat each one to win its badge and unlock the next!", when: "First time the Arena opens", section: "Games" },
   { id: "arena-locked", animal: 'bunny', text: "That one is still locked! Beat the animal before it first.", when: "Tapping a locked animal", section: "Games" },
   { id: "arena-bunny", animal: 'bunny', text: "I'm Bunny! I love to hop around and have fun. Let's play!", when: "Bunny picked as opponent (first time)", section: "Games" },
