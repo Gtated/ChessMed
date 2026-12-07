@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { countStreakActivity } from '../streakActivity';
 import { Chess, Square } from 'chess.js';
-import { Flag, Handshake, Copy, Check, Play, Volume2, VolumeX, ArrowLeft, Lock, MessageCircle, MessageCircleOff } from 'lucide-react';
+import { Flag, Handshake, Undo2, Copy, Check, Play, Volume2, VolumeX, ArrowLeft, Lock, MessageCircle, MessageCircleOff } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import ChessBoard from '../../components/ChessBoard';
 import PlayAuthModal from '../../components/PlayAuthModal';
@@ -113,6 +113,7 @@ export default function ArenaScreen() {
   const [pgnCopied, setPgnCopied] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [botThinking, setBotThinking] = useState(false);
+  const [drawAgreed, setDrawAgreed] = useState(false); // draw accepted, game ends 0.8 s later: no Undo meanwhile
   const [lockedHint, setLockedHint] = useState<string | null>(null);
   // Result of this game for the ladder: a newly earned badge (and the animal it unlocked).
   const [ladderWin, setLadderWin] = useState<{ level: ChessAiLevel; isNew: boolean } | null>(null);
@@ -362,7 +363,7 @@ export default function ArenaScreen() {
     setOrientation(side);
     const t = tc.timeLimit || 180;
     setWhiteTime(t); setBlackTime(t);
-    setGameResult(null); setBotChat(null); setConfirmLeave(false);
+    setGameResult(null); setBotChat(null); setConfirmLeave(false); setDrawAgreed(false);
     setIsPlaying(true);
     sound('start');
     evalsRef.current = { 0: 0 };
@@ -379,6 +380,26 @@ export default function ArenaScreen() {
     setParams({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Undo (app only): on the player's turn, take back the bot's last reply and the player's move before it.
+  // Only while the game is on and the bot isn't thinking. Clocks keep running as they are.
+  const playerColor = orientation === 'white' ? 'w' : 'b';
+  // Never after the game is over: checkmate, stalemate, any draw (also an agreed one still on its way), resign, time.
+  const canUndo = isPlaying && !gameResult && !drawAgreed && !chess.isGameOver() && !botThinking && chess.turn() === playerColor
+    && chess.history({ verbose: true }).some((m) => m.color === playerColor);
+  const undoMove = () => {
+    if (!canUndo) return;
+    haptics.light();
+    gameTokenRef.current++; // drops any late reaction for the moves taken back
+    const next = safeCloneChess(chessRef.current);
+    next.undo(); // the bot's reply
+    if (next.turn() !== playerColor) next.undo(); // the player's move
+    const ply = next.history().length;
+    for (const k of Object.keys(evalsRef.current)) if (Number(k) > ply) delete evalsRef.current[Number(k)];
+    setChess(next); chessRef.current = next; setFen(next.fen()); setActivePlayer(next.turn());
+    setBotChat(null);
+    sound('move');
+  };
 
   const resign = () => {
     setConfirmLeave(false);
@@ -403,6 +424,7 @@ export default function ArenaScreen() {
     const botAdv = orientation === 'white' ? -captured.advantage : captured.advantage;
     if (botAdv <= 1) {
       setBotChat(`${bot.emoji} ${bot.name}: “A noble standoff! I accept.”`);
+      setDrawAgreed(true);
       setTimeout(() => handleGameOver('draw', `Draw agreed with ${bot.emoji} ${bot.name}.`), 800);
     } else {
       setBotChat(`${bot.emoji} ${bot.name}: “I decline - I’m doing too well!”`);
@@ -628,9 +650,10 @@ export default function ArenaScreen() {
       </div>
 
       {/* Actions */}
-      <div className="mt-auto grid grid-cols-5 gap-2 px-3 pt-3" style={{ paddingBottom: 'calc(12px + var(--sab, 0px))' }}>
+      <div className="mt-auto grid grid-cols-6 gap-1.5 px-3 pt-3" style={{ paddingBottom: 'calc(12px + var(--sab, 0px))' }}>
         <ActionBtn icon={<Flag className="w-5 h-5" />} label="Resign" onClick={() => { haptics.light(); setConfirmLeave(true); }} disabled={!isPlaying} />
         <ActionBtn icon={<Handshake className="w-5 h-5" />} label="Draw" onClick={offerDraw} disabled={!isPlaying} />
+        <ActionBtn icon={<Undo2 className="w-5 h-5" />} label="Undo" onClick={undoMove} disabled={!canUndo} />
         <ActionBtn icon={pgnCopied ? <Check className="w-5 h-5 text-emerald-400" /> : <Copy className="w-5 h-5" />} label={pgnCopied ? 'Copied' : 'PGN'} onClick={copyPgn} />
         <ActionBtn icon={soundOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />} label={soundOn ? 'Sound' : 'Muted'} onClick={() => { haptics.selection(); setSoundOn((s) => !s); }} />
         <ActionBtn icon={voiceOn ? <MessageCircle className="w-5 h-5" /> : <MessageCircleOff className="w-5 h-5" />} label={voiceOn ? 'Voice' : 'No voice'} onClick={() => { haptics.selection(); setBotVoice(!voiceOn); }} />

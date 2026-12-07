@@ -657,11 +657,12 @@ export interface BotStrength {
 /**
  * Playing strength of each animal. Bunny and Fox were made easier on 26 Nov 2026 (owner's request) - the
  * rating shown in the app is NOT changed, only how well they play:
- *  - Bunny plays like a ~400-500 beginner (often leaves pieces hanging, misses captures).
+ *  - Bunny plays like a ~200 first-timer (7 Dec 2026, owner's request; was ~400-500): most moves are
+ *    random, it hangs pieces, even the queen, and misses captures. The app still shows the old rating.
  *  - Fox plays like a ~600-800 player (sees simple threats, still blunders now and then).
  */
 export const BOT_STRENGTH: Record<1 | 2 | 3 | 4 | 5, BotStrength> = {
-  1: { depth: 1, timeMs: 250, noise: 120, slipChance: 0.4, slipMargin: 450, slipRandom: true, bookPlies: 0 }, // Bunny plays ~400-500
+  1: { depth: 1, timeMs: 200, noise: 250, slipChance: 0.75, slipMargin: 1000, slipRandom: true, bookPlies: 0 }, // Bunny plays ~200
   2: { depth: 2, timeMs: 400, noise: 80, slipChance: 0.22, slipMargin: 300, slipRandom: true, bookPlies: 2 }, // Fox plays ~600-800
   3: { depth: 4, timeMs: 900, noise: 15, slipChance: 0.03, slipMargin: 70, bookPlies: 6 }, // Bear ~1400
   4: { depth: 6, timeMs: 1500, noise: 0, slipChance: 0, slipMargin: 0, bookPlies: 8 }, // Eagle ~1750

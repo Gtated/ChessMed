@@ -64,13 +64,15 @@ const bestMoves = (stage: ChessBasicsStage) => APP_BEST_MOVES[stage.id] ?? stage
 /**
  * Same legal-move rules as ChessBasicsArena.legalDestinations, except (app fix) a piece that was already
  * captured (in `captured`) no longer blocks the way - the website still treats its square as occupied
- * (that made capture-4's best of 3 impossible).
+ * (that made capture-4's best of 3 impossible). Also (app fix) a star still on the board stops a rook,
+ * bishop or queen on it: they can't jump over a star.
  */
 function legalDestinations(stage: ChessBasicsStage, from: string, captured: string[] = []): string[] {
   const f = toCoord(from);
   const dests: string[] = [];
   const blocked = new Set(stage.obstacles || []);
   const enemies = new Map((stage.enemyPieces || []).filter((e) => !captured.includes(e.square)).map((e) => [e.square, e.piece]));
+  const stars = new Set(stage.targets.filter((t) => !captured.includes(t)));
   const inside = (r: number, c: number) => r >= 0 && r < 8 && c >= 0 && c < 8;
   const rays = (dirs: number[][]) => {
     for (const [dr, dc] of dirs) {
@@ -79,7 +81,7 @@ function legalDestinations(stage: ChessBasicsStage, from: string, captured: stri
         const sq = toSquare(r, c);
         if (blocked.has(sq)) break;
         dests.push(sq);
-        if (enemies.has(sq)) break;
+        if (enemies.has(sq) || stars.has(sq)) break;
         r += dr; c += dc;
       }
     }
@@ -397,8 +399,10 @@ export default function BasicsScreen() {
     if (done || failed) return;
     if (sq === pos) { setSelected((s) => { if (!s) { sound(520, 0.06); haptics.selection(); } return !s; }); return; }
     if (!selected) {
-      // Tapping elsewhere first: pick the piece up for the player (common on phones).
-      if (dests.includes(sq)) { /* fall through and move */ } else return;
+      // The piece must be tapped first. Tapping a star (or any square) on its own only nudges the piece.
+      haptics.error();
+      setShakeSq(pos); setTimeout(() => setShakeSq(null), 350);
+      return;
     }
     if (!dests.includes(sq)) {
       sound(160, 0.15); haptics.error();
