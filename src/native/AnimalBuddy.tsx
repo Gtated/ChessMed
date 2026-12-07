@@ -252,7 +252,8 @@ export default function AnimalBuddy({ animal, attire = 'none', pose = 'wave', wi
       onClick={onTap}
       aria-hidden="true"
     >
-      <div key={hop} className={hop ? 'buddy-hop' : undefined} style={{ width: '100%', height: '100%' }}>
+      {/* Keys differ from the bubble's: two siblings sharing a key made React leave old copies on screen. */}
+      <div key={`body-${hop}`} className={hop ? 'buddy-hop' : undefined} style={{ width: '100%', height: '100%' }}>
         <svg viewBox="0 -8 130 182" width="100%" height="100%" style={{ overflow: 'visible', display: 'block' }} focusable="false">
           <defs>
             <pattern id={checkId} width="6" height="6" patternUnits="userSpaceOnUse">
@@ -279,7 +280,7 @@ export default function AnimalBuddy({ animal, attire = 'none', pose = 'wave', wi
         </svg>
       </div>
       {giggling && (
-        <span key={hop} className="buddy-giggle-word">{GIGGLE_WORDS[hop % GIGGLE_WORDS.length]}</span>
+        <span key={`word-${hop}`} className="buddy-giggle-word">{GIGGLE_WORDS[hop % GIGGLE_WORDS.length]}</span>
       )}
     </div>
   );
