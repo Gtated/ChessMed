@@ -648,7 +648,7 @@ export interface BotStrength {
   slipChance: number;
   slipMargin: number;
   /** On a slip, pick ANY move within slipMargin at random (real beginner blunders, e.g. hanging a piece),
-   *  instead of the best-looking one in that range. Only the two easiest bots use it. */
+   *  instead of the best-looking one in that range. Only the three easiest bots use it. */
   slipRandom?: boolean;
   /** How many opening-book plies to use. */
   bookPlies: number;
@@ -659,14 +659,15 @@ export interface BotStrength {
  * rating shown in the app is NOT changed, only how well they play:
  *  - Bunny plays like a ~200 first-timer (7 Dec 2026, owner's request; was ~400-500): most moves are
  *    random, it hangs pieces, even the queen, and misses captures. The app still shows the old rating.
- *  - Fox plays like a ~600-800 player (sees simple threats, still blunders now and then).
+ *  - 7 Dec 2026 (owner's request): Fox, Bear, Eagle and Lion each play ~600 below their shown rating
+ *    (Fox ~500, Bear ~800, Eagle ~1150, Lion ~1550). The shown ratings (CHESS_AI_LEVELS) are NOT changed.
  */
 export const BOT_STRENGTH: Record<1 | 2 | 3 | 4 | 5, BotStrength> = {
   1: { depth: 1, timeMs: 200, noise: 250, slipChance: 0.75, slipMargin: 1000, slipRandom: true, bookPlies: 0 }, // Bunny plays ~200
-  2: { depth: 2, timeMs: 400, noise: 80, slipChance: 0.22, slipMargin: 300, slipRandom: true, bookPlies: 2 }, // Fox plays ~600-800
-  3: { depth: 4, timeMs: 900, noise: 15, slipChance: 0.03, slipMargin: 70, bookPlies: 6 }, // Bear ~1400
-  4: { depth: 6, timeMs: 1500, noise: 0, slipChance: 0, slipMargin: 0, bookPlies: 8 }, // Eagle ~1750
-  5: { depth: 64, timeMs: 2600, noise: 0, slipChance: 0, slipMargin: 0, bookPlies: 10 }, // Lion ~2150
+  2: { depth: 1, timeMs: 250, noise: 110, slipChance: 0.35, slipMargin: 400, slipRandom: true, bookPlies: 2 }, // Fox plays ~500 (shown 1100)
+  3: { depth: 2, timeMs: 450, noise: 60, slipChance: 0.15, slipMargin: 250, slipRandom: true, bookPlies: 4 }, // Bear plays ~800 (shown 1400)
+  4: { depth: 3, timeMs: 700, noise: 35, slipChance: 0.08, slipMargin: 150, bookPlies: 6 }, // Eagle plays ~1150 (shown 1750)
+  5: { depth: 5, timeMs: 1200, noise: 10, slipChance: 0.02, slipMargin: 50, bookPlies: 8 }, // Lion plays ~1550 (shown 2150)
 };
 
 const BOOK: string[][] = [
