@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tale of Checkmate</title>
+<style>
+/* VOICE: warm bedtime storybook for 5–10 year olds, inside the app's dark night palette
+   IDEA: a pop-up storybook that opens into a living chessboard kingdom
+   PICTURE: the film frame itself, full width, pieces as little actors with eyes
+   COLOUR and TYPE: app night navy, grass green land, gold for royalty, one alarm red; Baloo 2 (Latin + Devanagari)
+   LAYOUT: phone-shaped player: film on top, Lion narrator + caption, then controls */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f6,#05070d);--ink:light-dark(#0f172a,#e2e8f0);--frame:#090d16;--gold:#fbbf24;--red:#ef4444;--green:#22c55e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0b1220;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>text{font-family:"Baloo 2",system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}#play{display:none}.film{position:fixed;inset:0;background:#0b1220}.film svg{width:100%;height:100%}</style>
+<div class="film">
+    <svg id="sv" viewBox="0 0 360 440" role="img" aria-label="Animated story: the enemy King hides behind his Pawns, a Rook races to the back road and it is checkmate">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset=".6" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#fde68a" stop-opacity=".95"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+        <g id="eyes"><circle cx="-6" cy="0" r="4.2" fill="#fff"/><circle cx="6" cy="0" r="4.2" fill="#fff"/><circle class="pup" cx="-5.5" cy=".5" r="2.2" fill="#0f172a"/><circle class="pup" cx="6.5" cy=".5" r="2.2" fill="#0f172a"/></g>
+      </defs>
+      <!-- Scene 1: the King hides in his castle -->
+      <g id="s1">
+        <rect width="360" height="440" fill="url(#sky)"/>
+        <circle cx="70" cy="80" r="22" fill="#fde68a" opacity=".9"/>
+        <g id="sparkles" fill="#fde68a"></g>
+        <path d="M0 250 Q90 190 180 240 T360 225 V440 H0Z" fill="#14532d"/>
+        <g transform="translate(180 262) scale(1.4)">
+          <rect x="-46" y="-44" width="92" height="50" fill="#475569"/><rect x="-60" y="-70" width="24" height="76" fill="#334155"/><rect x="36" y="-70" width="24" height="76" fill="#334155"/>
+          <path d="M-60 -70h6v-7h6v7h6v-7h6v7" fill="#334155"/><path d="M36 -70h6v-7h6v7h6v-7h6v7" fill="#334155"/>
+          <path d="M-12 6v-26a12 12 0 0 1 24 0v26z" fill="#1e1b4b"/>
+          <line x1="0" y1="-44" x2="0" y2="-78" stroke="#94a3b8" stroke-width="2"/><path id="flag" d="M0 -78 q12 4 22 0 v12 q-10 4 -22 0z" fill="#0f172a"/>
+        </g>
+        <path d="M0 270 Q120 225 240 262 T360 255 V440 H0Z" fill="#166534"/>
+        <g id="land" transform="translate(180 330)"></g>
+        <g id="kingS" transform="translate(180 292)"><use href="#kingBk"/>
+          <g id="slp" opacity="0"><rect x="-11" y="-8" width="22" height="9" fill="#334155"/><path d="M-10 -3 q4 3 8 0 M2 -3 q4 3 8 0" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/></g>
+        </g>
+        <g transform="translate(140 318) scale(1.25)"><use href="#pawnBk"/></g>
+        <g transform="translate(180 322) scale(1.25)"><use href="#pawnBk"/></g>
+        <g transform="translate(220 318) scale(1.25)"><use href="#pawnBk"/></g>
+        <g id="zz" opacity="0" font-family="Baloo 2" font-weight="800" fill="#e0e7ff"><text x="206" y="252" font-size="16">z</text><text x="216" y="238" font-size="21">z</text><text x="228" y="220" font-size="27">Z</text></g>
+      </g>
+      <!-- Scenes 2-5: the board -->
+      <g id="s3" opacity="0">
+        <rect width="360" height="440" fill="#0b1220"/>
+        <g id="cam">
+          <g id="board"></g>
+          <g id="zone"></g>
+          <line id="beam" x1="40" y1="80" x2="40" y2="80" stroke="#ef4444" stroke-width="6" stroke-linecap="round" opacity="0"/>
+          <g id="looks" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none">
+            <path id="lkL" opacity="0" d="M258 80 H240 m6 -6 l-6 6 l6 6"/>
+            <path id="lkR" opacity="0" d="M302 80 H320 m-6 -6 l6 6 l-6 6"/>
+            <path id="lkF" opacity="0" d="M280 102 V116 m-6 -6 l6 6 l6 -6"/>
+          </g>
+          <g id="kingB" transform="translate(280 82)"><use href="#kingBk"/><g id="sweat" opacity="0"><path d="M16 -24 q4 7 0 10 q-4 -3 0 -10z" fill="#7dd3fc"/></g></g>
+          <g id="pw1" transform="translate(240 122)"><use href="#pawnBk"/><text id="q1" y="-26" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="#fde047" opacity="0">?</text></g>
+          <g id="pw2" transform="translate(280 122)"><use href="#pawnBk"/><text id="q2" y="-26" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="#fde047" opacity="0">?</text></g>
+          <g id="pw3" transform="translate(320 122)"><use href="#pawnBk"/><text id="q3" y="-26" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="#fde047" opacity="0">?</text></g>
+          <g id="rook" transform="translate(40 362)">
+            <circle id="halo" r="30" fill="url(#glow)" opacity="0"/>
+            <g id="spd" opacity="0" stroke="#fde68a" stroke-width="3" stroke-linecap="round"><line x1="-8" y1="26" x2="-8" y2="48"/><line x1="0" y1="24" x2="0" y2="56"/><line x1="8" y1="26" x2="8" y2="48"/></g>
+            <g id="rookBody"><use href="#rookW"/></g>
+          </g>
+          <g id="conf" opacity="0"></g>
+        </g>
+        <g id="shout" transform="translate(180 250)" opacity="0">
+          <g transform="scale(1.35)"><path d="M-78 -30 L-60 -48 L-30 -36 L0 -56 L26 -36 L58 -50 L70 -24 L86 -6 L64 10 L72 34 L38 26 L12 46 L-14 26 L-50 36 L-58 12 L-86 2 Z" fill="#fde047" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/></g>
+          <text x="0" y="10" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="30" fill="#b91c1c">CHECKMATE!</text>
+        </g>
+      </g>
+      <!-- Scene 6: definition card -->
+      <g id="s6" opacity="0">
+        <rect width="360" height="440" fill="#0b1220"/>
+        <g id="card" transform="translate(180 215)">
+          <rect x="-140" y="-150" width="280" height="312" rx="28" fill="#fff"/>
+          <g transform="translate(-55 -66) scale(1.3)">
+            <path d="M-12 -24 Q-30 -26 -26 -10 Q-22 2 -12 0" fill="none" stroke="#b45309" stroke-width="4"/><path d="M12 -24 Q30 -26 26 -10 Q22 2 12 0" fill="none" stroke="#b45309" stroke-width="4"/>
+            <path d="M-18 -30 H18 V-12 Q18 10 0 12 Q-18 10 -18 -12Z" fill="#fbbf24" stroke="#b45309" stroke-width="3"/>
+            <rect x="-4" y="12" width="8" height="10" fill="#f59e0b"/><rect x="-15" y="22" width="30" height="8" rx="3" fill="#b45309"/>
+            <path d="M0 -24 L3 -17 L10 -16 L5 -11 L6 -4 L0 -8 L-6 -4 L-5 -11 L-10 -16 L-3 -17Z" fill="#fff7d6"/>
+          </g>
+          <g transform="translate(30 -60) scale(1.15) rotate(90 0 18)"><use href="#kingBk"/></g>
+          <text id="defT" x="0" y="36" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="44" fill="#0f172a">Checkmate</text>
+          <text id="defS" x="0" y="70" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="18" fill="#475569">The King is in check</text>
+          <text id="defS2" x="0" y="94" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="18" fill="#475569">and has no escape!</text>
+          <g id="play" transform="translate(0 128)"><rect x="-90" y="-22" width="180" height="44" rx="14" fill="#22c55e"/><text id="playT" y="8" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="#052e16">Let's play ▶</text></g>
+        </g>
+      </g>
+      <!-- Book covers -->
+      <g id="covers">
+        <g id="cl"><rect width="180" height="440" fill="#7c2d12"/><rect x="12" y="12" width="156" height="416" rx="10" fill="none" stroke="#fbbf24" stroke-width="3"/></g>
+        <g id="cr"><rect x="180" width="180" height="440" fill="#7c2d12"/><rect x="192" y="12" width="156" height="416" rx="10" fill="none" stroke="#fbbf24" stroke-width="3"/></g>
+        <text id="coverT" x="180" y="215" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="34" fill="#fde68a">The Tale of</text>
+        <text id="coverT2" x="180" y="258" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="40" fill="#fbbf24">CHECKMATE</text>
+      </g>
+      <!-- piece symbols (drawn after use, resolved by id) -->
+      <defs>
+        <g id="kingW"><ellipse cx="0" cy="18" rx="19" ry="6" fill="#00000040"/><rect x="-17" y="10" width="34" height="8" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="5" width="28" height="6" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-11 5 L-8 -12 H8 L11 5Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-11" y="-16" width="22" height="5" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-9 -16 L-14 -29 Q0 -33 14 -29 L9 -16Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-2.5" y="-43" width="5" height="14" rx="1" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-7.5" y="-39" width="15" height="5" rx="1" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><g transform="translate(0 -3)"><use href="#eyes"/></g></g>
+        <g id="kingBk"><ellipse cx="0" cy="18" rx="19" ry="6" fill="#00000040"/><rect x="-17" y="10" width="34" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="5" width="28" height="6" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-11 5 L-8 -12 H8 L11 5Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-11" y="-16" width="22" height="5" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-9 -16 L-14 -29 Q0 -33 14 -29 L9 -16Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-2.5" y="-43" width="5" height="14" rx="1" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-7.5" y="-39" width="15" height="5" rx="1" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><g id="kEyes" transform="translate(0 -3)"><circle cx="-6" cy="0" r="4.2" fill="#fff"/><circle cx="6" cy="0" r="4.2" fill="#fff"/><circle id="kp1" cx="-7" cy=".5" r="2.2" fill="#0f172a"/><circle id="kp2" cx="5" cy=".5" r="2.2" fill="#0f172a"/></g></g>
+        <g id="rookW"><ellipse cx="0" cy="16" rx="16" ry="6" fill="#00000040"/><path d="M-13 14 L-10 -8 H10 L13 14Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M-13 -8 V-20 H-7 V-15 H-2 V-20 H2 V-15 H7 V-20 H13 V-8Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><line x1="10" y1="-20" x2="10" y2="-38" stroke="#78350f" stroke-width="2"/><path d="M10 -38 q10 3 16 0 v9 q-7 3 -16 0z" fill="#ef4444"/><circle cx="-5" cy="1" r="4" fill="#fff"/><circle cx="5" cy="1" r="4" fill="#fff"/><circle cx="-4" cy="1.5" r="2" fill="#0f172a"/><circle cx="6" cy="1.5" r="2" fill="#0f172a"/><g id="lids"><rect x="-10" y="-4" width="20" height="5" fill="#f8fafc"/></g></g>
+        <g id="pawnBk"><ellipse cx="0" cy="14" rx="13" ry="5" fill="#00000040"/><path d="M-11 12 Q-8 -2 -5 -4 H5 Q8 -2 11 12Z" fill="#334155" stroke="#0f172a" stroke-width="2"/><circle cx="0" cy="-10" r="9" fill="#334155" stroke="#0f172a" stroke-width="2"/><circle cx="-3.5" cy="-10" r="3" fill="#fff"/><circle cx="3.5" cy="-10" r="3" fill="#fff"/><circle cx="-3" cy="-10" r="1.5" fill="#0f172a"/><circle cx="4" cy="-10" r="1.5" fill="#0f172a"/><ellipse cx="0" cy="-3" rx="3" ry="2.4" fill="#0f172a"/></g>
+      </defs>
+    </svg>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
+const mk=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e};
+for(let i=0;i<12;i++){const a=i*Math.PI/6;mk('circle',{cx:50+36*Math.cos(a),cy:52+36*Math.sin(a),r:13},$('mane'))}
+const land=$('land');for(let r=0;r<6;r++)for(let f=0;f<8;f++){const w=22+r*7,x0=-(w*8)/2;mk('rect',{x:x0+f*w,y:r*17,width:w+.5,height:17.5,fill:(r+f)%2?'#a3e635':'#4d7c0f'},land)}
+const bd=$('board');for(let r=0;r<8;r++)for(let f=0;f<8;f++)mk('rect',{x:20+f*40,y:60+r*40,width:40,height:40,fill:(r+f)%2?'#769656':'#eeeed2'},bd);
+mk('rect',{x:20,y:60,width:320,height:320,fill:'none',stroke:'#1e293b','stroke-width':4,rx:4},bd);
+const STAR=[[96,120],[250,110],[120,250],[260,240],[80,180],[290,175],[150,100],[210,95],[110,300],[270,300],[180,80],[60,240],[300,130],[200,270]];
+STAR.forEach(([x,y],i)=>mk('path',{id:'st'+i,d:'M0 -7 L2 -2 L7 0 L2 2 L0 7 L-2 2 L-7 0 L-2 -2Z',transform:`translate(${x} ${y})`,opacity:0},$('sparkles')));
+
+/* ---- tiny seekable timeline: every frame is computed from the time, so it can sync to Lion's voice ---- */
+const E={sineInOut:p=>-(Math.cos(Math.PI*p)-1)/2,sineOut:p=>Math.sin(p*Math.PI/2),p2InOut:p=>p<.5?2*p*p:1-(-2*p+2)**2/2,p2Out:p=>1-(1-p)**2,lin:p=>p,
+  back:(k=1.7)=>p=>1+(k+1)*(p-1)**3+k*(p-1)**2};
+const T=[];const tw=(ids,t,d,to,o={})=>[].concat(ids).forEach((id,i)=>T.push({id,t:t+(o.stagger||0)*i,d,to,from:o.from||{},ease:o.ease||E.sineInOut,rep:o.rep||0,yoyo:!!o.yoyo,imm:!!o.imm,ox:o.ox||0,oy:o.oy||0,attr:!!o.attr}));
+const base={};const st={};
+const ids=new Set();
+function reset(){for(const id of ids){const el=$(id);if(!(id in base))base[id]={tf:el.getAttribute('transform')||'',o:+(el.getAttribute('opacity')??1)};st[id]={x:0,y:0,s:1,sx:1,sy:1,r:0,o:base[id].o,ox:0,oy:0,a:{}}}}
+function render(){for(const id of ids){const el=$(id),v=st[id];el.setAttribute('transform',`${base[id].tf} translate(${v.x} ${v.y}) translate(${v.ox} ${v.oy}) rotate(${v.r}) scale(${v.sx*v.s} ${v.sy*v.s}) translate(${-v.ox} ${-v.oy})`);el.setAttribute('opacity',v.o);for(const k in v.a)el.setAttribute(k,v.a[k])}}
+function seek(time){reset();
+  for(const w of T){const v=st[w.id];const before=time<w.t;if(before&&!w.imm)continue;
+    if(w.ox||w.oy){v.ox=w.ox;v.oy=w.oy}
+    let p=before?0:(time-w.t)/w.d;const cycles=w.rep+1;let k=Math.min(Math.floor(p),cycles-1);let q=p>=cycles?1:p-k;if(p>=cycles){k=cycles-1;q=1}
+    if(w.yoyo&&k%2===1)q=1-q;const e=w.ease(Math.max(0,Math.min(1,q)));
+    for(const key in w.to){const isA=w.attr;const cur=isA?(v.a[key]??+($(w.id).getAttribute(key))):v[key];
+      const from=key in w.from?w.from[key]:(w['f_'+key]??=cur);const val=from+(w.to[key]-from)*e;if(isA)v.a[key]=val;else v[key]=val}}
+  render();}
+const reg=()=>T.forEach(w=>ids.add(w.id));
+
+const LINES_REF={en:["The enemy King hid in his castle, behind his own Pawns.","He thought he was safe.","Then my Rook raced along the back road. Watch!","The King looked left, right and forward.","His own Pawns blocked every path!","Nobody could stop the Rook or capture it.","This is called “checkmate”, and checkmate wins the whole game!"],
+hi:["दुश्मन का King अपने किले में, अपने ही Pawns के पीछे छिप गया।","उसे लगा कि वो सुरक्षित है।","तभी मेरा Rook पीछे वाली सड़क पर दौड़ पड़ा। देखिए!","King ने बाएँ देखा, दाएँ देखा, आगे देखा।","उसके अपने ही Pawns ने हर रास्ता रोक रखा था!","कोई Rook को रोक नहीं पाया, न ही उसे capture कर पाया।","इसे कहते हैं “checkmate”, और checkmate से पूरा game जीता जाता है!"]};
+const CARD={en:['Checkmate','The King is in check','and has no escape!',"Let's play ▶"],hi:['Checkmate','King check में है','और बचने का कोई रास्ता नहीं!','चलिए खेलें ▶']};
+const STARTS=[0,4.5,7.5,12,15.5,18.5,22],TALKEND=26.5,END=31.6;let lang='en',cur=-1;
+const setCard=()=>{$('defT').textContent=CARD[lang][0];$('defS').textContent=CARD[lang][1];$('defS2').textContent=CARD[lang][2];$('playT').textContent=CARD[lang][3]};setCard();
+/* zone squares the King could run to: f8 h8 f7 g7 h7 */
+[[220,60],[300,60],[220,100],[260,100],[300,100]].forEach(([x,y],i)=>{const g=mk('g',{id:'z'+i,opacity:0},$('zone'));mk('rect',{x:x+2,y:y+2,width:36,height:36,rx:6,fill:'#ef4444','fill-opacity':.55},g);mk('path',{d:`M${x+12} ${y+12} l16 16 m0 -16 l-16 16`,stroke:'#fff','stroke-width':4,'stroke-linecap':'round'},g)});
+const CC=['#fbbf24','#22c55e','#38bdf8','#f472b6','#a78bfa','#fb923c'];for(let i=0;i<26;i++)mk('rect',{id:'c'+i,x:14+(i*53)%330,y:-12,width:8,height:12,rx:2,fill:CC[i%6]},$('conf'));
+
+/* 1 the book opens: the King hides behind his Pawns */
+tw(['coverT','coverT2'],.4,.4,{o:0});
+tw('cl',.6,1.2,{sx:0},{ox:0,oy:220,ease:E.p2InOut});tw('cr',.6,1.2,{sx:0},{ox:360,oy:220,ease:E.p2InOut});
+tw('s1',0,7.5,{s:1},{from:{s:1.15},ox:180,oy:300,ease:E.sineOut,imm:true});
+STAR.forEach((_,i)=>tw('st'+i,.5+i*.2,.8,{o:.8},{from:{o:0},rep:5,yoyo:true}));
+tw('kingS',2.2,.5,{y:14,s:.92},{from:{y:0,s:1},ox:0,oy:18,ease:E.back(2)});
+tw(['kp1','kp2'],2.8,.3,{x:-2},{from:{x:0},rep:3,yoyo:true});
+/* 2 he thinks he is safe: falls asleep */
+tw('kingS',4.6,.6,{y:6,s:1},{from:{y:14,s:.92},ox:0,oy:18});
+tw('slp',5.1,.3,{o:1},{from:{o:0}});
+tw('zz',5.4,1.8,{o:1,y:-12},{from:{o:0,y:6},ease:E.lin});
+/* 3 the Rook races to the back road */
+tw('s1',7.3,.5,{o:0});tw('s3',7.3,.5,{o:1});
+tw('spd',8,.2,{o:1},{from:{o:0}});tw('spd',9.9,.3,{o:0},{from:{o:1}});
+tw('rook',8,2,{y:-280},{ease:E.p2InOut});
+tw('rookBody',8,.14,{y:-7,r:7},{rep:13,yoyo:true});
+tw('beam',10.25,.1,{o:.9},{from:{o:0}});tw('conf',23.1,.1,{o:1},{from:{o:0}});
+tw('beam',10.3,1,{x2:262},{attr:true,from:{x2:40},ease:E.p2Out});
+tw('kEyes',11,.25,{s:1.25},{from:{s:1}});
+tw('sweat',11.2,.6,{o:1,y:8},{from:{o:0,y:0},rep:1,yoyo:true});
+/* 4 he looks left, right and forward */
+tw('cam',12,1,{s:1.6,x:-268,y:60},{from:{s:1,x:0,y:0},ease:E.p2InOut});
+tw(['kp1','kp2'],13,.25,{x:-2.5},{from:{x:0}});tw('lkL',13,.25,{o:1},{from:{o:0}});
+tw(['kp1','kp2'],13.8,.3,{x:2.5},{from:{x:-2.5}});tw('lkR',13.8,.25,{o:1},{from:{o:0}});
+tw(['kp1','kp2'],14.6,.3,{x:0,y:2},{from:{x:2.5,y:0}});tw('lkF',14.6,.25,{o:1},{from:{o:0}});
+/* 5 his own Pawns block every path */
+tw(['lkL','lkR','lkF'],15.5,.3,{o:0},{from:{o:1}});
+['z0','z1','z2','z3','z4'].forEach((id,i)=>{const c=[[240,80],[320,80],[240,120],[280,120],[320,120]][i];tw(id,15.7+i*.3,.35,{o:1,s:1},{from:{o:0,s:.5},ox:c[0],oy:c[1],ease:E.back(2.5)})});
+tw(['pw1','pw2','pw3'],16.4,.12,{r:8},{from:{r:-8},ox:0,oy:14,rep:5,yoyo:true,stagger:.1});
+tw(['pw1','pw2','pw3'],17.2,.1,{r:0},{from:{r:8},ox:0,oy:14});
+tw(['kp1','kp2'],16,.3,{y:0},{from:{y:2}});
+/* 6 nobody can stop or capture the Rook */
+tw('cam',18.5,.9,{s:1,x:0,y:0},{from:{s:1.6,x:-268,y:60},ease:E.p2InOut});
+tw('halo',19.3,.5,{o:1,s:1.3},{from:{o:0,s:.8},rep:5,yoyo:true});
+tw(['q1','q2','q3'],19.8,.35,{o:1,y:0},{from:{o:0,y:8},ease:E.back(2),stagger:.15});
+tw('rookBody',20.4,.2,{y:-10},{from:{y:0},rep:3,yoyo:true,ease:E.p2Out});
+/* 7 checkmate: the King falls, everyone cheers */
+tw(['q1','q2','q3'],22,.2,{o:0},{from:{o:1}});
+tw('kingB',22.3,.8,{r:90},{from:{r:0},ox:14,oy:18,ease:E.p2In||E.p2InOut});
+tw('shout',23,.45,{o:1,s:1},{from:{o:1,s:0},ease:E.back(3)});
+tw('cam',23.1,.05,{x:7},{from:{x:0},rep:9,yoyo:true,ease:E.lin});
+for(let i=0;i<26;i++)tw('c'+i,23.2+(i%9)*.12,2.4+(i%4)*.3,{y:470,r:360*(i%2?1:-1)},{from:{y:0,r:0},ox:18+(i*53)%330,oy:-6,ease:E.lin});
+/* 8 the definition card */
+tw('s3',26.2,.5,{o:0});tw('s6',26.2,.5,{o:1});
+tw('card',26.4,.7,{y:0,s:1},{from:{y:120,s:.7},ease:E.back(1.8),imm:true});
+tw('play',28.6,.5,{s:1},{from:{s:0},ease:E.back(3),imm:true});
+tw('play',29.3,.5,{s:1.08},{from:{s:1},rep:3,yoyo:true});
+reg();
+
+/* ---- app API: the app owns the audio and the clock ----
+   FILM.starts = film time (s) where each caption line's scene begins; FILM.talkEnd = film time when the last line's scene ends;
+   FILM.end = film length. The app maps voice time to film time (see the prompt) and calls filmSeek(t) every frame. */
+window.FILM={starts:STARTS,talkEnd:TALKEND,end:END};
+window.filmSeek=x=>seek(Math.max(0,Math.min(END,x)));
+window.filmSetLang=l=>{lang=l==='hi'?'hi':'en';setCard();document.documentElement.lang=lang};
+window.addEventListener('message',e=>{const d=e.data||{};if(d.type==='seek')filmSeek(d.t);if(d.type==='lang')filmSetLang(d.lang)});
+seek(0);
+try{parent.postMessage({type:'filmReady',film:window.FILM},'*')}catch(_){}
+}
+</script>
+</body>
+</html>

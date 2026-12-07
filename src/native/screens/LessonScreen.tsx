@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Chess, type Square } from 'chess.js';
-import { X, Lightbulb, ChevronRight, Star, CheckCircle2 } from 'lucide-react';
+import { X, Lightbulb, ChevronRight, Star, CheckCircle2, Play } from 'lucide-react';
 import ChessBoard, { type BoardShape } from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
@@ -15,6 +15,8 @@ import { playSfx, preloadSfx, stopSfx } from '../sfx';
 import { LESSONS, LESSON_LINES, type BoardHint, type Lesson, type LessonStep } from '../lessonData';
 import type { BotAnimal } from '../animalVoices';
 import { readLessonProgress, saveLessonProgress } from '../course';
+import { STORY_FILMS } from '../storyFilms';
+import StoryFilmPlayer from '../StoryFilm';
 import '../arena.css';
 
 /**
@@ -30,6 +32,9 @@ import '../arena.css';
  *  - Stars: 3 = no hint and nothing shown, 2 = hints but nothing shown, 1 = an answer was shown.
  *  - XP: same rule as Chess Basics (+10 XP per star, first finish or more stars than before, signed-in only).
  *  - Progress on the phone: localStorage 'cm_lesson_progress' (course.ts). Leaving keeps the step.
+ *  - Story films (storyFilms.ts, StoryFilm.tsx): a lesson with a film plays it INSTEAD of its first steps (covers) when it
+ *    starts from the beginning, then the board starts at the first step not covered. A resumed lesson skips the film.
+ *    "Story" in the header plays it again and returns to the same step. If the film can't load, the old steps play.
  */
 export default function LessonScreen() {
   const { lessonId = '' } = useParams();
@@ -102,16 +107,24 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   const teacher = lesson.teacher;
   const lines = lesson.feedback ?? LESSON_LINES; // the teacher's own praise / hint / show lines
 
-  // Where to start: the saved step, or step 1 for a new or finished (replayed) lesson.
+  const story = STORY_FILMS[lesson.id];
+  // Steps the film tells (always the first ones); the board starts after them.
+  const storySkip = story && steps.slice(0, story.covers.length).map((s) => s.id).join() === story.covers.join() && story.covers.length < steps.length
+    ? story.covers.length : 0;
+
+  // Where to start: the saved step, or step 1 for a new or finished (replayed) lesson (with a film: the film, then the
+  // first step it doesn't cover).
   const initial = useMemo(() => {
     const saved = readLessonProgress()[lesson.id];
-    if (saved && !saved.finished) {
-      return { idx: Math.min(Math.max(0, saved.step || 0), steps.length - 1), usedHint: !!saved.usedHint, shown: !!saved.shown };
+    if (saved && !saved.finished && (saved.step || 0) > 0) {
+      return { idx: Math.min(Math.max(0, saved.step || 0), steps.length - 1), usedHint: !!saved.usedHint, shown: !!saved.shown, film: false };
     }
-    return { idx: 0, usedHint: false, shown: false };
-  }, [lesson.id, steps.length]);
+    const keep = saved && !saved.finished; // saved at step 1: keep its hint flags
+    return { idx: storySkip, usedHint: !!(keep && saved.usedHint), shown: !!(keep && saved.shown), film: storySkip > 0 };
+  }, [lesson.id, steps.length, storySkip]);
 
   const [idx, setIdx] = useState(initial.idx);
+  const [showFilm, setShowFilm] = useState(initial.film);
   const step = steps[idx];
   const usedHintRef = useRef(initial.usedHint);
   const shownRef = useRef(initial.shown);
@@ -165,7 +178,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
 
   // New step: reset everything, then the teacher says the line (and a learn step plays its demo move after).
   useEffect(() => {
-    if (done) return;
+    if (done || showFilm) return;
     const my = ++tokenRef.current;
     timers.current.forEach((t) => window.clearTimeout(t));
     timers.current = [];
@@ -189,7 +202,18 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
       }, 500);
     }, 450);
     return () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
-  }, [idx]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [idx, showFilm]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** The film ended (Let's play / Skip), or it couldn't load (watched=false): at the very start the old steps play. */
+  const filmDone = (watched: boolean) => {
+    if (!watched && idx === storySkip && !readLessonProgress()[lesson.id]?.step) setIdx(0);
+    setShowFilm(false);
+  };
+  const watchStory = () => {
+    haptics.light();
+    tokenRef.current++; stopAllVoices(); stopSfx();
+    setShowFilm(true);
+  };
 
   const resetBoard = () => { setBoardFen(step.fen); setBoardKey((k) => k + 1); setBusy(false); };
 
@@ -368,14 +392,22 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
         </button>
         <div className="flex-1 min-w-0">
           <h1 className="text-lg font-bold text-white leading-tight truncate">{lesson.title}</h1>
-          <p className="text-xs text-slate-400">{done ? 'Lesson complete' : `Step ${idx + 1} of ${steps.length}`}</p>
+          <p className="text-xs text-slate-400">{done ? 'Lesson complete' : showFilm ? 'Story time' : `Step ${idx + 1} of ${steps.length}`}</p>
           <div className="mt-1 h-1 rounded-full bg-slate-800 overflow-hidden">
             <div className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-300 transition-all duration-500" style={{ width: `${progressPct}%` }} />
           </div>
         </div>
+        {storySkip > 0 && !done && !showFilm && (
+          <button onClick={watchStory} aria-label="Watch the story again" className="native-press shrink-0 h-9 px-2.5 rounded-full bg-slate-900 border border-slate-700 text-xs font-bold text-amber-300 flex items-center gap-1">
+            <Play className="w-3.5 h-3.5 fill-amber-300" /> Story
+          </button>
+        )}
         <AnimalMuteButton />
       </header>
 
+      {showFilm && story ? (
+        <StoryFilmPlayer story={story} animal={teacher} onDone={filmDone} />
+      ) : (<>
       {/* Teacher + speech bubble */}
       <div className="mx-4 mt-1 flex items-start gap-2">
         <button onClick={done ? undefined : replayLine} aria-label="Hear it again" className="native-press shrink-0 -ml-1">
@@ -429,8 +461,10 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
         </>
       )}
 
+      </>)}
+
       {/* Answer area above the tab bar */}
-      {!done && (
+      {!done && !showFilm && (
         <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
           <div className="pb-2 space-y-2">
             {step.quiz?.kind === 'buttons' && (

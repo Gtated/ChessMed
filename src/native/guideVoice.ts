@@ -257,6 +257,31 @@ export async function playLessonLine(id: string, animal: BotAnimal, text: string
   return true;
 }
 
+// ---- Story films (StoryFilm.tsx, storyFilms.ts) ---------------------------------------------------------
+/** The language a story film is told in: Hindi when the animals speak Hindi and EVERY covered clip has a Hindi
+ *  recording (same rule as playLessonLine), otherwise English. Captions and cues follow it. */
+export function storyLang(ids: string[]): 'en' | 'hi' {
+  return voiceLang() === 'hi' && ids.every((id) => HI_LESSON_CLIPS.has(id) && HINDI_LESSON_LINES[id]) ? 'hi' : 'en';
+}
+
+/** True when every covered clip exists in that language. */
+export function storyClipsExist(ids: string[], lang: 'en' | 'hi'): boolean {
+  return ids.every((id) => (lang === 'hi' ? HI_LESSON_CLIPS.has(id) : LESSON_CLIPS.has(id)));
+}
+
+/**
+ * Plays one lesson clip for a story film on the shared player (Lion's mouth moves with it), WITHOUT the speech
+ * bubble (the film screen shows its own caption). Resolves to the audio element while it is playing, or null when
+ * voices are off or it can't play. mine() turns false once anything else stops or replaces it (mute, back, a new line).
+ */
+export async function playStoryClip(id: string, lang: 'en' | 'hi'): Promise<{ audio: HTMLAudioElement; mine: () => boolean } | null> {
+  if (!voicesOn()) return null;
+  stopAllVoices();
+  if (!(await playVoiceClip(lang === 'hi' ? `/audio/hi/lessons/${id}.mp3` : `/audio/lessons/${id}.mp3`))) return null;
+  const my = gen;
+  return { audio: audioEl(), mine: () => gen === my };
+}
+
 /** Says several guide lines one after another (stops if something else starts talking). */
 export async function playGuides(ids: string[], opts: { once?: boolean } = {}): Promise<void> {
   for (let k = 0; k < ids.length; k++) {
