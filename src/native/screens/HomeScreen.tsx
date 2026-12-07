@@ -10,7 +10,8 @@ import { useQuizDoneToday } from '../dailyQuiz';
 import type { ActivityLog } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Avatar, Skeleton } from '../ui';
-import { istCountdown, istDayKey, istDaysBetween, toDate } from '../time';
+import { istCountdown, istDayKey, toDate } from '../time';
+import { isStreakAlive } from '../streakRule';
 import { freezesOf, MAX_FREEZES, streakDayMarks, type FreezeFields } from '../streakFreeze';
 import { nextStreakMilestone } from '../progress';
 import { PlayerName, TitleBadge, nextTitle } from '../titles';
@@ -115,7 +116,7 @@ export default function HomeScreen() {
 
   // ---- Streak ----
   // Play every IST day: alive while the last activity was today or yesterday; it breaks at 12 AM IST.
-  const streakAlive = (p?.streak ?? 0) > 0 && !!lastQuiz && istDaysBetween(lastQuiz, now) <= 1;
+  const streakAlive = isStreakAlive(p, now); // shared rule: streakRule.ts (same as the Streaks board + widget)
   const streak = streakAlive ? p!.streak : 0;
   const milestone = nextStreakMilestone(streak);
   // This IST week, Monday to Sunday. A day is lit if it falls inside the latest streak run (even one that has

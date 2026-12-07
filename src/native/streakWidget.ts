@@ -1,12 +1,13 @@
 /**
  * App-only: keeps the Android home-screen streak widget up to date (native side:
  * android/app/src/main/java/com/chessmed/twa/StreakWidget*.java). The widget works out "alive / done today"
- * itself from the streak and the time of the last daily quiz, using the same India-time daily rule as HomeScreen (breaks at 12 AM IST after a missed day).
+ * itself from the streak and the time of the last streak activity, using the shared rule in streakRule.ts
+ * (isStreakAlive: the same one Home and the Streaks board use; breaks at 12 AM IST after a missed day).
  * Calls fail quietly on builds without the native plugin.
  */
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { UserProfile } from '../types/chessPlay';
-import { toDate } from './time';
+import { lastStreakActivity } from './streakRule';
 import type { FreezeFields } from './streakFreeze';
 
 interface StreakWidgetPlugin {
@@ -26,7 +27,9 @@ let lastSent = '';
 export function syncStreakWidget(profile: UserProfile | null | undefined): void {
   const data = {
     streak: profile?.streak ?? 0,
-    lastQuizMs: toDate(profile?.lastQuizAttempt)?.getTime() ?? 0,
+    // Same inputs as isStreakAlive() (streakRule.ts); the native renderer applies that same rule at draw time,
+    // so it stays right after midnight even while the app is closed.
+    lastQuizMs: lastStreakActivity(profile)?.getTime() ?? 0,
     signedIn: !!profile,
     // IST days covered by a Streak Freeze, as comma-separated day numbers (days since 1 Jan 1970).
     frozenDays: ((profile as FreezeFields | null | undefined)?.streakFreezeDays || [])

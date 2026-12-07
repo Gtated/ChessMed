@@ -5,18 +5,18 @@
  * after that Firestore only sends the players whose data changed, so XP and positions update live.
  * The listener is shared and stays open for a short while after the last screen closes, so going
  * Ranks -> Hall of Fame -> back does not read everything again.
- * Ranking rules are the website's own (`mergeWithMockLegends`) and the streak rules from streakBoard.ts.
+ * Ranking rules are the website's own (`mergeWithMockLegends`). The Streaks board is NOT built here: it has its
+ * own query sorted by streak (streakBoard.ts), so it is never cut off by this unsorted limit(1000) read.
  */
 import { collection, limit, onSnapshot, query } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { getIstTodayStr, mergeWithMockLegends } from '../lib/chessFirebase';
+import { mergeWithMockLegends } from '../lib/chessFirebase';
 import type { UserProfile } from '../types/chessPlay';
-import { hasActiveStreak } from './streakBoard';
 import { TITLES, topTitle, type TitleId } from './titles';
 
 /** Hall of Fame: real players with a title, one group per title, highest title first (Super GM ... CM). */
 export type FameGroup = { id: TitleId; players: UserProfile[] };
-export type LiveBoards = { global: UserProfile[]; daily: UserProfile[]; streak: UserProfile[]; fame: FameGroup[] };
+export type LiveBoards = { global: UserProfile[]; daily: UserProfile[]; fame: FameGroup[] };
 
 /** Every real player under their HIGHEST title only, sorted by XP inside each title. */
 export function buildFame(users: UserProfile[]): FameGroup[] {
@@ -32,10 +32,6 @@ export function buildFame(users: UserProfile[]): FameGroup[] {
 }
 
 export function buildBoards(users: UserProfile[]): LiveBoards {
-  const today = getIstTodayStr();
-  const streak = users
-    .filter((p) => hasActiveStreak(p, today))
-    .sort((a, b) => (b.streak || 0) - (a.streak || 0) || (b.points || 0) - (a.points || 0));
   // The website's merge joins accounts with the SAME NAME into one row and can carry one account's title
   // onto the other (bug: a CM bought on one "Ganesh Tated" account showed on the other). Each row gets the
   // title of its own account back here, so a title only ever shows next to the account that owns it.
@@ -47,7 +43,6 @@ export function buildBoards(users: UserProfile[]): LiveBoards {
   return {
     global: ownTitles(mergeWithMockLegends(users, 'global')),
     daily: ownTitles(mergeWithMockLegends(users, 'daily', 5)),
-    streak,
     // Built from the raw play_users docs only, so sample "legend" players never appear in it.
     fame: buildFame(users),
   };

@@ -1,5 +1,5 @@
 import { useGuideIntro } from '../botVoice';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crown, Clock, Flame, Search, RefreshCw, X, WifiOff, Share2 } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
@@ -10,7 +10,8 @@ import { Avatar as PhotoAvatar, Skeleton } from '../ui';
 import { istCountdown } from '../time';
 import { shareAchievement } from '../share';
 import { PlayerName, topTitle } from '../titles';
-import { getStreakLeaderboard, hasActiveStreak } from '../streakBoard';
+import { getStreakLeaderboard, placeMe, STREAK_BOARD_LIMIT, type StreakBoard } from '../streakBoard';
+import { aliveStreak } from '../streakRule';
 import { subscribeLiveBoards, type FameGroup } from '../liveRanks';
 import { useNavigate } from 'react-router-dom';
 import { HallOfFameCard } from '../hallOfFameCard';
@@ -20,8 +21,8 @@ const PAGE = 30;
 
 const nameOf = (p: UserProfile) => p.fullName || p.username || 'Player';
 const xpOf = (p: UserProfile, tab: Tab) => (tab === 'daily' ? p.dailyXpEarned || 0 : p.points || 0);
-/** Active streak only (a streak whose last XP day is older than yesterday, India time, counts as 0). */
-const streakOf = (p: UserProfile) => (hasActiveStreak(p) ? p.streak : 0);
+/** Alive streak only (same rule as Home and the widget: streakRule.ts); a broken streak counts as 0. */
+const streakOf = (p: UserProfile) => aliveStreak(p);
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
 /** The number on the right of a row: XP, or "🔥 23 days" on the Streaks tab. */
@@ -45,6 +46,8 @@ export default function RanksScreen() {
   const { user, userProfile } = usePlayAuth();
   const [tab, setTab] = useState<Tab>('global');
   const [data, setData] = useState<Partial<Record<Tab, UserProfile[]>>>({});
+  // Streaks has its own sorted query (streakBoard.ts); `cutoff` says whether the top-300 read was cut off.
+  const [streakCutoff, setStreakCutoff] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
@@ -56,15 +59,22 @@ export default function RanksScreen() {
   const [live, setLive] = useState(false);
   const [liveKey, setLiveKey] = useState(0);
   const [fame, setFame] = useState<FameGroup[] | null>(null);
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
   const navigate = useNavigate();
 
   const load = useCallback(async (which: Tab, force = false) => {
     if (!force && data[which]) { setLoading(false); return; }
     setLoading(true); setFailed(false);
     try {
-      const list = which === 'daily' ? await getDailyXpLeaderboard()
-        : which === 'streak' ? ((await getStreakLeaderboard(force)) as UserProfile[])
-        : await getGlobalRatingLeaderboard();
+      let list: UserProfile[];
+      if (which === 'streak') {
+        const b: StreakBoard = await getStreakLeaderboard(force); // force = Refresh: skips the 5-minute cache
+        list = b.list as UserProfile[];
+        setStreakCutoff(b.cutoff);
+      } else {
+        list = which === 'daily' ? await getDailyXpLeaderboard() : await getGlobalRatingLeaderboard();
+      }
       setData((d) => ({ ...d, [which]: list || [] }));
     } catch {
       setFailed(true);
@@ -75,24 +85,44 @@ export default function RanksScreen() {
 
   useEffect(() => {
     const unsub = subscribeLiveBoards(
-      ({ global, daily, streak, fame: f }) => { setData({ global, daily, streak }); setFame(f); setLive(true); setFailed(false); setLoading(false); },
-      () => { setLive(false); load(tab, true); },
+      ({ global, daily, fame: f }) => {
+        setData((d) => ({ ...d, global, daily }));
+        setFame(f); setLive(true);
+        if (tabRef.current !== 'streak') { setFailed(false); setLoading(false); }
+      },
+      () => { setLive(false); if (tabRef.current !== 'streak') load(tabRef.current, true); },
       liveKey > 0,
     );
+    // Streaks isn't in the live listener: (re)load it here. After Refresh (liveKey > 0) skip the 5-minute cache.
+    if (tab === 'streak') load('streak', liveKey > 0);
     return () => { unsub(); setLive(false); };
     // eslint-disable-next-line
   }, [liveKey]);
-  // Before the first live snapshot (or if live fails), show the cached boards.
-  useEffect(() => { if (!live) load(tab); /* eslint-disable-next-line */ }, [tab]);
+  // Before the first live snapshot (or if live fails), show the cached boards. Streaks always loads its own query.
+  useEffect(() => { if (!live || tab === 'streak') load(tab); /* eslint-disable-next-line */ }, [tab]);
 
-  const refresh = () => { haptics.light(); setLoading(true); setFailed(false); setLiveKey((k) => k + 1); };
+  // Refresh: restarts the live boards and re-reads Streaks without the 5-minute cache (see the liveKey effect).
+  const refresh = () => {
+    haptics.light(); setLoading(true); setFailed(false);
+    if (tab !== 'streak') setData((d) => ({ ...d, streak: undefined })); // re-read Streaks next time it opens
+    setLiveKey((k) => k + 1);
+  };
   useEffect(() => {
     if (tab !== 'daily') return;
     const t = setInterval(() => setClock(istCountdown()), 20000);
     return () => clearInterval(t);
   }, [tab]);
 
-  const list = data[tab] ?? [];
+  // Streaks: my row comes from my own profile (what Home shows), slotted in even when I'm outside the loaded top
+  // list, so the board never shows a different streak for me than Home. `myBeyond` = below the top-300 read.
+  const streakPlaced = useMemo(() => {
+    const raw = data.streak;
+    if (tab !== 'streak' || !raw) return null;
+    const mine = user && userProfile ? ({ ...userProfile, uid: user.uid } as UserProfile) : null;
+    return placeMe(raw, streakCutoff, mine);
+  }, [tab, data.streak, streakCutoff, user, userProfile]);
+  const list = streakPlaced ? streakPlaced.list : data[tab] ?? [];
+  const myBeyond = !!streakPlaced?.beyond;
   const q = query.trim().toLowerCase();
   // Search matches name/username only — never e-mail or other private details.
   const filtered = useMemo(
@@ -205,7 +235,7 @@ export default function RanksScreen() {
               <p className="font-bold text-white truncate"><PlayerName user={userProfile} name={nameOf(userProfile)} /></p>
             </div>
             <div className="text-right">
-              <p className="text-xl font-extrabold text-green-500">{myIndex >= 0 ? `#${myIndex + 1}` : '—'}</p>
+              <p className="text-xl font-extrabold text-green-500">{myIndex >= 0 ? `#${myIndex + 1}` : tab === 'streak' && myBeyond ? `#${STREAK_BOARD_LIMIT}+` : '—'}</p>
               <p className="text-xs text-slate-400">{tab === 'streak' ? `🔥 ${days(streakOf(me!))}` : `${xpOf(me!, tab).toLocaleString()} XP`}</p>
             </div>
             {myIndex >= 0 && (
@@ -216,7 +246,7 @@ export default function RanksScreen() {
           </div>
         )}
         {user && userProfile && myIndex < 0 && !loading && !failed && (
-          <p className="mt-1.5 px-1 text-xs text-slate-500">{tab === 'daily' ? 'Only the top 5 are listed today. Earn more XP to get in!' : tab === 'streak' ? (streakOf(userProfile) > 0 ? 'Keep your streak going to climb the board.' : 'Start a streak today!') : 'Play a game or solve a puzzle to get ranked.'}</p>
+          <p className="mt-1.5 px-1 text-xs text-slate-500">{tab === 'daily' ? 'Only the top 5 are listed today. Earn more XP to get in!' : tab === 'streak' ? (streakOf(userProfile) > 0 ? `You're outside the top ${STREAK_BOARD_LIMIT}. Keep your streak going to climb the board.` : 'Start a streak today!') : 'Play a game or solve a puzzle to get ranked.'}</p>
         )}
       </div>
 
@@ -289,7 +319,7 @@ export default function RanksScreen() {
       {/* Streaks: my own row pinned at the bottom when it isn't on screen */}
       {tab === 'streak' && user && userProfile && !loading && !failed && !meVisible && (
         <div className="mt-4 rounded-2xl bg-slate-900/80 border border-green-500/30 flex items-center gap-3 px-3 py-3">
-          <span className="w-8 text-center text-sm font-bold text-slate-400">{myIndex >= 0 ? myIndex + 1 : '—'}</span>
+          <span className="w-8 text-center text-sm font-bold text-slate-400">{myIndex >= 0 ? myIndex + 1 : myBeyond ? `${STREAK_BOARD_LIMIT}+` : '—'}</span>
           <Avatar p={userProfile} size={38} />
           <p className="flex-1 min-w-0 text-sm font-semibold text-white truncate flex items-center">
             <PlayerName user={userProfile} name={nameOf(userProfile)} className="min-w-0" />
