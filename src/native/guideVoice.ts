@@ -14,7 +14,8 @@ import GUIDE_CLIP_LIST from './guideClips.json';
 import HINDI_CLIP_LIST from './hindiClips.json';
 import LESSON_CLIP_LIST from './lessonClips.json';
 import HINDI_LESSON_CLIP_LIST from './hindiLessonClips.json';
-import { HINDI_LESSON_LINES } from './hindiLessons';
+import { HINDI_LESSON_LINES as LESSON_HI } from './hindiLessons';
+import { HINDI_PRACTICE_LINES } from './practiceData';
 import { GUIDE_LINE_BY_ID } from './guideVoices';
 import { HINDI_GUIDE_LINES } from './hindiVoices';
 import { voiceLang, voicesOn, VOICE_SETTINGS_EVENT } from './voiceSettings';
@@ -207,6 +208,8 @@ export async function playGuide(id: string, opts: { once?: boolean } = {}): Prom
 // ---- Learn lessons (LessonScreen.tsx, lessonData.ts) ------------------------------------------------
 const LESSON_CLIPS = new Set<string>(LESSON_CLIP_LIST as string[]);
 const HI_LESSON_CLIPS = new Set<string>(HINDI_LESSON_CLIP_LIST as string[]);
+/** Hindi text of every lesson line: the lessons' own (hindiLessons.ts) and the practice lines (practiceData.ts). */
+const HINDI_LESSON_LINES: Record<string, string> = { ...LESSON_HI, ...HINDI_PRACTICE_LINES };
 
 /**
  * The text of a lesson line in the voice language: the Hindi line when Hindi is chosen and that line has a recorded

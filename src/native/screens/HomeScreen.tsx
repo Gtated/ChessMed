@@ -359,7 +359,7 @@ function TodaysLesson({ onOpen, badges }: { onOpen: (path: string) => void; badg
         <div className="flex-1 min-w-0">
           <p className="text-[11px] font-bold tracking-widest text-emerald-300">TODAY’S LESSON</p>
           <p className="text-lg font-extrabold text-white leading-tight truncate">{lesson.title}</p>
-          <p className="text-xs text-slate-400">{ANIMAL_NAME[lesson.teacher]} is teaching · step {Math.min(progress.done + 1, progress.total)} of {progress.total}</p>
+          <p className="text-xs text-slate-400">{ANIMAL_NAME[lesson.teacher]} is teaching · {lesson.practice ? 'puzzle' : 'step'} {Math.min(progress.done + 1, progress.total)} of {progress.total}</p>
         </div>
       </div>
       <div className="mt-3 h-2 rounded-full bg-slate-800 overflow-hidden">

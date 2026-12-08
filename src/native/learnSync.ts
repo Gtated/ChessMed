@@ -77,7 +77,9 @@ function mergeLesson(a?: Lesson, b?: Lesson): Lesson | undefined {
   if (!a || !b) return a || b;
   const score = (l: Lesson) => (l.finished ? 1e6 : 0) + num(l.stars) * 1e3 + num(l.step);
   const base = score(a) >= score(b) ? a : b;
-  return { ...base, finished: !!(a.finished || b.finished), stars: Math.max(num(a.stars), num(b.stars)) };
+  const out: Lesson = { ...base, finished: !!(a.finished || b.finished), stars: Math.max(num(a.stars), num(b.stars)) };
+  if (a.bestScore !== undefined || b.bestScore !== undefined) out.bestScore = Math.max(num(a.bestScore), num(b.bestScore)); // practices
+  return out;
 }
 
 function mergeStage(a?: Stage, b?: Stage): Stage | undefined {

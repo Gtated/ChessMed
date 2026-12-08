@@ -10,7 +10,7 @@ import { AppCert, copyText, fromIssued, fromRegistration, verifyLink } from '../
 import { BottomSheet, GameHeader, SignInCard } from '../gameUi';
 import { TITLES, TitleBadge, TitleDef, TitleId, ownedTitleIds } from '../titles';
 import { drawLevelCertificate, drawTitleCertificate, drawTournamentCertificate, formatCertDate, levelCertId, shareLevelCertificate, shareTitleCertificate, shareTournamentCertificate, saveCertificateToPhone, titleCertId, titleEarnedDates, type LevelCertificate } from '../titleCertificates';
-import { earnedLevelCertificates } from '../course';
+import { certificateLessons, earnedLevelCertificates } from '../course';
 import { BackButton, Skeleton, Toast } from '../ui';
 
 /**
@@ -68,7 +68,7 @@ export default function CertificatesScreen() {
     const l = levels.find((x) => x.level.id === id);
     return l && user ? {
       uid: user.uid, name: certName, levelId: l.level.id, levelTitle: l.level.title,
-      lessons: l.level.lessons.map((x) => x.title), earned: l.earned,
+      lessons: certificateLessons(l.level).map((x) => x.title), earned: l.earned,
     } : null;
   };
   const [viewingLevel, setViewingLevel] = useState<string | null>(null);

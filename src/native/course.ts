@@ -3,12 +3,16 @@
  * list, so new lessons or levels are added here without changing the screens.
  *  - `route` null = not built yet ("Coming soon", locked).
  *  - `progress` = how to read the player's saved progress for a built lesson.
- *  - Levels unlock in order (levelUnlocked); lessons inside an unlocked level open in any order.
+ *  - Levels unlock in order (levelUnlocked). Inside a level, items open in any order, except in levels marked
+ *    `inOrder` (Level 2): there an item opens once the item before it is finished (itemUnlocked).
+ *  - Practice items (`practice: true`, practiceData.ts) follow their lesson in Level 2. Passing (4 of 8) finishes
+ *    them. They never count for the level certificate (levelFinished, certificateLessons).
  * Display only: nothing here awards XP (Chess Basics keeps its own +10 XP per star rule).
  */
 import { CHESS_BASICS_TOPICS, type UserBasicsProgress } from '../data/chessBasicsData';
 import type { BotAnimal } from './animalVoices';
 import { LESSONS } from './lessonData';
+import { PRACTICES } from './practiceData';
 import { learnProgressChanged } from './learnSync';
 
 export interface CourseLesson {
@@ -21,6 +25,8 @@ export interface CourseLesson {
   progress?: 'basics' | 'lesson' | 'bunny';
   /** progress 'basics' only: the Chess Basics topic this lesson covers (e.g. 'rook'). Only its stages count. */
   basicsTopic?: string;
+  /** A practice (practiceData.ts): 8 puzzles, 4 to pass. Not counted for the level certificate. */
+  practice?: boolean;
 }
 
 export interface CourseLevel {
@@ -34,6 +40,8 @@ export interface CourseLevel {
   /** Topic names shown on a coming-soon level card. */
   topics?: string[];
   certificate?: { title: string; hint: string };
+  /** Items open one after another: each needs the one before it finished (a practice: passed). See itemUnlocked. */
+  inOrder?: boolean;
 }
 
 /** Level 2's step: finished by winning or drawing a game against Bunny (saved like a lesson, so it syncs too). */
@@ -42,6 +50,12 @@ export const BUNNY_GAME_ID = 'play-bunny';
 export const BUNNY_FIRST_ID = 'play-bunny-first';
 
 export const ANIMAL_NAME: Record<BotAnimal, string> = { bunny: 'Bunny', fox: 'Fox', bear: 'Bear', eagle: 'Eagle', lion: 'Lion' };
+
+/** A practice item on the Learn path (after its lesson). */
+const practiceItem = (id: string): CourseLesson => ({
+  id, title: PRACTICES[id].title, teacher: PRACTICES[id].teacher, description: '8 puzzles, 4 to pass',
+  route: `/learn/${id}`, progress: 'lesson', practice: true,
+});
 
 const basicsLesson = (topic: string, title: string, description: string): CourseLesson => ({
   id: `basics-${topic}`, title, teacher: 'bear', description,
@@ -81,12 +95,18 @@ export const COURSE: CourseLevel[] = [
     id: 'level-1', // shown as Level 2 (see above)
     title: 'Level 2',
     name: 'Attack and defend',
+    inOrder: true, // each item needs the one before it (a practice: 4 of 8)
     lessons: [
       { id: 'check', title: 'Check', teacher: 'lion', description: 'attack the King', route: '/learn/check', progress: 'lesson' },
+      practiceItem('check-practice'),
       { id: 'checkmate', title: 'Checkmate', teacher: 'lion', description: 'trap the King to win', route: '/learn/checkmate', progress: 'lesson' },
+      practiceItem('checkmate-practice'),
       { id: 'cpr', title: 'Defending check (CPR)', teacher: 'bear', description: 'Capture, Protect, Run', route: '/learn/cpr', progress: 'lesson' },
+      practiceItem('cpr-practice'),
       { id: 'hanging', title: 'Hanging pieces', teacher: 'fox', description: 'never leave a piece unguarded', route: '/learn/hanging', progress: 'lesson' },
+      practiceItem('hanging-practice'),
       { id: 'saving-pieces', title: 'Saving the pieces', teacher: 'fox', description: 'move, guard or block when attacked', route: '/learn/saving-pieces', progress: 'lesson' },
+      practiceItem('saving-practice'),
       // Final test: a real game against Bunny in the Arena. A win or a draw finishes it (markBunnyGameDone).
       { id: BUNNY_GAME_ID, title: 'Play Bunny', teacher: 'bunny', description: 'win or draw a game', route: '/play-zone/arena?learn=bunny', progress: 'bunny' },
     ],
@@ -110,6 +130,8 @@ export interface LessonProgress {
   finished: boolean;
   /** Where "Continue lesson" opens (the next unfinished step). */
   continueTo: string;
+  /** Practices only: best score so far (of `total`), once played to the end. */
+  bestScore?: number;
 }
 
 const BASICS_KEY = 'chessmed_basics_progress'; // same key as BasicsScreen / the website's ChessBasicsArena
@@ -129,6 +151,9 @@ export interface SavedLesson {
   /** This run so far: a hint was used / an answer was shown (so leaving and coming back keeps the star count honest). */
   usedHint?: boolean;
   shown?: boolean;
+  /** Practices only: puzzles solved in this run so far, and the best score of any finished run (of 8). */
+  score?: number;
+  bestScore?: number;
 }
 export function readLessonProgress(): Record<string, SavedLesson | undefined> {
   try { return JSON.parse(localStorage.getItem(LESSON_PROGRESS_KEY) || '{}') || {}; } catch { return {}; }
@@ -159,12 +184,13 @@ export function noteBunnyBadge(badges: string[] | undefined | null): void {
 export function lessonProgress(l: CourseLesson): LessonProgress | null {
   if (!l.route) return null;
   if (l.progress === 'lesson') {
-    const total = LESSONS[l.id]?.steps.length || 1;
+    const total = (LESSONS[l.id] ?? PRACTICES[l.id])?.steps.length || 1;
     const saved = readLessonProgress()[l.id];
     const finished = !!saved?.finished;
     return {
       done: finished ? total : Math.min(total, saved?.step || 0), total,
       stars: saved?.stars || 0, maxStars: 3, finished, continueTo: l.route,
+      ...(l.practice && typeof saved?.bestScore === 'number' ? { bestScore: saved.bestScore } : {}),
     };
   }
   if (l.progress === 'bunny') {
@@ -211,6 +237,39 @@ export function levelUnlocked(level: CourseLevel): boolean {
   return levelFinished(prev) || levelStarted(level);
 }
 
+/**
+ * Can this item be opened? Its level must be open. In an `inOrder` level (Level 2) it also needs the item before it
+ * finished (a practice counts once passed), unless it is the first item, or it already has saved progress (started or
+ * finished: testers from before practices keep everything they could open).
+ */
+export function itemUnlocked(lesson: CourseLesson): boolean {
+  const level = levelOfLesson(lesson.id);
+  if (!level) return true;
+  if (!levelUnlocked(level)) return false;
+  return !itemBlockedBy(level, lesson);
+}
+
+/** In an inOrder level: the item that must be finished first (null when this one is open). */
+function itemBlockedBy(level: CourseLevel, lesson: CourseLesson): CourseLesson | null {
+  if (!level.inOrder) return null;
+  const i = level.lessons.indexOf(lesson);
+  if (i <= 0) return null;
+  const prev = level.lessons[i - 1];
+  if (lessonProgress(prev)?.finished) return null;
+  if (readLessonProgress()[lesson.id]) return null; // already started or finished before
+  return prev;
+}
+
+/** The toast for a locked item: the level's message, or what to finish first ("Score 4 of 8 in Check practice..."). */
+export function itemLockedMessage(lesson: CourseLesson): string | null {
+  const level = levelOfLesson(lesson.id);
+  if (!level) return null;
+  if (!levelUnlocked(level)) return lockedMessage(level);
+  const prev = itemBlockedBy(level, lesson);
+  if (!prev) return null;
+  return prev.practice ? `Score 4 of 8 in ${prev.title} to open this` : `Finish ${prev.title} first!`;
+}
+
 /** The level a lesson belongs to. */
 export function levelOfLesson(lessonId: string): CourseLevel | undefined {
   return COURSE.find((lv) => lv.lessons.some((l) => l.id === lessonId));
@@ -222,10 +281,11 @@ export function lockedMessage(level: CourseLevel): string {
 }
 
 /**
- * Route guard: when this URL opens a lesson of a level that is still locked, returns that level (else null).
+ * Route guard: when this URL opens a lesson that is still locked (its level, or in Level 2 the item before it),
+ * returns the toast to show (else null).
  * A lesson matches when the path is the same and every query value of its route is in the URL.
  */
-export function lockedLevelForUrl(pathname: string, search: string): CourseLevel | null {
+export function lockedMessageForUrl(pathname: string, search: string): string | null {
   const q = new URLSearchParams(search);
   for (const level of COURSE) {
     for (const l of level.lessons) {
@@ -235,19 +295,19 @@ export function lockedLevelForUrl(pathname: string, search: string): CourseLevel
       const need = new URLSearchParams(query || '');
       let match = true;
       need.forEach((v, k) => { if (q.get(k) !== v) match = false; });
-      if (match) return levelUnlocked(level) ? null : level;
+      if (match) return itemLockedMessage(l);
     }
   }
   return null;
 }
 
-/** The lesson "Continue lesson" points at: the first built, unlocked lesson that isn't finished (null when all are done). */
+/** The lesson "Continue lesson" points at: the first built, open item that isn't finished, practices included (null when all are done). */
 export function currentLesson(): { lesson: CourseLesson; progress: LessonProgress } | null {
   for (const level of COURSE) {
     if (level.comingSoon || !levelUnlocked(level)) continue;
     for (const lesson of level.lessons) {
       const p = lessonProgress(lesson);
-      if (p && !p.finished) return { lesson, progress: p };
+      if (p && !p.finished && itemUnlocked(lesson)) return { lesson, progress: p };
     }
   }
   return null;
@@ -257,9 +317,15 @@ export function currentLesson(): { lesson: CourseLesson; progress: LessonProgres
 // Earned when every lesson of a level is finished. Progress and the earned date are kept on the phone and copied
 // to the account (learnSync.ts), so they survive a reinstall. Drawn in the app (titleCertificates.ts), no XP.
 
-/** True when every lesson of the level is built and finished. */
+/** The items the level certificate needs (and lists): every item except practices. */
+export function certificateLessons(level: CourseLevel): CourseLesson[] {
+  return level.lessons.filter((l) => !l.practice);
+}
+
+/** True when every lesson of the level is built and finished (practices don't count). */
 export function levelFinished(level: CourseLevel): boolean {
-  return !level.comingSoon && level.lessons.length > 0 && level.lessons.every((l) => lessonProgress(l)?.finished);
+  const need = certificateLessons(level);
+  return !level.comingSoon && need.length > 0 && need.every((l) => lessonProgress(l)?.finished);
 }
 
 const levelDateKey = (levelId: string) => `cm_level_cert_${levelId}`;

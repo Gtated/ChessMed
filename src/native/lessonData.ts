@@ -443,7 +443,7 @@ export const FOX_LINES: FeedbackLines = {
 export const LESSONS: Record<string, Lesson> = {
   check: {
     id: 'check', title: 'Check', teacher: 'lion', steps: CHECK_STEPS,
-    doneLine: { id: 'check-done', text: 'Hooray! You have learned check. The whole kingdom is proud of you. Next, we learn checkmate!' },
+    doneLine: { id: 'check-done', text: 'Hooray! You have learned check. The whole kingdom is proud of you!' },
   },
   checkmate: {
     id: 'checkmate', title: 'Checkmate', teacher: 'lion', steps: CHECKMATE_STEPS,

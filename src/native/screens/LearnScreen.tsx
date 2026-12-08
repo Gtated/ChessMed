@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Lock, Star, Award, ChevronRight, CheckCircle2, Check, Swords, Trophy, BookOpen } from 'lucide-react';
+import { Lock, Star, Award, ChevronRight, CheckCircle2, Check, Swords, Trophy, BookOpen, Dumbbell } from 'lucide-react';
 import { haptics } from '../../lib/haptics';
 import { Toast } from '../ui';
 import AnimalFace from '../AnimalFace';
@@ -9,7 +9,8 @@ import { BottomSheet } from '../gameUi';
 import { registerBackInterceptor } from '../backButton';
 import {
   ANIMAL_NAME, BUNNY_GAME_ID, COURSE, CourseLesson, CourseLevel, LessonProgress,
-  currentLesson, lessonProgress, levelEarnedDate, levelOfLesson, levelUnlocked, lockedMessage, noteBunnyBadge, previousLevel,
+  currentLesson, itemLockedMessage, itemUnlocked, lessonProgress, levelEarnedDate, levelOfLesson, levelUnlocked, lockedMessage,
+  noteBunnyBadge, previousLevel,
 } from '../course';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 
@@ -21,6 +22,8 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
  * tapping them only shows "Finish Level 1 first!". Coming-soon levels show their topics as locked nodes.
  * Tapping an open node opens a small card under it; its button opens the lesson (p.continueTo).
  * Everything shown uses level.title / certificate.title, never the level id (ids are storage keys).
+ * Level 2 opens item by item (course.ts itemUnlocked): a locked item is grey with a lock and says what to finish first.
+ * Practices (8 puzzles, 4 to pass) are smaller nodes with a dumbbell, the teacher's small face and "Practice 6/8".
  */
 
 /** Zigzag: horizontal offsets from the centre line, repeating. */
@@ -68,6 +71,7 @@ type Rect = [number, number, number, number]; // left, top, right, bottom
 
 const overlaps = (a: Rect, b: Rect) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const isBunnyStep = (l: CourseLesson) => l.progress === 'bunny';
+const isPractice = (l: CourseLesson) => !!l.practice;
 
 /** Smooth road through the points: cubic curves with control points straight below / above each node. */
 function roadPath(pts: [number, number][]): string {
@@ -89,15 +93,15 @@ function Road({ d, base, edge, dash, opacity = 1 }: { d: string; base: string; e
   );
 }
 
-const stepLine = (p: LessonProgress) => `Step ${Math.min(p.done + 1, p.total)} of ${p.total}`;
+const stepLine = (p: LessonProgress, practice = false) => `${practice ? 'Puzzle' : 'Step'} ${Math.min(p.done + 1, p.total)} of ${p.total}`;
 
 function ariaFor(n: PathNode): string {
-  const base = `${n.lesson.title}, lesson ${n.index + 1}`;
+  const base = isPractice(n.lesson) ? `${n.lesson.title}, practice` : `${n.lesson.title}, lesson ${n.index + 1}`;
   const p = n.p;
   if (n.state === 'locked') return `${base}, locked`;
   if (!p) return `${base}, coming soon`;
   if (p.finished) return `${base}, finished${p.maxStars ? `, ${p.stars} of ${p.maxStars} stars` : ''}`;
-  if (p.done > 0) return `${base}, in progress, ${stepLine(p).toLowerCase()}`;
+  if (p.done > 0) return `${base}, in progress, ${stepLine(p, isPractice(n.lesson)).toLowerCase()}`;
   return `${base}, not started`;
 }
 
@@ -182,8 +186,9 @@ export default function LearnScreen() {
     const unlocked = levelUnlocked(level);
     const nodes: PathNode[] = level.lessons.map((lesson, i) => {
       const p = lessonProgress(lesson);
-      const state: NodeState = !unlocked ? 'locked' : !p ? 'soon' : p.finished ? 'done' : lesson.id === currentId ? 'current' : 'todo';
-      return { lesson, index: i, p, state, cx: cxAt(i), cy: head + PAD_TOP + i * GAP, size: state === 'current' ? 84 : 72 };
+      const state: NodeState = !unlocked || !itemUnlocked(lesson) ? 'locked' : !p ? 'soon' : p.finished ? 'done' : lesson.id === currentId ? 'current' : 'todo';
+      const size = lesson.practice ? (state === 'current' ? 68 : 58) : state === 'current' ? 84 : 72; // practices: smaller
+      return { lesson, index: i, p, state, cx: cxAt(i), cy: head + PAD_TOP + i * GAP, size };
     });
     const certI = nodes.length;
     const cert = { cx: cxAt(certI), cy: head + PAD_TOP + certI * GAP, size: 88 };
@@ -347,9 +352,17 @@ export default function LearnScreen() {
     showToast(lockedMessage(level));
   };
 
+  /** A locked item (its level, or in Level 2 the item before it): say what to finish first. */
+  const sayItemLocked = (l: CourseLesson) => {
+    haptics.selection();
+    setOpenId(null);
+    showToast(itemLockedMessage(l) || 'Finish the step before first!');
+  };
+
   const openLesson = (l: CourseLesson) => {
     const lv = levelOfLesson(l.id);
     if (lv && !levelUnlocked(lv)) { sayLocked(lv); return; }
+    if (!itemUnlocked(l)) { sayItemLocked(l); return; }
     const p = lessonProgress(l);
     if (!p) {
       haptics.selection();
@@ -361,7 +374,7 @@ export default function LearnScreen() {
   };
 
   const tapNode = (n: PathNode, s: Section) => {
-    if (n.state === 'locked') { sayLocked(s.level); return; }
+    if (n.state === 'locked') { if (s.unlocked) sayItemLocked(n.lesson); else sayLocked(s.level); return; }
     if (!n.p) { openLesson(n.lesson); return; }
     haptics.light();
     setOpenId((id) => (id === n.lesson.id ? null : n.lesson.id));
@@ -578,6 +591,7 @@ const NODE_LOOK: Record<NodeState, { bg: string; lip: string }> = {
 function LessonNode({ n, pop, onTap }: { n: PathNode; pop: boolean; onTap: () => void; key?: React.Key }) {
   const { bg, lip } = NODE_LOOK[n.state];
   const isBunny = isBunnyStep(n.lesson);
+  const practice = isPractice(n.lesson);
   const locked = n.state === 'locked';
   const p = locked ? null : n.p; // a locked level shows no progress marks
   const ringBox = n.size + 24;
@@ -585,7 +599,8 @@ function LessonNode({ n, pop, onTap }: { n: PathNode; pop: boolean; onTap: () =>
   const C = 2 * Math.PI * R;
   const frac = p && p.total ? Math.min(1, p.done / p.total) : 0;
   let inner: React.ReactNode;
-  if (locked) inner = <Lock className="w-7 h-7 text-slate-500" strokeWidth={2.4} />;
+  if (locked) inner = <Lock className={practice ? 'w-6 h-6 text-slate-500' : 'w-7 h-7 text-slate-500'} strokeWidth={2.4} />;
+  else if (practice) inner = <Dumbbell className={`w-7 h-7 ${n.state === 'done' || n.state === 'current' ? 'text-white' : 'text-slate-300'}`} strokeWidth={2.4} />;
   else if (n.state === 'done') inner = <Check className="w-10 h-10 text-white" strokeWidth={4} />;
   else if (isBunny) inner = <Swords className={`w-9 h-9 ${n.state === 'current' ? 'text-white' : 'text-slate-300'}`} strokeWidth={2.2} />;
   else inner = (
@@ -614,9 +629,20 @@ function LessonNode({ n, pop, onTap }: { n: PathNode; pop: boolean; onTap: () =>
         {n.state === 'soon' && (
           <span className="absolute -right-1 -bottom-1 rounded-full bg-slate-900 border border-slate-600 p-1"><Lock className="w-3.5 h-3.5 text-slate-300" /></span>
         )}
+        {/* Practice: the teacher's small face on the corner */}
+        {practice && !locked && (
+          <span className="absolute -right-2 -top-2 w-7 h-7 rounded-full bg-slate-900 border-2 border-slate-700 flex items-center justify-center overflow-hidden">
+            <AnimalFace animal={n.lesson.teacher} size={22} motion="none" />
+          </span>
+        )}
       </button>
+      {/* Practice label, with the best score once played ("Practice 6/8") */}
+      {practice && (
+        <NodeLabel cx={n.cx} top={below + 8} gold={!!p?.finished}
+          text={p && typeof p.bestScore === 'number' ? `Practice ${p.bestScore}/${p.total}` : 'Practice'} />
+      )}
       {/* Stars under a finished node (Chess Basics: x / max) */}
-      {p?.finished && p.maxStars === 3 && (
+      {!practice && p?.finished && p.maxStars === 3 && (
         <div className="absolute z-[3] flex gap-0.5 pointer-events-none" style={{ left: n.cx, top: below + 2, transform: 'translateX(-50%)' }}>
           {[0, 1, 2].map((i) => (
             <Star key={i} className={`w-4 h-4 ${pop ? 'learn-star-pop' : ''} ${i < p.stars ? 'text-amber-400 fill-amber-400' : 'text-slate-600 fill-slate-700'}`}
@@ -648,10 +674,11 @@ function NodeLabel({ cx, top, text, gold }: { cx: number; top: number; text: str
 }
 
 function NodePopover({ n, p, W, current, onGo }: { n: PathNode; p: LessonProgress; W: number; current: boolean; onGo: () => void }) {
-  const hasBelow = (p.finished && p.maxStars > 0) || (p.maxStars > 3 && p.done > 0) || isBunnyStep(n.lesson);
+  const practice = isPractice(n.lesson);
+  const hasBelow = (p.finished && p.maxStars > 0) || (p.maxStars > 3 && p.done > 0) || isBunnyStep(n.lesson) || practice;
   const top = n.cy + n.size / 2 + (hasBelow ? 36 : 18);
   const arrowX = Math.max(20, Math.min(W - 2 * SIDE - 40, n.cx - SIDE - 10));
-  const label = p.finished ? 'PRACTISE AGAIN' : p.done > 0 ? 'CONTINUE' : 'START';
+  const label = p.finished ? (practice ? 'PLAY AGAIN' : 'PRACTICE AGAIN') : p.done > 0 ? 'CONTINUE' : 'START';
   const bg = current ? '#16a34a' : '#1e293b';
   return (
     <div data-learn-pop className="learn-pop absolute z-[4] rounded-2xl px-4 pt-3.5 pb-4 shadow-2xl"
@@ -667,6 +694,7 @@ function NodePopover({ n, p, W, current, onGo }: { n: PathNode; p: LessonProgres
             {p.maxStars === 3
               ? [0, 1, 2].map((i) => <Star key={i} className={`w-4 h-4 ${i < p.stars ? 'fill-amber-400 text-amber-400' : 'fill-slate-700 text-slate-600'}`} />)
               : <><Star className="w-4 h-4 fill-current" /> {p.stars} / {p.maxStars}</>}
+            {practice && typeof p.bestScore === 'number' && <span className="ml-1.5">Best {p.bestScore} / {p.total}</span>}
           </p>
         ) : <p className="mt-2 flex items-center gap-1 text-sm font-bold text-emerald-300"><CheckCircle2 className="w-4 h-4" /> Done</p>
       ) : p.done > 0 ? (
@@ -674,10 +702,10 @@ function NodePopover({ n, p, W, current, onGo }: { n: PathNode; p: LessonProgres
           <div className={`mt-2.5 h-2 rounded-full overflow-hidden ${current ? 'bg-black/25' : 'bg-slate-700'}`}>
             <div className="h-full rounded-full bg-amber-200" style={{ width: `${Math.min(100, (p.done / p.total) * 100)}%` }} />
           </div>
-          <p className={`mt-1.5 text-[13px] ${current ? 'text-green-100' : 'text-slate-400'}`}>{stepLine(p)}</p>
+          <p className={`mt-1.5 text-[13px] ${current ? 'text-green-100' : 'text-slate-400'}`}>{stepLine(p, practice)}</p>
         </>
       ) : (
-        <p className={`mt-1.5 text-[13px] ${current ? 'text-green-100' : 'text-slate-400'}`}>{p.total > 1 ? `${p.total} steps` : 'One game'}</p>
+        <p className={`mt-1.5 text-[13px] ${current ? 'text-green-100' : 'text-slate-400'}`}>{practice ? `${p.total} puzzles · get 4 right to go on` : p.total > 1 ? `${p.total} steps` : 'One game'}</p>
       )}
       <button type="button" onClick={onGo}
         className={`learn-pop-btn mt-3 w-full py-3 rounded-xl font-black tracking-wide text-[15px] ${current ? 'bg-white text-green-600' : 'bg-green-500 text-slate-950'}`}

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Chess, type Square } from 'chess.js';
-import { X, Lightbulb, ChevronRight, Star, CheckCircle2, Play } from 'lucide-react';
+import { X, Lightbulb, ChevronRight, Star, CheckCircle2, Play, RotateCcw, Check } from 'lucide-react';
 import ChessBoard, { type BoardShape } from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
@@ -15,6 +15,8 @@ import { playSfx, preloadSfx, stopSfx } from '../sfx';
 import { LESSONS, LESSON_LINES, type BoardHint, type Lesson, type LessonStep } from '../lessonData';
 import type { BotAnimal } from '../animalVoices';
 import { readLessonProgress, saveLessonProgress } from '../course';
+import { PASS_SCORE, PRACTICES, type Practice } from '../practiceData';
+import { voiceLang } from '../voiceSettings';
 import { STORY_FILMS } from '../storyFilms';
 import StoryFilmPlayer from '../StoryFilm';
 import '../arena.css';
@@ -35,13 +37,28 @@ import '../arena.css';
  *  - Story films (storyFilms.ts, StoryFilm.tsx): a lesson with a film plays it INSTEAD of its first steps (covers) when it
  *    starts from the beginning, then the board starts at the first step not covered. A resumed lesson skips the film.
  *    "Story" in the header plays it again and returns to the same step. If the film can't load, the old steps play.
+ *  - Practices (practiceData.ts, /learn/<practice id>): the same player with 8 puzzles. The teacher says the intro, then
+ *    puzzle 1 (no film). Bubble = the task (Hindi taskHi); puzzles have no clip of their own. 1st mistake = the practice's
+ *    hint line, 2nd = lit board, 3rd = answer shown. A puzzle scores 1 when solved before the answer is shown.
+ *    Saved after every puzzle ({ step, score }), so leaving keeps the puzzle and the score. 4 of 8 passes:
+ *    finished, stars 8 = 3 / 6-7 = 2 / 4-5 = 1, XP like a lesson. Below 4: retry line and "Try again" from puzzle 1.
  */
 export default function LessonScreen() {
   const { lessonId = '' } = useParams();
   const lesson = LESSONS[lessonId];
+  const practice = PRACTICES[lessonId];
+  if (practice) return <LessonPlayer key={practice.id} lesson={practiceLesson(practice)} practice={practice} />;
   if (!lesson) return <Navigate to="/learn" replace />;
   return <LessonPlayer key={lesson.id} lesson={lesson} />;
 }
+
+/** A practice as a Lesson for the player: its puzzles, and the teacher's usual feedback lines (from its lesson). */
+function practiceLesson(p: Practice): Lesson {
+  return { id: p.id, title: p.title, teacher: p.teacher, steps: p.steps, doneLine: p.lines.pass, feedback: LESSONS[p.after]?.feedback };
+}
+
+/** Practice stars from the score: 8 = 3, 6-7 = 2, 4-5 = 1 (below the pass mark: none). */
+const practiceStars = (score: number, total: number) => (score >= total ? 3 : score >= 6 ? 2 : score >= PASS_SCORE ? 1 : 0);
 
 /** Small tone player: only the quiet tick of a demo move now (answers use sfx.ts). */
 let audioCtx: AudioContext | null = null;
@@ -99,7 +116,7 @@ function playSan(fen: string, san: string): { fen: string; from: string; to: str
 }
 
 // `key` is listed because this project's React types don't add it to function components automatically.
-function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
+function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practice; key?: React.Key }) {
   const navigate = useNavigate();
   const { user } = usePlayAuth();
   const { profileRef, remember } = useLiveProfile();
@@ -116,18 +133,33 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   // first step it doesn't cover).
   const initial = useMemo(() => {
     const saved = readLessonProgress()[lesson.id];
+    if (practice) {
+      // Practice: saved step = the next puzzle to play (steps.length = all played, only Finish left).
+      const at = saved && !saved.finished ? Math.max(0, saved.step || 0) : 0;
+      const resume = at > 0;
+      return {
+        idx: Math.min(at, steps.length - 1), usedHint: false, shown: false, film: false,
+        score: resume ? Math.max(0, saved?.score || 0) : 0, intro: !resume, solvedAtStart: at >= steps.length,
+      };
+    }
     if (saved && !saved.finished && (saved.step || 0) > 0) {
-      return { idx: Math.min(Math.max(0, saved.step || 0), steps.length - 1), usedHint: !!saved.usedHint, shown: !!saved.shown, film: false };
+      return { idx: Math.min(Math.max(0, saved.step || 0), steps.length - 1), usedHint: !!saved.usedHint, shown: !!saved.shown, film: false, score: 0, intro: false, solvedAtStart: false };
     }
     const keep = saved && !saved.finished; // saved at step 1: keep its hint flags
-    return { idx: storySkip, usedHint: !!(keep && saved.usedHint), shown: !!(keep && saved.shown), film: storySkip > 0 };
-  }, [lesson.id, steps.length, storySkip]);
+    return { idx: storySkip, usedHint: !!(keep && saved.usedHint), shown: !!(keep && saved.shown), film: storySkip > 0, score: 0, intro: false, solvedAtStart: false };
+  }, [lesson.id, steps.length, storySkip, practice]);
 
   const [idx, setIdx] = useState(initial.idx);
   const [showFilm, setShowFilm] = useState(initial.film);
   const step = steps[idx];
   const usedHintRef = useRef(initial.usedHint);
   const shownRef = useRef(initial.shown);
+  // Practice: puzzles solved this run, the intro still to say, and a run left with only Finish to press.
+  const scoreRef = useRef(initial.score);
+  const [score, setScore] = useState(initial.score);
+  const introRef = useRef(initial.intro);
+  const solvedAtStartRef = useRef(initial.solvedAtStart);
+  const hindi = voiceLang() === 'hi';
 
   const [boardFen, setBoardFen] = useState(step.fen);
   const [boardKey, setBoardKey] = useState(0);
@@ -145,7 +177,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   const [quizPicked, setQuizPicked] = useState<string | null>(null);
   const [quizWrong, setQuizWrong] = useState<string | null>(null);
   const [quizReveal, setQuizReveal] = useState(false);
-  const [done, setDone] = useState<{ stars: number; xp: number | null } | null>(null);
+  const [done, setDone] = useState<{ stars: number; xp: number | null; score?: number; passed?: boolean } | null>(null);
   const finishingRef = useRef(false);
   const [popped, setPopped] = useState(0); // result-card stars shown so far (they pop in one by one)
   const tokenRef = useRef(0); // bumps on every step change, so old timers / voice lines know to stop
@@ -157,8 +189,20 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
 
   const chess = useMemo(() => new Chess(boardFen), [boardFen]);
   const orientation = isMoveStep(step) || BOARD_FOLLOWS_SIDE_TO_MOVE.has(lesson.id) ? sideToMove(step.fen) : 'white';
+  /** Practice: the task in the voice language (the bubble and the task line). */
+  const taskText = practice ? (hindi ? practice.taskHi : step.task || step.say) : '';
+
+  /** Practice: saved only at the start of a run and after every puzzle (step = the next puzzle, with the score). */
+  const savePractice = (nextStep: number, sc: number) => {
+    const prev = readLessonProgress()[lesson.id];
+    saveLessonProgress(lesson.id, {
+      step: nextStep, finished: !!prev?.finished, stars: prev?.stars || 0, score: sc,
+      ...(typeof prev?.bestScore === 'number' ? { bestScore: prev.bestScore } : {}),
+    });
+  };
 
   const persist = (stepIdx: number) => {
+    if (practice) return; // practices save in savePractice
     const prev = readLessonProgress()[lesson.id];
     saveLessonProgress(lesson.id, {
       step: stepIdx, finished: !!prev?.finished, stars: prev?.stars || 0,
@@ -189,6 +233,17 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
     setHintLit(false); setRestLine(null);
     setQuizPicked(null); setQuizWrong(null); setQuizReveal(false);
     persist(idx);
+    if (practice) {
+      if (solvedAtStartRef.current) { solvedAtStartRef.current = false; setSolved(true); return; } // all played: Finish
+      if (idx === 0 && scoreRef.current === 0) savePractice(0, 0);
+      // The intro once at the start of a run; puzzles have no clip of their own (the bubble shows the task).
+      if (introRef.current) {
+        introRef.current = false;
+        const intro = practice.lines.intro;
+        later(() => { playLessonLine(intro.id, teacher, lessonText(intro.id, intro.text)); }, 450);
+      }
+      return;
+    }
     if (step.type === 'learn') later(() => setCanNext(true), 1500);
     later(async () => {
       await playLessonLine(step.id, teacher, step.say);
@@ -219,7 +274,15 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
 
   const say = (line: { id: string; text: string }) => { playLessonLine(line.id, teacher, lessonText(line.id, line.text)); };
 
+  /** Practice: this puzzle is over (solved, or the answer was shown): save the next puzzle and the score. */
+  const puzzleOver = (scored: boolean) => {
+    if (!practice) return;
+    if (scored) { scoreRef.current += 1; setScore(scoreRef.current); }
+    savePractice(idx + 1, scoreRef.current);
+  };
+
   const correct = () => {
+    puzzleOver(true);
     setSolved(true); setBusy(false);
     stopAllVoices(); haptics.light();
     afterSfx('correct', () => say(pick(lines.correct)));
@@ -228,6 +291,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
   /** The teacher shows the answer (third rung). */
   const reveal = () => {
     shownRef.current = true; persist(idx);
+    puzzleOver(false);
     setSolved(true);
     say(lines.show[0]);
     if (step.quiz?.kind === 'buttons') { setQuizReveal(true); return; }
@@ -248,7 +312,9 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
     usedHintRef.current = true; persist(idx);
     if (r === 1) {
       // Said, and shown only in the speech bubble (it stays there for this step, also when voices are off).
-      if (step.hint1) { const h = { id: `${step.id}-h1`, text: step.hint1 }; setRestLine(h); say(h); }
+      // A practice has one hint line for every puzzle.
+      const h = practice ? practice.lines.hint : step.hint1 ? { id: `${step.id}-h1`, text: step.hint1 } : null;
+      if (h) { setRestLine(h); say(h); }
     }
     else if (r === 2) { lightHint(); }
     else reveal();
@@ -327,11 +393,29 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
     if (finishingRef.current) return;
     finishingRef.current = true;
     const my = ++tokenRef.current;
-    const stars = shownRef.current ? 1 : usedHintRef.current ? 2 : 3;
     const prev = readLessonProgress()[lesson.id];
-    saveLessonProgress(lesson.id, { step: 0, finished: true, stars: Math.max(prev?.stars || 0, stars) });
+    if (practice) {
+      const sc = scoreRef.current;
+      const passed = sc >= PASS_SCORE;
+      const best = Math.max(prev?.bestScore || 0, sc);
+      if (!passed) {
+        // Not cleared: nothing opens. A practice cleared before stays cleared (replaying never locks anything).
+        saveLessonProgress(lesson.id, { step: 0, finished: !!prev?.finished, stars: prev?.stars || 0, score: 0, bestScore: best });
+        setDone({ stars: 0, xp: 0, score: sc, passed: false });
+        stopAllVoices(); haptics.light();
+        setPopped(0);
+        say(practice.lines.retry);
+        return;
+      }
+    }
+    const stars = practice ? practiceStars(scoreRef.current, steps.length) : shownRef.current ? 1 : usedHintRef.current ? 2 : 3;
+    saveLessonProgress(lesson.id, {
+      step: 0, finished: true, stars: Math.max(prev?.stars || 0, stars),
+      ...(practice ? { score: 0, bestScore: Math.max(prev?.bestScore || 0, scoreRef.current) } : {}),
+    });
     const earns = !!user && (!prev?.finished || stars > (prev?.stars || 0));
-    setDone({ stars, xp: earns ? null : 0 });
+    const extra = practice ? { score: scoreRef.current, passed: true } : {};
+    setDone({ stars, xp: earns ? null : 0, ...extra });
     stopAllVoices(); haptics.success();
     setPopped(0);
     // Fanfare (with the confetti), then each star pops with its own sound, then the closing line.
@@ -344,24 +428,39 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
         await Promise.all([playSfx('star'), wait(250)]);
       }
       if (my !== tokenRef.current) return;
-      say(lesson.doneLine);
+      say(lesson.doneLine); // a practice: its pass line
     })();
     const profile = profileRef.current;
     if (!earns || !user || !profile) return;
     try {
       const bonus = stars * 10;
       await addActivityLog({
-        userId: user.uid, type: 'quiz_daily', title: `Finished the ${lesson.title} lesson! ${TEACHER_EMOJI[teacher]}`,
-        description: `Earned ${stars} ⭐ in the ${lesson.title} lesson`, points: bonus, timestamp: new Date(),
+        userId: user.uid, type: 'quiz_daily',
+        title: practice ? `Cleared ${lesson.title}! ${TEACHER_EMOJI[teacher]}` : `Finished the ${lesson.title} lesson! ${TEACHER_EMOJI[teacher]}`,
+        description: practice ? `Earned ${stars} ⭐ in ${lesson.title} (${scoreRef.current} / ${steps.length})` : `Earned ${stars} ⭐ in the ${lesson.title} lesson`,
+        points: bonus, timestamp: new Date(),
       });
       const points = (profile.points || 0) + bonus;
       await updateUserProfile(user.uid, { points });
       remember({ ...profile, points });
-      setDone({ stars, xp: bonus });
+      setDone({ stars, xp: bonus, ...extra });
     } catch (e) {
       console.error('Lesson XP not saved:', e);
-      setDone({ stars, xp: 0 });
+      setDone({ stars, xp: 0, ...extra });
     }
+  };
+
+  /** Practice not cleared: the same 8 puzzles again from puzzle 1, score reset (no intro this time). */
+  const tryAgain = () => {
+    haptics.light();
+    tokenRef.current++; stopAllVoices(); stopSfx();
+    scoreRef.current = 0; setScore(0);
+    finishingRef.current = false;
+    usedHintRef.current = false; shownRef.current = false;
+    savePractice(0, 0);
+    setDone(null);
+    if (idx === 0) setBoardKey((k) => k + 1);
+    setIdx(0);
   };
 
   const next = () => {
@@ -371,12 +470,14 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
     else finish();
   };
 
-  const replayLine = () => { haptics.selection(); say(restLine || { id: step.id, text: step.say }); };
+  const replayLine = () => { haptics.selection(); say(restLine || (practice ? { id: step.id, text: taskText } : { id: step.id, text: step.say })); };
 
   // The teacher's bubble: the lesson line playing now, otherwise this step's line (also when muted).
   const live = useGuideSubtitle();
   const liveLine = live && live.id.startsWith('lesson:') ? live : null;
-  const resting = done ? lesson.doneLine : restLine || { id: step.id, text: step.say };
+  const resting = done
+    ? (practice && !done.passed ? practice.lines.retry : lesson.doneLine)
+    : restLine || { id: step.id, text: practice ? taskText : step.say };
   const bubbleText = liveLine ? liveLine.text : lessonText(resting.id, resting.text);
 
   const progressPct = done ? 100 : (idx / steps.length) * 100;
@@ -392,7 +493,14 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
         </button>
         <div className="flex-1 min-w-0">
           <h1 className="text-lg font-bold text-white leading-tight truncate">{lesson.title}</h1>
-          <p className="text-xs text-slate-400">{done ? 'Lesson complete' : showFilm ? 'Story time' : `Step ${idx + 1} of ${steps.length}`}</p>
+          <p className="text-xs text-slate-400 flex items-center gap-2">
+            <span>{done ? (practice ? (done.passed ? 'Practice cleared' : 'Practice over') : 'Lesson complete') : showFilm ? 'Story time' : `${practice ? 'Puzzle' : 'Step'} ${idx + 1} of ${steps.length}`}</span>
+            {practice && !done && (
+              <span className="inline-flex items-center gap-0.5 px-1.5 rounded-full bg-emerald-500/15 text-emerald-300 font-bold" aria-label={`${score} solved`}>
+                <Check className="w-3 h-3" strokeWidth={3} /> {score}
+              </span>
+            )}
+          </p>
           <div className="mt-1 h-1 rounded-full bg-slate-800 overflow-hidden">
             <div className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-300 transition-all duration-500" style={{ width: `${progressPct}%` }} />
           </div>
@@ -420,9 +528,16 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
         </div>
       </div>
 
-      {done ? (
+      {done && practice && !done.passed ? (
+        <PracticeRetryCard
+          score={done.score || 0} total={steps.length} hindi={hindi}
+          onRetry={tryAgain}
+          onBack={() => { haptics.light(); tokenRef.current++; stopAllVoices(); stopSfx(); navigate('/learn'); }}
+        />
+      ) : done ? (
         <EndCard
           stars={done.stars} popped={popped} xp={done.xp} signedIn={!!user}
+          practice={practice ? { score: done.score || 0, total: steps.length } : undefined}
           onBack={() => { haptics.light(); tokenRef.current++; stopAllVoices(); stopSfx(); navigate('/learn'); }}
         />
       ) : (
@@ -430,7 +545,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
           {/* Task line */}
           {(step.task || isMoveStep(step)) && (
             <div className="mx-4 mt-3 h-6 flex items-baseline justify-between gap-2">
-              {step.task && <p className="min-w-0 truncate font-bold text-white">{step.task}</p>}
+              {step.task && <p className="min-w-0 truncate font-bold text-white">{practice ? taskText : step.task}</p>}
               {isMoveStep(step) && <p className="shrink-0 text-xs font-semibold text-slate-400">{sideToMove(step.fen) === 'white' ? 'White' : 'Black'} to move</p>}
             </div>
           )}
@@ -516,8 +631,8 @@ function LessonPlayer({ lesson }: { lesson: Lesson; key?: React.Key }) {
 
 /** Lesson result. "Continue" always goes back to the Learn path, which shows the lesson cleared, grows the gold
  *  road to the next lesson and moves the START bubble there (LearnScreen). */
-function EndCard({ stars, popped, xp, signedIn, onBack }: {
-  stars: number; popped: number; xp: number | null; signedIn: boolean; onBack: () => void;
+function EndCard({ stars, popped, xp, signedIn, practice, onBack }: {
+  stars: number; popped: number; xp: number | null; signedIn: boolean; practice?: { score: number; total: number }; onBack: () => void;
 }) {
   return (
     <div className="relative mx-4 mt-5 overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-emerald-500/20 to-slate-900 border border-emerald-400/30 text-center">
@@ -533,10 +648,17 @@ function EndCard({ stars, popped, xp, signedIn, onBack }: {
           );
         })}
       </div>
-      <p className="mt-2 text-2xl font-extrabold text-white">Lesson complete!</p>
-      <p className="mt-1 text-sm text-slate-400">
-        {stars === 3 ? 'Perfect: no hints needed!' : stars === 2 ? 'Great! Play again without hints for 3 stars.' : 'Well done! Play again to earn more stars.'}
-      </p>
+      {practice ? (<>
+        <p className="mt-2 text-2xl font-extrabold text-white">Practice cleared! {practice.score} / {practice.total}</p>
+        <p className="mt-1 text-sm text-slate-400">
+          {stars === 3 ? 'Perfect: every puzzle solved!' : 'Well done! Play again and solve more for more stars.'}
+        </p>
+      </>) : (<>
+        <p className="mt-2 text-2xl font-extrabold text-white">Lesson complete!</p>
+        <p className="mt-1 text-sm text-slate-400">
+          {stars === 3 ? 'Perfect: no hints needed!' : stars === 2 ? 'Great! Play again without hints for 3 stars.' : 'Well done! Play again to earn more stars.'}
+        </p>
+      </>)}
       {signedIn ? (
         <p className="mt-3 text-sm font-semibold text-emerald-300">
           {xp === null ? 'Saving XP…' : xp > 0 ? `+${xp} XP` : 'No new XP (you already had these stars).'}
@@ -546,6 +668,26 @@ function EndCard({ stars, popped, xp, signedIn, onBack }: {
       )}
       <button onClick={onBack} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
         Continue <ChevronRight className="w-4 h-4" />
+      </button>
+    </div>
+  );
+}
+
+/** Practice below the pass mark: the score, what is needed, and Try again (same 8 puzzles) or Back. */
+function PracticeRetryCard({ score, total, hindi, onRetry, onBack }: {
+  score: number; total: number; hindi: boolean; onRetry: () => void; onBack: () => void;
+}) {
+  return (
+    <div className="relative mx-4 mt-5 overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 text-center">
+      <p className="text-4xl font-black text-white">{score} / {total}</p>
+      <p className="mt-2 text-base font-bold text-amber-300">
+        {hindi ? `आगे बढ़ने के लिए ${PASS_SCORE} चाहिए` : `You need ${PASS_SCORE} to go on`}
+      </p>
+      <button onClick={onRetry} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
+        <RotateCcw className="w-4 h-4" /> {hindi ? 'फिर से कोशिश करें' : 'Try again'}
+      </button>
+      <button onClick={onBack} className="native-press mt-2 w-full py-3 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 font-bold">
+        {hindi ? 'वापस' : 'Back'}
       </button>
     </div>
   );

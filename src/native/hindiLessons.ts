@@ -29,7 +29,7 @@ export const HINDI_LESSON_LINES: Record<string, string> = {
   'check-11-h1': 'आपका Rook row या column में check देता है। ऐसी लाइन ढूँढिए जो King तक पहुँचे।',
   'check-12': 'Lion का challenge! इस लड़ाई में तीन अलग-अलग Pieces check दे सकते हैं। तीनों को ढूँढिए और Royal Guard बन जाइए!',
   'check-12-h1': 'अपने Pawns को मत भूलिए! वो भी check दे सकते हैं।',
-  'check-done': 'वाह! आपने check सीख लिया। पूरा राज्य आप पर गर्व कर रहा है। अब हम checkmate सीखेंगे!',
+  'check-done': 'वाह! आपने check सीख लिया। पूरा राज्य आप पर गर्व कर रहा है!',
 
   // ---- Checkmate ----
   'mate-01': 'दुश्मन का King अपने किले में, अपने ही Pawns के पीछे छिप गया। उसे लगा कि वो सुरक्षित है। तभी मेरा Rook पीछे वाली सड़क पर दौड़ पड़ा। देखिए!',
