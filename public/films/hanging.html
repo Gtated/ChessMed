@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tale of the Hanging Piece</title>
+<style>body{margin:0;background:#0b1220;overflow:hidden}text{font-family:"Baloo 2",system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}#play{display:none}.film{position:fixed;inset:0;background:#0b1220}.film svg{width:100%;height:100%}</style>
+</head>
+<body>
+<div class="film">
+    <svg id="sv" viewBox="0 0 360 440" role="img" aria-label="Animated story: Fox explains hanging pieces, a sweet with a FREE tag, and a Pawn captures an unprotected Knight">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset=".6" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+        <linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#fde68a" stop-opacity=".95"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="glowG"><stop offset="0" stop-color="#86efac" stop-opacity=".9"/><stop offset="1" stop-color="#86efac" stop-opacity="0"/></radialGradient>
+        <g id="eyes"><circle cx="-6" cy="0" r="4.2" fill="#fff"/><circle cx="6" cy="0" r="4.2" fill="#fff"/><circle class="pup" cx="-5.5" cy=".5" r="2.2" fill="#0f172a"/><circle class="pup" cx="6.5" cy=".5" r="2.2" fill="#0f172a"/></g>
+      </defs>
+      <g id="s1">
+        <rect width="360" height="440" fill="#1e1b4b"/><rect y="180" width="360" height="260" fill="#312e81" opacity=".6"/>
+        <g id="s1St"></g>
+        <circle cx="290" cy="70" r="22" fill="#fde68a"/>
+        <path d="M-10 300 L30 150 L70 300Z M40 300 L85 170 L130 300Z M240 300 L285 160 L330 300Z M300 300 L340 140 L380 300Z" fill="#14532d"/>
+        <path d="M0 290 Q180 260 360 290 V440 H0Z" fill="#166534"/>
+        <g id="s1Fox" transform="translate(180 318) scale(1.45)"><use href="#fox"/></g>
+<path id="sp1" opacity="0" d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5Z" fill="#fde68a" transform="translate(120 220)"/><path id="sp2" opacity="0" d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5Z" fill="#fde68a" transform="translate(245 205)"/><path id="sp3" opacity="0" d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5Z" fill="#fde68a" transform="translate(232 268)"/>
+      </g>
+      <!-- Scene 2: a piece that nobody protects is "hanging" -->
+      <g id="s2" opacity="0">
+        <rect width="360" height="440" fill="#1e1b4b"/><g id="s2St"></g>
+        <path d="M-10 46 Q120 30 230 44 Q250 46 262 38" stroke="#78350f" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <path d="M150 40 q14 -20 30 -14" stroke="#78350f" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="190" cy="22" rx="14" ry="7" fill="#16a34a"/><ellipse cx="80" cy="34" rx="12" ry="6" fill="#16a34a"/>
+        <g id="swing" transform="translate(180 44)">
+          <line x1="0" y1="0" x2="0" y2="150" stroke="#d6d3d1" stroke-width="3"/>
+          <g transform="translate(0 210) scale(1.6)"><use href="#knightBk"/><g id="sweatN" opacity="0"><path d="M10 -30 q4 7 0 10 q-4 -3 0 -10z" fill="#7dd3fc"/></g></g>
+        </g>
+        <g id="lonely" opacity="0" font-family="Baloo 2" font-weight="800" font-size="26" fill="#94a3b8" text-anchor="middle">
+          <circle cx="70" cy="250" r="30" fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="7 6"/><text x="70" y="259">?</text>
+          <circle cx="290" cy="250" r="30" fill="none" stroke="#94a3b8" stroke-width="3" stroke-dasharray="7 6"/><text x="290" y="259">?</text>
+        </g>
+        <g id="hLabel" transform="translate(180 352)" opacity="0"><rect x="-108" y="-24" width="216" height="46" rx="23" fill="#fbbf24"/><text y="9" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="24" fill="#451a03">hanging piece</text></g>
+      </g>
+      <!-- Scene 3: like a sweet left on the table -->
+      <g id="s3" opacity="0">
+        <rect width="360" height="440" fill="#292524"/>
+        <circle cx="180" cy="200" r="170" fill="url(#glow)" opacity=".55"/>
+        <path d="M20 300 H340 L360 330 H0Z" fill="#92400e"/><rect x="0" y="330" width="360" height="16" fill="#78350f"/><rect x="40" y="346" width="16" height="94" fill="#78350f"/><rect x="304" y="346" width="16" height="94" fill="#78350f"/>
+        <g id="sweet" transform="translate(180 282)"><g><ellipse cx="0" cy="16" rx="46" ry="11" fill="#e2e8f0"/><ellipse cx="0" cy="13" rx="34" ry="7" fill="#f8fafc"/><circle cx="0" cy="-6" r="22" fill="#f59e0b"/><circle cx="-8" cy="-12" r="2.2" fill="#b45309"/><circle cx="6" cy="-14" r="2.2" fill="#b45309"/><circle cx="9" cy="-2" r="2.2" fill="#b45309"/><circle cx="-4" cy="0" r="2.2" fill="#b45309"/><circle cx="-12" cy="-2" r="1.8" fill="#fde68a"/><circle cx="2" cy="-20" r="1.8" fill="#fde68a"/></g></g>
+        <g id="swSp" opacity="0"><path id="ss1" d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5Z" fill="#fde68a" transform="translate(140 240)"/><path id="ss2" d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5Z" fill="#fde68a" transform="translate(222 232)"/><path id="ss3" d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5Z" fill="#fde68a" transform="translate(212 286)"/></g>
+        <line id="tagStr" x1="196" y1="268" x2="236" y2="214" stroke="#e7e5e4" stroke-width="2" opacity="0"/>
+        <g id="tag1" transform="translate(252 200) rotate(-12)" opacity="0"><path d="M-30 -14 H22 L34 0 L22 14 H-30Z" fill="#22c55e" stroke="#052e16" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="0" r="3" fill="#052e16"/><text x="-4" y="7" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="19" fill="#fff">FREE!</text></g>
+        <g id="pawL" transform="translate(-80 262)"><rect x="-60" y="-11" width="70" height="22" rx="11" fill="#78350f"/><ellipse cx="14" cy="0" rx="15" ry="13" fill="#92400e"/><circle cx="26" cy="-9" r="4.5" fill="#92400e"/><circle cx="30" cy="0" r="4.5" fill="#92400e"/><circle cx="26" cy="9" r="4.5" fill="#92400e"/></g>
+        <g id="pawR" transform="translate(440 262) scale(-1 1)"><rect x="-60" y="-11" width="70" height="22" rx="11" fill="#78350f"/><ellipse cx="14" cy="0" rx="15" ry="13" fill="#92400e"/><circle cx="26" cy="-9" r="4.5" fill="#92400e"/><circle cx="30" cy="0" r="4.5" fill="#92400e"/><circle cx="26" cy="9" r="4.5" fill="#92400e"/></g>
+        <g id="pawT" transform="translate(180 -60) rotate(90)"><rect x="-60" y="-11" width="70" height="22" rx="11" fill="#78350f"/><ellipse cx="14" cy="0" rx="15" ry="13" fill="#92400e"/><circle cx="26" cy="-9" r="4.5" fill="#92400e"/><circle cx="30" cy="0" r="4.5" fill="#92400e"/><circle cx="26" cy="9" r="4.5" fill="#92400e"/></g>
+      </g>
+      <!-- Scene 4: the board: Fox grabs one -->
+      <g id="s4" opacity="0">
+        <rect width="360" height="440" fill="#0b1220"/>
+        <g id="cam">
+          <g id="board"></g>
+          <g transform="translate(160 242)"><use href="#kingBk"/></g>
+          <g transform="translate(40 322)"><use href="#kingW"/></g>
+          <g id="kn" transform="translate(280 162)"><use href="#knightBk"/></g>
+          <g id="tag2" transform="translate(300 112) scale(.75) rotate(-10)" opacity="0"><path d="M-30 -14 H22 L34 0 L22 14 H-30Z" fill="#22c55e" stroke="#052e16" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="0" r="3" fill="#052e16"/><text x="-4" y="7" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="19" fill="#fff">FREE!</text></g>
+          <g id="pw" transform="translate(320 202)"><use href="#pawnW"/></g>
+          <g id="knPuff" transform="translate(280 152)" opacity="0"><use href="#puff"/></g>
+        </g>
+        <g id="gotB" transform="translate(180 360)" opacity="0"><g transform="scale(1.2)"><use href="#burst"/></g><text y="10" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="32" fill="#15803d">GOT IT!</text></g>
+      </g>
+      <g id="s9" opacity="0">
+        <rect width="360" height="440" fill="#0b1220"/>
+        <g id="card" transform="translate(180 215)">
+          <rect x="-140" y="-150" width="280" height="312" rx="28" fill="#fff"/>
+          <g transform="translate(-50 -150)"><line x1="0" y1="0" x2="0" y2="46" stroke="#a8a29e" stroke-width="2.5"/><g transform="translate(0 84) scale(1.05) rotate(8 0 -38)"><use href="#knightBk"/></g></g>
+<g id="cTag" transform="translate(55 -76) rotate(-10) scale(1.15)" opacity="1"><path d="M-30 -14 H22 L34 0 L22 14 H-30Z" fill="#22c55e" stroke="#052e16" stroke-width="2.5" stroke-linejoin="round"/><circle cx="24" cy="0" r="3" fill="#052e16"/><text x="-4" y="7" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="19" fill="#fff">FREE!</text></g>
+          <text id="defT" x="0" y="36" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="34" fill="#0f172a"></text>
+          <text id="defS" x="0" y="70" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="18" fill="#475569"></text>
+          <text id="defS2" x="0" y="94" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="18" fill="#475569"></text>
+          <g id="play" transform="translate(0 128)"><rect x="-90" y="-22" width="180" height="44" rx="14" fill="#22c55e"/><text id="playT" y="8" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="#052e16"></text></g>
+        </g>
+      </g>
+
+      <g id="covers">
+        <g id="cl"><rect width="180" height="440" fill="#7c2d12"/><rect x="12" y="12" width="156" height="416" rx="10" fill="none" stroke="#fbbf24" stroke-width="3"/></g>
+        <g id="cr"><rect x="180" width="180" height="440" fill="#7c2d12"/><rect x="192" y="12" width="156" height="416" rx="10" fill="none" stroke="#fbbf24" stroke-width="3"/></g>
+        <text id="coverT" x="180" y="205" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="30" fill="#fde68a">Fox's secret:</text>
+        <text id="coverT2" x="180" y="250" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="34" fill="#fbbf24">HANGING PIECES</text>
+      </g>
+      <!-- piece symbols (drawn after use, resolved by id) -->
+      <defs>
+        <g id="kingW"><ellipse cx="0" cy="18" rx="19" ry="6" fill="#00000040"/><rect x="-17" y="10" width="34" height="8" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="5" width="28" height="6" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-11 5 L-8 -12 H8 L11 5Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-11" y="-16" width="22" height="5" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-9 -16 L-14 -29 Q0 -33 14 -29 L9 -16Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-2.5" y="-43" width="5" height="14" rx="1" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-7.5" y="-39" width="15" height="5" rx="1" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><g transform="translate(0 -3)"><use href="#eyes"/></g></g>
+        <g id="kingBk"><ellipse cx="0" cy="18" rx="19" ry="6" fill="#00000040"/><rect x="-17" y="10" width="34" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="5" width="28" height="6" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-11 5 L-8 -12 H8 L11 5Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-11" y="-16" width="22" height="5" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-9 -16 L-14 -29 Q0 -33 14 -29 L9 -16Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-2.5" y="-43" width="5" height="14" rx="1" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-7.5" y="-39" width="15" height="5" rx="1" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><g id="kEyes" transform="translate(0 -3)"><circle cx="-6" cy="0" r="4.2" fill="#fff"/><circle cx="6" cy="0" r="4.2" fill="#fff"/><circle id="kp1" cx="-7" cy=".5" r="2.2" fill="#0f172a"/><circle id="kp2" cx="5" cy=".5" r="2.2" fill="#0f172a"/></g></g>
+        <g id="rookW"><ellipse cx="0" cy="16" rx="16" ry="6" fill="#00000040"/><path d="M-13 14 L-10 -8 H10 L13 14Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M-13 -8 V-20 H-7 V-15 H-2 V-20 H2 V-15 H7 V-20 H13 V-8Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><line x1="10" y1="-20" x2="10" y2="-38" stroke="#78350f" stroke-width="2"/><path d="M10 -38 q10 3 16 0 v9 q-7 3 -16 0z" fill="#ef4444"/><circle cx="-5" cy="1" r="4" fill="#fff"/><circle cx="5" cy="1" r="4" fill="#fff"/><circle cx="-4" cy="1.5" r="2" fill="#0f172a"/><circle cx="6" cy="1.5" r="2" fill="#0f172a"/><g id="lids"><rect x="-10" y="-4" width="20" height="5" fill="#f8fafc"/></g></g>
+        <g id="pawnBk"><ellipse cx="0" cy="14" rx="13" ry="5" fill="#00000040"/><path d="M-11 12 Q-8 -2 -5 -4 H5 Q8 -2 11 12Z" fill="#334155" stroke="#0f172a" stroke-width="2"/><circle cx="0" cy="-10" r="9" fill="#334155" stroke="#0f172a" stroke-width="2"/><circle cx="-3.5" cy="-10" r="3" fill="#fff"/><circle cx="3.5" cy="-10" r="3" fill="#fff"/><circle cx="-3" cy="-10" r="1.5" fill="#0f172a"/><circle cx="4" cy="-10" r="1.5" fill="#0f172a"/><ellipse cx="0" cy="-3" rx="3" ry="2.4" fill="#0f172a"/></g>
+  
+<g id="queenBk"><ellipse cx="0" cy="18" rx="18" ry="6" fill="#00000040"/><rect x="-16" y="10" width="32" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-13" y="5" width="26" height="6" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-10 5 L-7 -12 H7 L10 5Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-10" y="-16" width="20" height="5" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-10 -16 L-15 -32 L-7 -24 L-4 -36 L0 -25 L4 -36 L7 -24 L15 -32 L10 -16Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><circle cx="-15" cy="-33" r="2.6" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><circle cx="-4" cy="-37" r="2.6" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><circle cx="4" cy="-37" r="2.6" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="-33" r="2.6" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><g id="qEyes" transform="translate(0 -3)"><circle cx="-6" cy="0" r="4.2" fill="#fff"/><circle cx="6" cy="0" r="4.2" fill="#fff"/><circle cx="-5" cy="1" r="2.2" fill="#0f172a"/><circle cx="7" cy="1" r="2.2" fill="#0f172a"/><path d="M-10 -4 L-2 -2.5 M10 -4 L2 -2.5" stroke="#f9a8d4" stroke-width="2" stroke-linecap="round"/></g></g><g id="knightW"><ellipse cx="0" cy="18" rx="18" ry="6" fill="#00000040"/><rect x="-16" y="10" width="32" height="8" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-12 10 C-13 0 -6 -6 -4 -12 C-9 -10 -15 -9 -18 -12 C-19 -19 -10 -29 0 -31 L4 -38 L7 -30 C15 -26 17 -10 12 10Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><g id="kwEye"><circle cx="-3" cy="-21" r="4.2" fill="#fff"/><circle cx="-4" cy="-20.5" r="2.2" fill="#0f172a"/></g></g><g id="knightBk"><ellipse cx="0" cy="18" rx="18" ry="6" fill="#00000040"/><rect x="-16" y="10" width="32" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-12 10 C-13 0 -6 -6 -4 -12 C-9 -10 -15 -9 -18 -12 C-19 -19 -10 -29 0 -31 L4 -38 L7 -30 C15 -26 17 -10 12 10Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><g id="kbEye"><circle cx="-3" cy="-21" r="4.2" fill="#fff"/><circle cx="-4" cy="-20.5" r="2.2" fill="#0f172a"/></g></g><g id="rookBk"><ellipse cx="0" cy="16" rx="16" ry="6" fill="#00000040"/><path d="M-13 14 L-10 -8 H10 L13 14Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-13 -8 V-20 H-7 V-15 H-2 V-20 H2 V-15 H7 V-20 H13 V-8Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><g transform="translate(0 2)"><circle cx="-5" cy="0" r="4" fill="#fff"/><circle cx="5" cy="0" r="4" fill="#fff"/><path d="M-10 -6 L-1 -3 M10 -6 L1 -3" stroke="#fca5a5" stroke-width="2"/><circle cx="-4" cy=".5" r="2" fill="#0f172a"/><circle cx="4" cy=".5" r="2" fill="#0f172a"/></g></g><g id="pawnW"><ellipse cx="0" cy="14" rx="13" ry="5" fill="#00000040"/><path d="M-11 12 Q-8 -2 -5 -4 H5 Q8 -2 11 12Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="-10" r="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><circle cx="-3.5" cy="-10" r="3" fill="#fff" stroke="#94a3b8"/><circle cx="3.5" cy="-10" r="3" fill="#fff" stroke="#94a3b8"/><circle cx="-3" cy="-10" r="1.5" fill="#0f172a"/><circle cx="4" cy="-10" r="1.5" fill="#0f172a"/><path d="M-3 -4 q3 2 6 0" stroke="#0f172a" stroke-width="1.5" fill="none"/></g><g id="bear">
+  <ellipse cx="0" cy="62" rx="34" ry="7" fill="#00000040"/>
+  <path d="M-30 60 Q-34 10 -20 0 H20 Q34 10 30 60Z" fill="#1f2937"/>
+  <path d="M-10 0 L0 26 L10 0Z" fill="#f8fafc"/><path d="M-3 4 L3 4 L5 22 L0 28 L-5 22Z" fill="#dc2626"/>
+  <g id="bearArmR"><rect x="22" y="4" width="13" height="36" rx="6.5" fill="#1f2937"/><circle cx="28.5" cy="42" r="7" fill="#92400e"/></g>
+  <g id="bearArmL"><rect x="-35" y="4" width="13" height="36" rx="6.5" fill="#1f2937"/><circle cx="-28.5" cy="42" r="7" fill="#92400e"/></g>
+  <circle cx="-20" cy="-36" r="9" fill="#92400e"/><circle cx="20" cy="-36" r="9" fill="#92400e"/><circle cx="-20" cy="-36" r="4.5" fill="#f59e0b"/><circle cx="20" cy="-36" r="4.5" fill="#f59e0b"/>
+  <circle cx="0" cy="-16" r="26" fill="#92400e"/>
+  <ellipse cx="0" cy="-5" rx="12" ry="9" fill="#fde68a"/><ellipse cx="0" cy="-10" rx="5" ry="3.5" fill="#1f1308"/>
+  <path d="M-5 -2 q5 4 10 0" stroke="#1f1308" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <g><rect x="-20" y="-27" width="16" height="10" rx="3" fill="#0f172a"/><rect x="4" y="-27" width="16" height="10" rx="3" fill="#0f172a"/><path d="M-4 -23 H4" stroke="#0f172a" stroke-width="2.5"/><path d="M-17 -25 l5 0" stroke="#64748b" stroke-width="1.5"/><path d="M7 -25 l5 0" stroke="#64748b" stroke-width="1.5"/></g>
+  <path d="M25 -18 q6 6 2 14 q-3 6 -8 7" stroke="#cbd5e1" stroke-width="1.6" fill="none"/>
+</g><g id="fox">
+  <ellipse cx="0" cy="62" rx="32" ry="7" fill="#00000040"/>
+  <g id="foxTail"><path d="M18 50 Q62 44 58 6 Q54 -10 44 -4 Q50 22 20 36Z" fill="#ea580c"/><path d="M58 6 Q54 -10 44 -4 Q49 6 50 12Z" fill="#fff7ed"/></g>
+  <path d="M-24 60 Q-28 14 -14 6 H14 Q28 14 24 60Z" fill="#f97316"/><path d="M-12 10 Q0 46 12 10Z" fill="#fff7ed"/>
+  <g id="foxArmR"><rect x="16" y="12" width="11" height="30" rx="5.5" fill="#ea580c"/><circle cx="21.5" cy="43" r="6" fill="#1f2937"/></g>
+  <path d="M-26 -22 L-22 -54 L-6 -36Z" fill="#f97316"/><path d="M26 -22 L22 -54 L6 -36Z" fill="#f97316"/>
+  <path d="M-22 -27 L-20 -46 L-11 -35Z" fill="#1f2937"/><path d="M22 -27 L20 -46 L11 -35Z" fill="#1f2937"/>
+  <path d="M-28 -22 Q0 -48 28 -22 Q24 2 0 10 Q-24 2 -28 -22Z" fill="#f97316"/>
+  <path d="M-24 -10 Q-12 -6 0 -6 Q12 -6 24 -10 Q14 6 0 10 Q-14 6 -24 -10Z" fill="#fff7ed"/>
+  <circle cx="0" cy="-3" r="3.6" fill="#1f2937"/>
+  <g id="foxEyeL"><ellipse cx="-10" cy="-18" rx="3.2" ry="4.2" fill="#1f2937"/></g>
+  <g id="foxEyeR"><ellipse cx="10" cy="-18" rx="3.2" ry="4.2" fill="#1f2937"/></g>
+  <path d="M-4 3 q4 3 8 0" stroke="#1f2937" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</g><g id="burst"><path d="M-78 -30 L-60 -48 L-30 -36 L0 -56 L26 -36 L58 -50 L70 -24 L86 -6 L64 10 L72 34 L38 26 L12 46 L-14 26 L-50 36 L-58 12 L-86 2 Z" fill="#fde047" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/></g><g id="puff" fill="#e2e8f0"><circle cx="-12" cy="0" r="12"/><circle cx="10" cy="-4" r="14"/><circle cx="2" cy="10" r="11"/><circle cx="-4" cy="-12" r="9"/></g>
+      </defs>
+    </svg>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
+const mk=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e};
+const bdEl=$('board');if(bdEl){for(let r=0;r<8;r++)for(let f=0;f<8;f++)mk('rect',{x:20+f*40,y:60+r*40,width:40,height:40,fill:(r+f)%2?'#769656':'#eeeed2'},bdEl);
+mk('rect',{x:20,y:60,width:320,height:320,fill:'none',stroke:'#1e293b','stroke-width':4,rx:4},bdEl);}
+const sq=s=>[20+('abcdefgh'.indexOf(s[0]))*40+20,60+(8-+s[1])*40+22];
+const starField=(gid,n,seed)=>{const g=$(gid);if(!g)return;let x=seed;const rnd=()=>(x=(x*9301+49297)%233280)/233280;for(let i=0;i<n;i++)mk('circle',{cx:rnd()*360,cy:rnd()*220,r:.6+rnd()*1.6,fill:'#fff',opacity:.3+rnd()*.6},g)};
+/* ---- tiny seekable timeline: every frame is computed from the time, so it can sync to the narrator's voice ---- */
+const E={sineInOut:p=>-(Math.cos(Math.PI*p)-1)/2,sineOut:p=>Math.sin(p*Math.PI/2),p2InOut:p=>p<.5?2*p*p:1-(-2*p+2)**2/2,p2Out:p=>1-(1-p)**2,lin:p=>p,
+  back:(k=1.7)=>p=>1+(k+1)*(p-1)**3+k*(p-1)**2};
+const T=[];const tw=(ids,t,d,to,o={})=>[].concat(ids).forEach((id,i)=>T.push({id,t:t+(o.stagger||0)*i,d,to,from:o.from||{},ease:o.ease||E.sineInOut,rep:o.rep||0,yoyo:!!o.yoyo,imm:!!o.imm,ox:o.ox||0,oy:o.oy||0,attr:!!o.attr}));
+const base={};const st={};
+const ids=new Set();
+function reset(){for(const id of ids){const el=$(id);if(!(id in base))base[id]={tf:el.getAttribute('transform')||'',o:+(el.getAttribute('opacity')??1)};st[id]={x:0,y:0,s:1,sx:1,sy:1,r:0,o:base[id].o,ox:0,oy:0,a:{}}}}
+function render(){for(const id of ids){const el=$(id),v=st[id];el.setAttribute('transform',`${base[id].tf} translate(${v.x} ${v.y}) translate(${v.ox} ${v.oy}) rotate(${v.r}) scale(${v.sx*v.s} ${v.sy*v.s}) translate(${-v.ox} ${-v.oy})`);el.setAttribute('opacity',v.o);for(const k in v.a)el.setAttribute(k,v.a[k])}}
+function seek(time){reset();
+  for(const w of T){const v=st[w.id];const before=time<w.t;if(before&&!w.imm)continue;
+    if(w.ox||w.oy){v.ox=w.ox;v.oy=w.oy}
+    let p=before?0:(time-w.t)/w.d;const cycles=w.rep+1;let k=Math.min(Math.floor(p),cycles-1);let q=p>=cycles?1:p-k;if(p>=cycles){k=cycles-1;q=1}
+    if(w.yoyo&&k%2===1)q=1-q;const e=w.ease(Math.max(0,Math.min(1,q)));
+    for(const key in w.to){const isA=w.attr;const cur=isA?(v.a[key]??+($(w.id).getAttribute(key))):v[key];
+      const from=key in w.from?w.from[key]:(w['f_'+key]??=cur);const val=from+(w.to[key]-from)*e;if(isA)v.a[key]=val;else v[key]=val}}
+  render();
+  if(window.onTime)onTime(time);}
+
+const reg=()=>T.forEach(w=>ids.add(w.id));
+const LINES={"en": ["Hi, friends! I'm Fox, the cleverest animal in the kingdom.", "Let me tell you a secret: a piece that nobody protects is called a hanging piece.", "It's like a sweet left on the table.", "Anyone can take it for free!", "Watch me grab one."], "hi": ["Hi दोस्तों! मैं Fox हूँ, राज्य का सबसे चालाक animal।", "आपको एक राज़ बताता हूँ: जिस piece को कोई नहीं बचा रहा, उसे hanging piece कहते हैं।", "वो टेबल पर छोड़ी हुई मिठाई जैसा है,", "कोई भी उसे मुफ़्त में ले सकता है!", "देखिए, मैं एक उठाता हूँ।"]};
+const CARD={"en": ["Hanging piece", "Nobody protects it.", "Take it for free!", "Let's play ▶"], "hi": ["Hanging piece", "उसे कोई नहीं बचा रहा।", "मुफ़्त में ले लीजिए!", "चलिए खेलें ▶"]};
+const STARTS=[0, 5.2, 11.9, 14.8, 17.2],TALKEND=19,END=25.5;let lang='en',cur=-1;
+const setCard=()=>{const c=CARD[lang];['defT','defS','defS2','playT'].forEach((id,i)=>{const e=$(id);if(e)e.textContent=c[i]})};setCard();
+tw(['coverT','coverT2'],.4,.4,{o:0});
+tw('cl',.6,1.2,{sx:0},{ox:0,oy:220,ease:E.p2InOut});tw('cr',.6,1.2,{sx:0},{ox:360,oy:220,ease:E.p2InOut});
+starField('s1St',40,3);starField('s2St',40,11);
+/* 1 Fox, the cleverest animal in the kingdom */
+tw('s1',0,5.2,{s:1},{from:{s:1.12},ox:180,oy:320,ease:E.sineOut,imm:true});
+tw('foxArmR',1.4,.3,{r:-140},{from:{r:0},ox:21.5,oy:14});tw('foxArmR',1.7,.28,{r:-110},{from:{r:-140},ox:21.5,oy:14,rep:3,yoyo:true});tw('foxArmR',2.9,.3,{r:0},{from:{r:-140},ox:21.5,oy:14});
+tw('foxEyeR',3.2,.18,{sy:.12},{from:{sy:1},ox:10,oy:-18,rep:1,yoyo:true});
+['sp1','sp2','sp3'].forEach((id,i)=>tw(id,3.3+i*.15,.4,{o:1,s:1.4,r:45},{from:{o:0,s:.4,r:0},rep:3,yoyo:true}));
+tw('foxTail',.8,.5,{r:8},{from:{r:-4},ox:20,oy:40,rep:8,yoyo:true});
+/* 2 a piece nobody protects is a hanging piece */
+tw('s1',5,.5,{o:0});tw('s2',5,.5,{o:1});
+tw('swing',5,.9,{r:9},{from:{r:-9},rep:7,yoyo:true});
+tw('lonely',7.4,.5,{o:1},{from:{o:0}});
+tw('sweatN',8,.6,{o:1,y:8},{from:{o:0,y:0},rep:3,yoyo:true});
+tw('hLabel',9.6,.45,{o:1,s:1},{from:{o:0,s:0},ease:E.back(2.5)});
+/* 3 like a sweet left on the table */
+tw('s2',11.7,.5,{o:0});tw('s3',11.7,.5,{o:1});
+tw('sweet',12,.6,{s:1},{from:{s:.3},ease:E.back(2),imm:true});
+tw('swSp',12.6,.5,{o:1},{from:{o:0},rep:3,yoyo:true});
+/* 4 anyone can take it for free */
+tw('tagStr',14.8,.2,{o:1},{from:{o:0}});
+tw('tag1',14.8,.5,{o:1,s:1},{from:{o:0,s:0},ease:E.back(2.5)});
+tw('tag1',15.3,.5,{r:8},{from:{r:-6},ox:-30,oy:0,rep:3,yoyo:true});
+tw('pawL',15.6,.6,{x:195},{from:{x:0},ease:E.back(1.4)});tw('pawR',15.8,.6,{x:195},{from:{x:0},ease:E.back(1.4)});tw('pawT',16,.6,{x:215},{from:{x:0},ease:E.back(1.4)});
+/* 5 watch me grab one */
+tw('s3',17,.5,{o:0});tw('s4',17,.5,{o:1});
+tw('cam',17,.8,{s:1.5,x:-150,y:-90},{from:{s:1,x:0,y:0},ease:E.p2InOut,imm:true});
+tw('tag2',17.4,.4,{o:1,s:1},{from:{o:0,s:0},ease:E.back(2.5)});
+tw('pw',17.9,.55,{x:-40,y:-40},{from:{x:0,y:0},ease:E.p2InOut});tw('pw',17.9,.27,{s:1.3},{from:{s:1},rep:1,yoyo:true});
+tw(['kn','tag2'],18.35,.2,{o:0},{from:{o:1}});
+tw('knPuff',18.35,.7,{o:0,s:1.8},{from:{o:1,s:.4}});
+tw('gotB',18.5,.45,{o:1,s:1},{from:{o:1,s:0},ease:E.back(3)});
+tw('s4',20.2,.5,{o:0});tw('s9',20.2,.5,{o:1});
+tw('card',20.4,.7,{y:0,s:1},{from:{y:120,s:.7},ease:E.back(1.8),imm:true});
+tw('play',22.599999999999998,.5,{s:1},{from:{s:0},ease:E.back(3),imm:true});
+tw('play',23.3,.5,{s:1.08},{from:{s:1},rep:3,yoyo:true});
+
+reg();
+/* ---- app API: the app owns the audio and the clock (see storyFilms.ts / the prompt) ---- */
+window.FILM={starts:STARTS,talkEnd:TALKEND,end:END};
+window.filmSeek=x=>seek(Math.max(0,Math.min(END,x)));
+window.filmSetLang=l=>{lang=l==='hi'?'hi':'en';setCard();document.documentElement.lang=lang};
+window.addEventListener('message',e=>{const d=e.data||{};if(d.type==='seek')filmSeek(d.t);if(d.type==='lang')filmSetLang(d.lang)});
+seek(0);
+try{parent.postMessage({type:'filmReady',film:window.FILM},'*')}catch(_){}
+}
+</script>
+</body>
+</html>

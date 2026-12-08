@@ -1,7 +1,7 @@
 /**
- * ChessMed Learn: story films (Lion narrates, a short film plays, then the board).
+ * ChessMed Learn: story films (the lesson's teacher narrates, a short film plays, then the board).
  * The story uses the EXISTING voice clips of the steps it covers (no new recording): Check = check-01,
- * Checkmate = mate-01 then mate-02, played back to back with a 0.3 s gap. English: public/audio/lessons/<id>.mp3,
+ * Checkmate = mate-01 then mate-02 (0.3 s gap), CPR = cpr-01 (Bear), Hanging = hang-01 (Fox), Saving = save-01 (Fox). English: public/audio/lessons/<id>.mp3,
  * Hindi: public/audio/hi/lessons/<id>.mp3.
  * `lines` are the caption lines; joined with single spaces they are EXACTLY the covered steps' text
  * (English `say`, Hindi HINDI_LESSON_LINES). Each line starts one scene of the film.
@@ -61,6 +61,67 @@ export const STORY_FILMS: Record<string, StoryFilm> = {
         'उसके अपने ही Pawns ने हर रास्ता रोक रखा था!',
         'कोई Rook को रोक नहीं पाया, न ही उसे capture कर पाया।',
         'इसे कहते हैं "checkmate", और checkmate से पूरा game जीता जाता है!',
+      ],
+    },
+  },
+  'cpr': {
+    lessonId: 'cpr', film: 'cpr', covers: ['cpr-01'],
+    lines: {
+      en: [
+        "Hello, friends! I'm Bear, the King's bodyguard.",
+        "Remember the golden rule: when the King hears \"Check!\", we must save him at once.",
+        "There are three ways, and I call them C-P-R.",
+        "C is for Capture: take the piece that is attacking.",
+        "Look, the enemy Queen came too close, and nobody protects her.",
+        "My King captures her!",
+      ],
+      hi: [
+        "Hello दोस्तों! मैं Bear हूँ, King का bodyguard।",
+        "सुनहरा नियम याद है? जब King \"Check!\" सुने, तो उसे तुरंत बचाना है।",
+        "इसके तीन तरीक़े हैं, और मैं इन्हें C-P-R कहता हूँ।",
+        "C मतलब Capture: हमला करने वाले piece को capture कर लो।",
+        "देखिए, दुश्मन की Queen बहुत पास आ गई, और उसे कोई नहीं बचा रहा।",
+        "मेरा King उसे capture कर लेता है!",
+      ],
+    },
+  },
+  'hanging': {
+    lessonId: 'hanging', film: 'hanging', covers: ['hang-01'],
+    lines: {
+      en: [
+        "Hi, friends! I'm Fox, the cleverest animal in the kingdom.",
+        "Let me tell you a secret: a piece that nobody protects is called a hanging piece.",
+        "It's like a sweet left on the table.",
+        "Anyone can take it for free!",
+        "Watch me grab one.",
+      ],
+      hi: [
+        "Hi दोस्तों! मैं Fox हूँ, राज्य का सबसे चालाक animal।",
+        "आपको एक राज़ बताता हूँ: जिस piece को कोई नहीं बचा रहा, उसे hanging piece कहते हैं।",
+        "वो टेबल पर छोड़ी हुई मिठाई जैसा है,",
+        "कोई भी उसे मुफ़्त में ले सकता है!",
+        "देखिए, मैं एक उठाता हूँ।",
+      ],
+    },
+  },
+  'saving-pieces': {
+    lessonId: 'saving-pieces', film: 'saving-pieces', covers: ['save-01'],
+    lines: {
+      en: [
+        "Hello again, friend! It's Fox.",
+        "Last time you grabbed free pieces.",
+        "Now let's make sure the enemy never grabs yours!",
+        "When the enemy attacks one of your pieces and nobody protects it, save it:",
+        "move it to a safe square, or bring a friend to protect it.",
+        "Watch my Knight run to safety!",
+      ],
+      hi: [
+        "Hello दोस्त, मैं Fox फिर से आ गया!",
+        "पिछली बार आपने मुफ़्त pieces पकड़े थे।",
+        "अब पक्का करते हैं कि दुश्मन कभी आपके pieces न ले पाए!",
+        "जब दुश्मन आपके किसी piece पर हमला करे और उसे कोई न बचा रहा हो, तो उसे बचाइए:",
+        "किसी सुरक्षित square पर ले जाइए, या किसी दोस्त piece से उसकी रक्षा करवाइए।",
+        "देखिए, मेरा Knight सुरक्षित जगह भाग गया!",
       ],
     },
   },

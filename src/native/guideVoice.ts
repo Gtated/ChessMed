@@ -270,7 +270,7 @@ export function storyClipsExist(ids: string[], lang: 'en' | 'hi'): boolean {
 }
 
 /**
- * Plays one lesson clip for a story film on the shared player (Lion's mouth moves with it), WITHOUT the speech
+ * Plays one lesson clip for a story film on the shared player (the teacher's mouth moves with it), WITHOUT the speech
  * bubble (the film screen shows its own caption). Resolves to the audio element while it is playing, or null when
  * voices are off or it can't play. mine() turns false once anything else stops or replaces it (mute, back, a new line).
  */

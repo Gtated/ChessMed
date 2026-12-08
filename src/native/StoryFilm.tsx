@@ -41,7 +41,7 @@ export default function StoryFilmPlayer({ story, animal, onDone }: {
   const [line, setLine] = useState(0);
   const [paused, setPaused] = useState(false);
   const [ended, setEnded] = useState(false);
-  const [voiced, setVoiced] = useState(false); // Lion's voice is playing the story (caption shown bright)
+  const [voiced, setVoiced] = useState(false); // the teacher's voice is playing the story (caption shown bright)
   const frameRef = useRef<HTMLIFrameElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const doneRef = useRef(onDone);
@@ -246,7 +246,7 @@ export default function StoryFilmPlayer({ story, animal, onDone }: {
 
   return (
     <div className="mx-4 mt-1">
-      {/* The film. Taps go to the wrapper (the iframe ignores them). Width is capped so short phones still fit Lion + the button. */}
+      {/* The film. Taps go to the wrapper (the iframe ignores them). Width is capped so short phones still fit the teacher + the button. */}
       <div
         className="relative mx-auto w-full overflow-hidden rounded-2xl bg-[#0b1220] native-press"
         style={{ aspectRatio: '360 / 440', maxWidth: 'calc((100dvh - 330px - var(--sat, 0px) - var(--sab, 0px)) * 360 / 440)', minWidth: 220 }}
@@ -286,7 +286,7 @@ export default function StoryFilmPlayer({ story, animal, onDone }: {
         </div>
       </div>
 
-      {/* Lion + the caption line, same bubble as the lesson */}
+      {/* The teacher (Lion / Bear / Fox) + the caption line, same bubble as the lesson */}
       <div className="mt-3 flex items-start gap-2">
         <div className="shrink-0 -ml-1"><AnimalFace animal={animal} getLevel={getVoiceLevel} size={64} /></div>
         <div className="relative flex-1 min-w-0 rounded-2xl rounded-tl-md bg-slate-900/90 border border-amber-400/30 px-3 py-2">
