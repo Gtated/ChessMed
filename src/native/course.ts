@@ -27,6 +27,8 @@ export interface CourseLesson {
   basicsTopic?: string;
   /** A practice (practiceData.ts): 8 puzzles, 4 to pass. Not counted for the level certificate. */
   practice?: boolean;
+  /** Not built yet: drawn like a locked circle with a "Soon" tag, can't be opened, skipped by "Continue". Needs route null. */
+  comingSoon?: boolean;
 }
 
 export interface CourseLevel {
@@ -94,30 +96,55 @@ export const COURSE: CourseLevel[] = [
   {
     id: 'level-1', // shown as Level 2 (see above)
     title: 'Level 2',
-    name: 'Attack and defend',
+    name: 'Attack the King',
     inOrder: true, // each item needs the one before it (a practice: 4 of 8)
     lessons: [
       { id: 'check', title: 'Check', teacher: 'lion', description: 'attack the King', route: '/learn/check', progress: 'lesson' },
       practiceItem('check-practice'),
       { id: 'checkmate', title: 'Checkmate', teacher: 'lion', description: 'trap the King to win', route: '/learn/checkmate', progress: 'lesson' },
       practiceItem('checkmate-practice'),
-      { id: 'cpr', title: 'Defending check (CPR)', teacher: 'bear', description: 'Capture, Protect, Run', route: '/learn/cpr', progress: 'lesson' },
-      practiceItem('cpr-practice'),
       { id: 'hanging', title: 'Hanging pieces', teacher: 'fox', description: 'never leave a piece unguarded', route: '/learn/hanging', progress: 'lesson' },
       practiceItem('hanging-practice'),
-      { id: 'saving-pieces', title: 'Saving the pieces', teacher: 'fox', description: 'move, guard or block when attacked', route: '/learn/saving-pieces', progress: 'lesson' },
-      practiceItem('saving-practice'),
       // Final test: a real game against Bunny in the Arena. A win or a draw finishes it (markBunnyGameDone).
       { id: BUNNY_GAME_ID, title: 'Play Bunny', teacher: 'bunny', description: 'win or draw a game', route: '/play-zone/arena?learn=bunny', progress: 'bunny' },
     ],
-    certificate: { title: 'Level 2 Certificate', hint: 'Finish all 6 lessons, then beat or draw Bunny' },
+    certificate: { title: 'Level 2 Certificate', hint: 'Finish all 3 lessons, then beat or draw Bunny' },
   },
   {
-    id: 'level-2', // shown as Level 3 (see above)
+    id: 'level-2', // shown as Level 3 (see above). CPR and Saving were in Level 2 until Dec 2026 (same ids).
     title: 'Level 3',
+    name: 'Defend and count',
+    inOrder: true,
+    lessons: [
+      { id: 'cpr', title: 'Defending check (CPR)', teacher: 'bear', description: 'Capture, Protect, Run', route: '/learn/cpr', progress: 'lesson' },
+      practiceItem('cpr-practice'),
+      { id: 'saving-pieces', title: 'Saving the pieces', teacher: 'fox', description: 'move, guard or block when attacked', route: '/learn/saving-pieces', progress: 'lesson' },
+      practiceItem('saving-practice'),
+      { id: 'value', title: 'Value of pieces', teacher: 'bear', description: 'what each piece is worth', route: null, comingSoon: true },
+      { id: 'value-practice', title: 'Value practice', teacher: 'bear', description: 'practice puzzles', route: null, practice: true, comingSoon: true },
+    ],
+    certificate: { title: 'Level 3 Certificate', hint: 'Finish all 3 lessons' },
+  },
+  {
+    id: 'level-3', // shown as Level 4
+    title: 'Level 4',
     comingSoon: true,
     lessons: [],
-    topics: ['Castling', 'Value of pieces', 'Mate in one', 'Chess notation', 'Stalemate', 'Queen + Rook & double-Rook mate', 'Mate in two', 'Single-Queen checkmate', 'Opening principles'],
+    topics: ['Castling', 'Pawn promotion', 'Stalemate'],
+  },
+  {
+    id: 'level-4', // shown as Level 5
+    title: 'Level 5',
+    comingSoon: true,
+    lessons: [],
+    topics: ['Types of draws', 'Mate in one', 'Chess notation'],
+  },
+  {
+    id: 'level-5', // shown as Level 6
+    title: 'Level 6',
+    comingSoon: true,
+    lessons: [],
+    topics: ['Two-Rook ladder', 'Mate in two', 'Queen checkmate', 'Opening principles'],
   },
 ];
 

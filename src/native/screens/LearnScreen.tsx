@@ -186,7 +186,8 @@ export default function LearnScreen() {
     const unlocked = levelUnlocked(level);
     const nodes: PathNode[] = level.lessons.map((lesson, i) => {
       const p = lessonProgress(lesson);
-      const state: NodeState = !unlocked || !itemUnlocked(lesson) ? 'locked' : !p ? 'soon' : p.finished ? 'done' : lesson.id === currentId ? 'current' : 'todo';
+      // Coming-soon items (course.ts comingSoon, no route) are 'soon' once their level is open, whatever comes before them.
+      const state: NodeState = !unlocked ? 'locked' : !p ? 'soon' : !itemUnlocked(lesson) ? 'locked' : p.finished ? 'done' : lesson.id === currentId ? 'current' : 'todo';
       const size = lesson.practice ? (state === 'current' ? 68 : 58) : state === 'current' ? 84 : 72; // practices: smaller
       return { lesson, index: i, p, state, cx: cxAt(i), cy: head + PAD_TOP + i * GAP, size };
     });
@@ -362,8 +363,8 @@ export default function LearnScreen() {
   const openLesson = (l: CourseLesson) => {
     const lv = levelOfLesson(l.id);
     if (lv && !levelUnlocked(lv)) { sayLocked(lv); return; }
-    if (!itemUnlocked(l)) { sayItemLocked(l); return; }
     const p = lessonProgress(l);
+    if (p && !itemUnlocked(l)) { sayItemLocked(l); return; }
     if (!p) {
       haptics.selection();
       showToast(`Coming soon! ${ANIMAL_NAME[l.teacher]} is getting this lesson ready.`);
@@ -628,6 +629,10 @@ function LessonNode({ n, pop, onTap }: { n: PathNode; pop: boolean; onTap: () =>
         {inner}
         {n.state === 'soon' && (
           <span className="absolute -right-1 -bottom-1 rounded-full bg-slate-900 border border-slate-600 p-1"><Lock className="w-3.5 h-3.5 text-slate-300" /></span>
+        )}
+        {/* Not built yet (course.ts comingSoon): a small "Soon" tag */}
+        {n.lesson.comingSoon && (
+          <span className="absolute -left-2 -top-2 px-1.5 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-[10px] font-extrabold tracking-wide text-slate-300">SOON</span>
         )}
         {/* Practice: the teacher's small face on the corner */}
         {practice && !locked && (

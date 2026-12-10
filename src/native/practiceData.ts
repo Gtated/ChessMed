@@ -66,7 +66,7 @@ export const PRACTICES: Record<string, Practice> = {
     lines: {
       intro: { id: 'mate-p-intro', text: 'Practice time! Every puzzle has a checkmate in one move. Can you find them all?' },
       hint: { id: 'mate-p-hint', text: 'Look for a check that leaves the King nowhere to run.' },
-      pass: { id: 'mate-p-pass', text: 'Roar! You are a checkmate champion. Bear\'s lesson is open now!' },
+      pass: { id: 'mate-p-pass', text: 'Roar! You are a checkmate champion. The next lesson is open now!' },
       retry: { id: 'mate-p-retry', text: 'Good try, brave one! Get at least half of them right to go on. Let\'s practice once more!' },
     },
     steps: [
@@ -104,7 +104,7 @@ export const PRACTICES: Record<string, Practice> = {
     lines: {
       intro: { id: 'hang-p-intro', text: 'Practice time! In every puzzle, an enemy piece is left all alone. Grab it for free!' },
       hint: { id: 'hang-p-hint', text: 'Find the enemy piece that nobody protects.' },
-      pass: { id: 'hang-p-pass', text: 'Clever! You found the free pieces. The next lesson is open now!' },
+      pass: { id: 'hang-p-pass', text: 'Clever! You found the free pieces. Now let\'s go and play Bunny!' },
       retry: { id: 'hang-p-retry', text: 'So close, clever one! Get at least half of them right to go on. Let\'s try once more!' },
     },
     steps: [
@@ -123,7 +123,7 @@ export const PRACTICES: Record<string, Practice> = {
     lines: {
       intro: { id: 'save-p-intro', text: 'Practice time! One of your pieces is in danger. Move it to a safe square, or bring a friend to guard it!' },
       hint: { id: 'save-p-hint', text: 'Which of your pieces is being attacked? Move it where nobody can take it.' },
-      pass: { id: 'save-p-pass', text: 'Well done! Your pieces are safe with you. Now let\'s go and play Bunny!' },
+      pass: { id: 'save-p-pass', text: 'Well done! Your pieces are safe with you. The next lesson is open now!' },
       retry: { id: 'save-p-retry', text: 'So close, clever one! Get at least half of them right to go on. Let\'s try once more!' },
     },
     steps: [
@@ -147,7 +147,7 @@ export const HINDI_PRACTICE_LINES: Record<string, string> = {
   'check-p-retry': 'अच्छी कोशिश, बहादुर दोस्त! आगे बढ़ने के लिए कम से कम आधे सही करने हैं। चलिए, एक बार और practice करते हैं!',
   'mate-p-intro': 'Practice का समय! हर puzzle में एक ही चाल में checkmate है। क्या आप सब ढूँढ पाएँगे?',
   'mate-p-hint': 'ऐसा check ढूँढिए जिसके बाद King के पास भागने की कोई जगह न बचे।',
-  'mate-p-pass': 'वाह! आप तो checkmate के champion हैं। अब Bear का lesson खुल गया है!',
+  'mate-p-pass': 'वाह! आप तो checkmate के champion हैं। अगला lesson अब खुल गया है!',
   'mate-p-retry': 'अच्छी कोशिश, बहादुर दोस्त! आगे बढ़ने के लिए कम से कम आधे सही करने हैं। चलिए, एक बार और practice करते हैं!',
   'cpr-p-intro': 'Bodyguard practice! आपका King check में है। उसे बचाइए: Capture, Protect या Run!',
   'cpr-p-hint': 'क्या आप हमला करने वाले को capture कर सकते हैं? अगर नहीं, तो रास्ता रोकिए या King को हटाइए।',
@@ -155,11 +155,11 @@ export const HINDI_PRACTICE_LINES: Record<string, string> = {
   'cpr-p-retry': 'अच्छी कोशिश, दोस्त! आगे बढ़ने के लिए कम से कम आधे सही करने हैं। चलिए, फिर से साथ में करते हैं!',
   'hang-p-intro': 'Practice का समय! हर puzzle में दुश्मन का एक piece बिल्कुल अकेला छूटा है। उसे मुफ़्त में ले लीजिए!',
   'hang-p-hint': 'दुश्मन का वो piece ढूँढिए जिसे कोई नहीं बचा रहा।',
-  'hang-p-pass': 'क्या बात है! आपने मुफ़्त pieces ढूँढ लिए। अगला lesson अब खुल गया है!',
+  'hang-p-pass': 'क्या बात है! आपने मुफ़्त pieces ढूँढ लिए। अब चलिए, Bunny के साथ खेलते हैं!',
   'hang-p-retry': 'बस थोड़ा सा और, चालाक दोस्त! आगे बढ़ने के लिए कम से कम आधे सही करने हैं। चलिए, एक बार और!',
   'save-p-intro': 'Practice का समय! आपका एक piece ख़तरे में है। उसे सुरक्षित square पर ले जाइए, या किसी दोस्त piece से उसकी रक्षा करवाइए!',
   'save-p-hint': 'आपके किस piece पर हमला हो रहा है? उसे ऐसी जगह ले जाइए जहाँ कोई उसे न ले पाए।',
-  'save-p-pass': 'शाबाश! आपके pieces आपके पास सुरक्षित हैं। अब चलिए, Bunny के साथ खेलते हैं!',
+  'save-p-pass': 'शाबाश! आपके pieces आपके पास सुरक्षित हैं। अगला lesson अब खुल गया है!',
   'save-p-retry': 'बस थोड़ा सा और, चालाक दोस्त! आगे बढ़ने के लिए कम से कम आधे सही करने हैं। चलिए, एक बार और!',
 };
 
