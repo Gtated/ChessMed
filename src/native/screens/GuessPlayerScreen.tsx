@@ -14,6 +14,7 @@ import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
 import { gameDayStr } from '../time';
 import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard } from '../gameUi';
+import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of Guess the Player, played as a RUN (app only - the website still charges per superstar):
@@ -75,6 +76,8 @@ export default function GuessPlayerScreen() {
   const [allCompleted, setAllCompleted] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [ended, setEnded] = useState<Run | null>(null); // summary of the run that just ended
+  // Daily streak celebration: may show after a result / the run summary.
+  useStreakCalm(status === 'won' || status === 'lost' || !!ended);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // Latest known profile. After paying the fee we must score against the NEW balance, even before the

@@ -6,6 +6,7 @@
  * The text doubles as the speech bubble when the animals speak Hindi. Same ElevenLabs Lion voice as English.
  */
 import { NEW_HINDI_BUTTONS, NEW_HINDI_LESSON_LINES } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
+import { HINDI_STREAK_LINES } from './streakLines.ts';
 
 export const HINDI_LESSON_LINES: Record<string, string> = {
   // ---- Check ----
@@ -129,6 +130,8 @@ export const HINDI_LESSON_LINES: Record<string, string> = {
   'save-done': 'शानदार! अब आपके pieces आपके साथ सुरक्षित हैं। किसी सुरक्षित square पर भागिए, या किसी दोस्त piece से उनकी रक्षा करवाइए। आप Fox जितने चालाक हैं!',
   // Levels 3-5 (lessonsL3to5.ts)
   ...NEW_HINDI_LESSON_LINES,
+  // Daily streak celebration (streakLines.ts)
+  ...HINDI_STREAK_LINES,
 };
 
 /** Hindi labels for quiz buttons (unknown labels stay English). */

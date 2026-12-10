@@ -9,6 +9,7 @@
  */
 import type { BotAnimal } from './animalVoices';
 import { NEW_LESSONS } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
+import { STREAK_LINES } from './streakLines.ts';
 
 export type StepType = 'learn' | 'try' | 'quiz' | 'real' | 'boss';
 
@@ -506,5 +507,7 @@ export function allLessonClips(): { id: string; animal: BotAnimal; text: string 
       if (!out.some((c) => c.id === line.id)) out.push({ id: line.id, animal: l.teacher, text: line.text });
     }
   }
+  // The daily streak celebration (StreakCelebration.tsx): Lion.
+  for (const line of STREAK_LINES) out.push({ id: line.id, animal: 'lion', text: line.text });
   return out;
 }

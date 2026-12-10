@@ -14,6 +14,7 @@ import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
 import { GameHeader, BottomSheet, SignInCard, NotEnoughXpCard, FeeRules, useLiveProfile } from '../gameUi';
 import { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
+import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of Puzzles: endless practice puzzles. Puzzle loading, move checking, hints and XP
@@ -42,6 +43,8 @@ export default function PuzzlesScreen() {
   const [step, setStep] = useState(0);
   const [thinking, setThinking] = useState(false);
   const [solved, setSolved] = useState(false);
+  // Daily streak celebration: may show once the puzzle is solved (before the next one loads).
+  useStreakCalm(solved);
   const [mistakes, setMistakes] = useState(0);
   const [hintLevel, setHintLevel] = useState(0);
   const [hint, setHint] = useState('');

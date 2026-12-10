@@ -25,6 +25,7 @@ import { HearAgainButton } from '../gameUi';
 import '../arena.css';
 import type { UserProfile } from '../../types/chessPlay';
 import { PlayerName } from '../titles';
+import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of the Arena. Clocks, draw/resign handling and Elo settlement (updateUserGamesRating) are the
@@ -104,6 +105,8 @@ export default function ArenaScreen() {
   const [fen, setFen] = useState(chess.fen());
   const [orientation, setOrientation] = useState<'white' | 'black'>('white');
   const [gameResult, setGameResult] = useState<{ winner: string; reason: string } | null>(null);
+  // Daily streak celebration: may show after the game-over card.
+  useStreakCalm(!!gameResult, 1800);
   const [whiteTime, setWhiteTime] = useState(180);
   const [blackTime, setBlackTime] = useState(180);
   const [activePlayer, setActivePlayer] = useState<'w' | 'b'>('w');

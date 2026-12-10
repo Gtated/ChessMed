@@ -13,6 +13,7 @@ import AnimalFace from '../AnimalFace';
 import { Chess } from 'chess.js';
 import '../arena.css';
 import { learnProgressChanged } from '../learnSync';
+import { useStreakCalm } from '../streakCelebrationQueue';
 
 const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -212,6 +213,8 @@ export default function BasicsScreen() {
   const [selected, setSelected] = useState(false);
   const [hint, setHint] = useState<HintMove | null>(null);
   const [done, setDone] = useState<{ stars: number; xp: number | null; chapterDone?: boolean; lessonDone?: boolean } | null>(null);
+  // Daily streak celebration: may show after the lesson-end card.
+  useStreakCalm(!!done, 1500);
   const [failed, setFailed] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [shakeSq, setShakeSq] = useState<string | null>(null);

@@ -13,6 +13,7 @@ import { maybeShowWidgetInvite } from '../WidgetInvite';
 import { Skeleton } from '../ui';
 import { gameDayStr, istCountdown } from '../time';
 import { GameHeader, SignInCard, BottomSheet, FeeRules } from '../gameUi';
+import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of the Daily Quiz. Data + XP come from the SAME functions as the website's QuizSection
@@ -40,6 +41,8 @@ export default function QuizScreen() {
   const [selected, setSelected] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  // Daily streak celebration: may show after the result.
+  useStreakCalm(!!result, 1500);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // Home-screen widget invitation: once the result sheet is closed after today's quiz (never over the result).

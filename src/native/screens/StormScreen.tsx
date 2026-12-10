@@ -14,6 +14,7 @@ import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard, useLiveProfile } from '../gameUi';
 import '../arena.css';
+import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of Puzzle Storm. Timer (3:00), strikes (3), streak time bonuses, puzzle queue and XP
@@ -37,6 +38,8 @@ export default function StormScreen() {
   const bestKey = user ? `chessmed_storm_best_${user.uid}` : 'chessmed_storm_guest_best';
 
   const [phase, setPhase] = useState<Phase>('lobby');
+  // Daily streak celebration: may show after the round-end screen.
+  useStreakCalm(phase === 'over');
   const [timeLeft, setTimeLeft] = useState(START_SECONDS);
   const [strikes, setStrikes] = useState(0);
   const [score, setScore] = useState(0);

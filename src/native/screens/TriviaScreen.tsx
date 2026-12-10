@@ -11,6 +11,7 @@ import { withStreakCounted } from '../streakActivity';
 import { registerBackInterceptor } from '../backButton';
 import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard, useLiveProfile } from '../gameUi';
 import '../arena.css';
+import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of Chess Trivia. Question picking (15 per round), 25 s timer, scoring (level points + speed bonus
@@ -48,6 +49,8 @@ export default function TriviaScreen() {
   const [category, setCategory] = useState('All');
   const [level, setLevel] = useState(DIFFICULTY_LEVELS[0].id);
   const [phase, setPhase] = useState<Phase>('lobby');
+  // Daily streak celebration: may show after the score screen.
+  useStreakCalm(phase === 'score');
   const [questions, setQuestions] = useState<TriviaQuestion[]>([]);
   const [idx, setIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(SECONDS);

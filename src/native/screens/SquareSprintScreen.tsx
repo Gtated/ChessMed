@@ -19,6 +19,7 @@ import SquareSprint, { type SprintEvent, type SprintLevel, type SprintResult } f
 import { guideHeard, guideText, speakGuide, useGuideIntro } from '../botVoice';
 import { GameHeader, SignInCard, useLiveProfile } from '../gameUi';
 import { Skeleton } from '../ui';
+import { streakCalmPoint } from '../streakCelebrationQueue';
 
 const XP_ROUNDS_PER_DAY = 5;
 const XP_MAX_PER_ROUND = 30;
@@ -98,6 +99,8 @@ export default function SquareSprintScreen() {
     try {
       await updateUserProfile(user.uid, updates as Partial<UserProfile>);
       remember({ ...p, ...updates } as UserProfile); // also counts today for the streak
+      // Daily streak celebration: may show once the results screen has had its moment.
+      window.setTimeout(() => streakCalmPoint(), 1500);
     } catch (e) {
       console.warn('Square Sprint not saved:', e);
       return { xp: 0, note: 'Could not save this round. Check your connection.' };

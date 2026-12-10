@@ -1,0 +1,82 @@
+/* App-only: the daily streak celebration (StreakCelebration.tsx). Ported from the owner-approved preview
+   "Claude outputs/streak/streak-celebration-preview.html". All classes start with sc- so nothing else is touched. */
+@font-face {
+  font-family: 'Baloo 2';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/baloo2-800-latin.woff2') format('woff2');
+}
+.sc-root {
+  --sc-bg: #0b1220; --sc-panel: #111a2e; --sc-ink: #f8fafc; --sc-mute: #94a3b8;
+  --sc-fl: #f97316; --sc-gold: #fbbf24; --sc-ice: #7dd3fc;
+  position: fixed; inset: 0; z-index: 95; color: var(--sc-ink);
+  background: linear-gradient(#0b1220f0, #0b1220);
+  opacity: 0; transition: opacity .25s;
+  font-family: Inter, system-ui, sans-serif;
+  -webkit-user-select: none; user-select: none;
+}
+.sc-root.on { opacity: 1; }
+.sc-root * { box-sizing: border-box; min-width: 0; }
+.sc-col {
+  position: relative; height: 100%; max-width: 420px; margin: 0 auto; overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column; align-items: center;
+  padding: calc(var(--sat, 0px) + 44px) 18px calc(var(--sab, 0px) + 22px);
+}
+.sc-glow {
+  position: absolute; top: calc(var(--sat, 0px) + 40px); left: 50%; margin-left: -140px; width: 280px; height: 280px;
+  border-radius: 50%; background: radial-gradient(circle, #f9731655, transparent 65%); opacity: 0;
+  transition: opacity .6s, background .6s; pointer-events: none;
+}
+.sc-root.legend .sc-glow { background: radial-gradient(circle, #a855f766, transparent 65%); }
+.sc-stage { position: relative; width: 180px; height: 200px; flex-shrink: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; outline: none; }
+.sc-stage svg { width: 100%; height: 100%; overflow: visible; }
+.sc-flame { transform-origin: 0 60px; transform-box: view-box; }
+.sc-stage.sleep .sc-flame { filter: grayscale(.85) brightness(.75); }
+.sc-stage.frozen .sc-flame { filter: saturate(.5) hue-rotate(175deg) brightness(1.15); }
+.sc-hint {
+  position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); white-space: nowrap;
+  font: 800 16px 'Baloo 2', ui-rounded, system-ui, sans-serif; color: var(--sc-gold); opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+.sc-hint.on { opacity: 1; animation: sc-bob 1s ease-in-out infinite; }
+@keyframes sc-bob { 50% { transform: translate(-50%, -5px); } }
+.sc-num {
+  position: relative; height: 90px; overflow: hidden; margin-top: 4px; flex-shrink: 0;
+  font: 800 86px/90px 'Baloo 2', ui-rounded, system-ui, sans-serif; color: var(--sc-gold); text-shadow: 0 4px 0 #b45309;
+  min-width: 80px; text-align: center; opacity: 0; transition: opacity .3s;
+}
+.sc-num span { display: block; transition: transform .55s cubic-bezier(.2, 1.4, .4, 1); }
+.sc-lab { font: 800 24px/1 'Baloo 2', ui-rounded, system-ui, sans-serif; color: var(--sc-fl); opacity: 0; transform: translateY(10px); transition: .35s; }
+.sc-ribbon {
+  margin-top: 6px; font: 800 15px 'Baloo 2', ui-rounded, system-ui, sans-serif; letter-spacing: .02em; color: #1e1b4b;
+  background: linear-gradient(90deg, #fbbf24, #f472b6, #a78bfa); padding: 3px 14px; border-radius: 999px;
+  opacity: 0; transform: scale(.4); transition: .45s cubic-bezier(.2, 1.6, .4, 1);
+}
+.sc-say { display: flex; align-items: center; gap: 10px; margin-top: 12px; opacity: 0; transform: translateY(10px); transition: .35s; }
+.sc-lion { transform-origin: 50% 90%; flex-shrink: 0; }
+.sc-bub { background: #fff; color: #0f172a; border-radius: 16px; padding: 8px 12px; font-weight: 700; font-size: 14px; line-height: 1.35; max-width: 230px; position: relative; }
+.sc-bub::before { content: ''; position: absolute; left: -7px; top: 16px; border: 7px solid transparent; border-right-color: #fff; border-left: 0; }
+.sc-week { display: flex; gap: 6px; margin-top: 14px; background: var(--sc-panel); padding: 10px; border-radius: 18px; opacity: 0; transform: translateY(10px); transition: .35s; }
+.sc-d { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: var(--sc-mute); font-weight: 700; }
+.sc-d i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #1e293b; font-style: normal; font-size: 15px; transition: .4s; }
+.sc-d.lit i { background: var(--sc-fl); color: #fff; }
+.sc-d.fr i { background: #0c4a6e; color: var(--sc-ice); }
+.sc-d.miss i { background: #ef44441a; color: #f87171b3; }
+.sc-d.today b { color: var(--sc-ink); }
+.sc-d.pop i { animation: sc-pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes sc-pop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+.sc-prize { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; opacity: 0; transform: scale(.6); transition: .4s cubic-bezier(.2, 1.6, .4, 1); }
+.sc-chip { background: #422006; border: 2px solid var(--sc-gold); color: var(--sc-gold); border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: 13px; white-space: nowrap; }
+.sc-chip.ice { background: #082f49; border-color: var(--sc-ice); color: var(--sc-ice); }
+.sc-btn {
+  margin-top: auto; width: 100%; flex-shrink: 0; border: 0; border-radius: 16px; padding: 15px;
+  font: 800 18px 'Baloo 2', ui-rounded, system-ui, sans-serif; background: var(--sc-fl); color: #fff; box-shadow: 0 5px 0 #c2410c;
+  opacity: 0; transform: translateY(20px); transition: .35s; cursor: pointer; pointer-events: none;
+}
+.sc-btn.show { pointer-events: auto; }
+.sc-spacer { flex: 1 0 16px; }
+.sc-root .show { opacity: 1 !important; transform: none !important; }
+.sc-fx { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-root *, .sc-root *::before, .sc-root *::after { animation: none !important; transition: none !important; }
+}

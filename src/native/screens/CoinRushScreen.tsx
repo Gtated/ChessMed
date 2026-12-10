@@ -9,6 +9,7 @@ import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { GameHeader, SignInCard, BottomSheet, FeeRules, useLiveProfile } from '../gameUi';
 import '../arena.css';
+import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of Knight Coin Rush. Levels (RUSH_LEVELS), knight moves, guard patrols, damage rules, lives,
@@ -58,6 +59,8 @@ export default function CoinRushScreen() {
   const { profileRef, remember } = useLiveProfile();
 
   const [phase, setPhase] = useState<Phase>('lobby');
+  // Daily streak celebration: may show after a level-end / game-end screen.
+  useStreakCalm(phase === 'over' || phase === 'cleared' || phase === 'finished');
   const [levelIdx, setLevelIdx] = useState(0);
   const level = RUSH_LEVELS[levelIdx];
   const [knight, setKnight] = useState({ r: level.startR, c: level.startC });
