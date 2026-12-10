@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Chess, type Square } from 'chess.js';
-import { X, Lightbulb, ChevronRight, Star, CheckCircle2, Play, RotateCcw, Check, Volume2 } from 'lucide-react';
+import { X, Lightbulb, ChevronRight, Star, CheckCircle2, Play, RotateCcw, Check, Volume2, Hand, Handshake, Swords } from 'lucide-react';
 import ChessBoard, { type BoardShape } from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
@@ -16,7 +16,8 @@ import { LESSONS, LESSON_LINES, type BoardHint, type Lesson, type LessonStep } f
 import type { BotAnimal } from '../animalVoices';
 import { ANIMAL_NAME, readLessonProgress, saveLessonProgress } from '../course';
 import { hasHeard, markHeard } from '../learnHeard';
-import { PASS_SCORE, PRACTICES, type Practice } from '../practiceData';
+import { PRACTICES, type Practice } from '../practiceData';
+import { buttonLabel } from '../hindiLessons';
 import { voiceLang, voicesOn } from '../voiceSettings';
 import { STORY_FILMS } from '../storyFilms';
 import StoryFilmPlayer from '../StoryFilm';
@@ -58,8 +59,9 @@ function practiceLesson(p: Practice): Lesson {
   return { id: p.id, title: p.title, teacher: p.teacher, steps: p.steps, doneLine: p.lines.pass, feedback: LESSONS[p.after]?.feedback };
 }
 
-/** Practice stars from the score: 8 = 3, 6-7 = 2, 4-5 = 1 (below the pass mark: none). */
-const practiceStars = (score: number, total: number) => (score >= total ? 3 : score >= 6 ? 2 : score >= PASS_SCORE ? 1 : 0);
+/** Practice stars from the score: all right = 3, at least 75% = 2, the pass mark = 1 (below it: none). */
+const practiceStars = (score: number, total: number, pass: number) =>
+  (score >= total ? 3 : score >= Math.ceil(total * 0.75) ? 2 : score >= pass ? 1 : 0);
 
 /** Small tone player: only the quiet tick of a demo move now (answers use sfx.ts). */
 let audioCtx: AudioContext | null = null;
@@ -117,6 +119,53 @@ function playSan(fen: string, san: string): { fen: string; from: string; to: str
     return m ? { fen: c.fen(), from: m.from, to: m.to } : null;
   } catch { return null; }
 }
+
+/** Position key for "the same position again" (pieces + side to move + castling rights). */
+const posKey = (fen: string) => fen.split(' ').slice(0, 3).join(' ');
+
+const DEMO_LINE_GAP = 800; // ms between the moves of a demoLine
+
+/**
+ * The child's move from -> to (with a promotion piece when a Pawn reaches the last row). A King dropped on his own
+ * Rook castles (when that castling is legal). Returns the SAN and the new position, or null if it isn't legal.
+ */
+function childMove(fen: string, from: string, to: string, promotion?: string): { san: string; fen: string } | null {
+  try {
+    const c = new Chess(fen);
+    const moves = c.moves({ verbose: true }).filter((m) => m.from === from);
+    const piece = c.get(from as Square);
+    const target = c.get(to as Square);
+    let mv = moves.find((m) => m.to === to && (!m.promotion || m.promotion === (promotion || 'q')));
+    if (!mv && piece?.type === 'k' && target?.type === 'r' && target.color === piece.color) {
+      // King onto his own Rook: castle towards that Rook.
+      const flag = to[0] === 'h' ? 'k' : to[0] === 'a' ? 'q' : '';
+      mv = moves.find((m) => !!flag && m.flags.includes(flag));
+    }
+    if (!mv) return null;
+    c.move(mv.san);
+    return { san: mv.san, fen: c.fen() };
+  } catch { return null; }
+}
+
+/** The King from his home square two squares sideways or onto his own corner Rook (allowed or not). */
+function isCastleTry(fen: string, from: string, to: string): boolean {
+  try {
+    const c = new Chess(fen);
+    const k = c.get(from as Square);
+    return k?.type === 'k' && from[0] === 'e' && to[1] === from[1] && ['a', 'c', 'g', 'h'].includes(to[0]);
+  } catch { return false; }
+}
+
+/** True when this from -> to is a Pawn reaching the last row (the child picks the new piece). */
+function isPromotion(fen: string, from: string, to: string): boolean {
+  try { return new Chess(fen).moves({ verbose: true }).some((m) => m.from === from && m.to === to && !!m.promotion); } catch { return false; }
+}
+
+const PIECE_IMG = (color: 'w' | 'b', p: string) => `https://lichess1.org/assets/piece/cburnett/${color}${p.toUpperCase()}.svg`;
+const PROMO_PIECES: { p: string; name: string; hi: string }[] = [
+  { p: 'q', name: 'Queen', hi: 'Queen' }, { p: 'r', name: 'Rook', hi: 'Rook' },
+  { p: 'b', name: 'Bishop', hi: 'Bishop' }, { p: 'n', name: 'Knight', hi: 'Knight' },
+];
 
 // `key` is listed because this project's React types don't add it to function components automatically.
 function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practice; key?: React.Key }) {
@@ -177,6 +226,12 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
   const [hintLit, setHintLit] = useState(false); // hint2 squares / arrows are lit on the board
   const [restLine, setRestLine] = useState<{ id: string; text: string } | null>(null); // bubble text after hint1
   const [canNext, setCanNext] = useState(false);
+  // A Pawn reached the last row: the piece picker is open over the board.
+  const [promo, setPromo] = useState<{ from: string; to: string } | null>(null);
+  // Practice button question answered: its `why` text shows.
+  const [showWhy, setShowWhy] = useState(false);
+  // Overlay 'repetition': how many times the start position has been on the board.
+  const [repCount, setRepCount] = useState(1);
   // First visit to a learn step: Next waits until the teacher's line (and demo move) is over (learnHeard.ts).
   const [listening, setListening] = useState(false);
   const listeningRef = useRef(false);
@@ -197,7 +252,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
   const chess = useMemo(() => new Chess(boardFen), [boardFen]);
   const orientation = isMoveStep(step) || BOARD_FOLLOWS_SIDE_TO_MOVE.has(lesson.id) ? sideToMove(step.fen) : 'white';
   /** Practice: the task in the voice language (the bubble and the task line). */
-  const taskText = practice ? (hindi ? practice.taskHi : step.task || step.say) : '';
+  const taskText = practice ? (hindi ? step.sayHi || practice.taskHi : step.task || step.say) : '';
 
   /** Practice: saved only at the start of a run and after every puzzle (step = the next puzzle, with the score). */
   const savePractice = (nextStep: number, sc: number) => {
@@ -239,6 +294,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     setSolved(false); setBusy(false); setFlash(false); setFound([]); setNote(null); setCanNext(false);
     setHintLit(false); setRestLine(null);
     setQuizPicked(null); setQuizWrong(null); setQuizReveal(false);
+    setPromo(null); setShowWhy(false); setRepCount(1);
     persist(idx);
     demoDoneRef.current = false;
     const firstTime = !practice && step.type === 'learn' && !hasHeard(lesson.id, step.id);
@@ -261,7 +317,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
       const ok = await playLessonLine(step.id, teacher, step.say);
       if (my !== tokenRef.current || step.type !== 'learn') return;
       if (firstTime) { lineOver(ok, muted); return; }
-      if (step.demo) later(playDemo, 500);
+      if (step.demo || step.demoLine) later(playDemo, 500);
     }, 450);
     return () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
   }, [idx, showFilm]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -277,9 +333,29 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     setShowFilm(true);
   };
 
-  /** A learn step's demo move (once per visit to the step). */
+  /** A learn step's demo move, or its demoLine one move at a time (once per visit to the step). */
   const playDemo = () => {
-    if (step.type !== 'learn' || !step.demo || demoDoneRef.current) return;
+    if (step.type !== 'learn' || demoDoneRef.current) return;
+    if (step.demoLine?.length) {
+      demoDoneRef.current = true;
+      const start = posKey(step.fen);
+      let fen = step.fen;
+      let seen = 1;
+      step.demoLine.forEach((san, i) => {
+        const m = playSan(fen, san);
+        if (!m) return;
+        fen = m.fen;
+        const again = posKey(m.fen) === start ? ++seen : 0;
+        later(() => {
+          tone(330, 0.08);
+          setBoardFen(m.fen);
+          setShapes([...hintShapes(step.hint2), { orig: m.from, dest: m.to, brush: 'green' }]);
+          if (again) setRepCount(again);
+        }, i * DEMO_LINE_GAP);
+      });
+      return;
+    }
+    if (!step.demo) return;
     demoDoneRef.current = true;
     const m = playSan(step.fen, step.demo);
     if (!m) return;
@@ -300,7 +376,9 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
   const lineOver = (ok: boolean, muted: boolean) => {
     if (!listeningRef.current) return;
     const afterLine = () => {
-      if (step.type === 'learn' && step.demo && !demoDoneRef.current) { later(playDemo, 500); later(unlockNext, 1100); }
+      if (step.type === 'learn' && step.demoLine?.length && !demoDoneRef.current) {
+        later(playDemo, 500); later(unlockNext, 500 + (step.demoLine.length - 1) * DEMO_LINE_GAP + 600);
+      } else if (step.type === 'learn' && step.demo && !demoDoneRef.current) { later(playDemo, 500); later(unlockNext, 1100); }
       else unlockNext();
     };
     if (muted || !voicesOn()) later(afterLine, Math.max(2500, lessonText(step.id, step.say).length * 60));
@@ -378,16 +456,28 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
   };
 
   const onMove = (from: Square, to: Square) => {
-    if (!isMoveStep(step) || solved || busy) return;
-    let san: string | null = null;
-    let fen = boardFen;
-    try {
-      const c = new Chess(boardFen);
-      const m = c.move({ from, to, promotion: 'q' });
-      if (m) { san = m.san; fen = c.fen(); }
-    } catch { /* not legal */ }
-    if (!san) { resetBoard(); return; }
-    setBoardFen(fen);
+    if (!isMoveStep(step) || solved || busy || promo) return;
+    // A Pawn on the last row: the child picks the piece first (tapping outside the picker cancels).
+    if (isPromotion(boardFen, from, to)) { haptics.selection(); setPromo({ from, to }); return; }
+    playChildMove(from, to);
+  };
+
+  /** The promotion picker: a piece was picked (or null = cancelled, the Pawn goes back). */
+  const onPromotionPick = (piece: string | null) => {
+    const pr = promo;
+    setPromo(null);
+    if (!pr) return;
+    if (!piece) { resetBoard(); return; }
+    haptics.light();
+    playChildMove(pr.from, pr.to, piece);
+  };
+
+  const playChildMove = (from: string, to: string, promotion?: string) => {
+    const played = childMove(boardFen, from, to, promotion);
+    // A castling try that isn't allowed here is a wrong move (hint ladder); anything else illegal just goes back.
+    if (!played) { if (isCastleTry(boardFen, from, to)) wrongMove(); else resetBoard(); return; }
+    const { san, fen } = played;
+    setBoardFen(fen); // Chessground already moved the Rook too when the King castled (its autoCastle)
     const answers = step.answers || [];
     if (!answers.includes(san)) { wrongMove(); return; }
     if (!step.findAll) { correct(); return; }
@@ -407,6 +497,20 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
 
   const onQuizButton = (opt: string) => {
     if (step.quiz?.kind !== 'buttons' || solved || busy) return;
+    if (practice) {
+      // Practice button question: only the first tap counts. Right = 1 point; wrong = the hint line, the right
+      // button turns green, the wrong one red. The `why` text shows either way, then Next.
+      setShowWhy(true);
+      if (opt === step.quiz.correct) { setQuizPicked(opt); correct(); return; }
+      setQuizWrong(opt); setQuizReveal(true);
+      puzzleOver(false);
+      setSolved(true);
+      stopAllVoices(); haptics.error();
+      const h = practice.lines.hint;
+      setRestLine(h);
+      afterSfx('wrong', () => say(h));
+      return;
+    }
     if (opt === step.quiz.correct) { setQuizPicked(opt); correct(); return; }
     stopAllVoices(); haptics.error();
     setQuizWrong(opt); setBusy(true);
@@ -433,7 +537,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     const prev = readLessonProgress()[lesson.id];
     if (practice) {
       const sc = scoreRef.current;
-      const passed = sc >= PASS_SCORE;
+      const passed = sc >= practice.passScore;
       const best = Math.max(prev?.bestScore || 0, sc);
       if (!passed) {
         // Not cleared: nothing opens. A practice cleared before stays cleared (replaying never locks anything).
@@ -445,7 +549,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
         return;
       }
     }
-    const stars = practice ? practiceStars(scoreRef.current, steps.length) : shownRef.current ? 1 : usedHintRef.current ? 2 : 3;
+    const stars = practice ? practiceStars(scoreRef.current, steps.length, practice.passScore) : shownRef.current ? 1 : usedHintRef.current ? 2 : 3;
     saveLessonProgress(lesson.id, {
       step: 0, finished: true, stars: Math.max(prev?.stars || 0, stars),
       ...(practice ? { score: 0, bestScore: Math.max(prev?.bestScore || 0, scoreRef.current) } : {}),
@@ -487,7 +591,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     }
   };
 
-  /** Practice not cleared: the same 8 puzzles again from puzzle 1, score reset (no intro this time). */
+  /** Practice not cleared: the same puzzles again from puzzle 1, score reset (no intro this time). */
   const tryAgain = () => {
     haptics.light();
     tokenRef.current++; stopAllVoices(); stopSfx();
@@ -526,7 +630,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
   const bubbleText = liveLine ? liveLine.text : lessonText(resting.id, resting.text);
 
   const progressPct = done ? 100 : (idx / steps.length) * 100;
-  const movable = isMoveStep(step) && !solved && !busy && !done;
+  const movable = isMoveStep(step) && !solved && !busy && !done && !promo;
   const showNext = step.type === 'learn' ? canNext : solved;
 
   return (
@@ -575,7 +679,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
 
       {done && practice && !done.passed ? (
         <PracticeRetryCard
-          score={done.score || 0} total={steps.length} hindi={hindi}
+          score={done.score || 0} total={steps.length} pass={practice.passScore} hindi={hindi}
           onRetry={tryAgain}
           onBack={() => { haptics.light(); tokenRef.current++; stopAllVoices(); stopSfx(); navigate('/learn'); }}
         />
@@ -609,7 +713,14 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
               interactive={movable}
               shapes={shapes}
               onSquareTap={onSquareTap}
+              castleOnRook
             />
+            {step.type === 'learn' && step.overlay && (
+              <StepOverlay key={`overlay-${step.id}-${boardKey}`} kind={step.overlay} rep={repCount} />
+            )}
+            {promo && (
+              <PromotionPicker color={sideToMove(boardFen) === 'white' ? 'w' : 'b'} hindi={hindi} onPick={onPromotionPick} />
+            )}
             {flash && <div className="pointer-events-none absolute inset-0 bg-rose-500/30 rounded-md" />}
             {/* Messages float over the board, so nothing above it moves. */}
             {note && (
@@ -627,6 +738,10 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
       {!done && !showFilm && (
         <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
           <div className="pb-2 space-y-2">
+            {/* Practice button question: why the answer is right (text only), after the tap. */}
+            {showWhy && step.why && (
+              <p className="px-1 text-sm leading-snug text-slate-200" aria-live="polite">{hindi ? step.why.hi : step.why.en}</p>
+            )}
             {step.quiz?.kind === 'buttons' && (
               <div className={step.quiz.options.length >= 3
                 ? 'grid grid-cols-3 max-[359px]:grid-cols-1 gap-2' // CPR: three equal buttons (stacked on very small phones)
@@ -639,7 +754,8 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
                   return (
                     <button key={opt} onClick={() => onQuizButton(opt)} disabled={solved && !green}
                       className={`native-press flex-1 ${letter ? 'min-w-0' : ''} rounded-2xl border-2 font-extrabold transition-colors ${
-                        letter ? 'py-3 px-1 text-base flex flex-col max-[359px]:flex-row items-center justify-center gap-1 max-[359px]:gap-2' : 'py-4 text-lg'} ${
+                        letter ? 'py-3 px-1 text-base flex flex-col max-[359px]:flex-row items-center justify-center gap-1 max-[359px]:gap-2'
+                          : options.length >= 3 ? 'min-w-0 py-3 px-1.5 text-[15px] leading-tight' : 'py-4 text-lg'} ${
                         green ? 'bg-green-500 border-green-400 text-slate-950' : red ? 'bg-rose-500/30 border-rose-400 text-white native-shake' : 'bg-slate-900 border-slate-700 text-white disabled:opacity-40'}`}>
                       {letter && (
                         <span className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-sm font-black ${
@@ -648,7 +764,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
                         </span>
                       )}
                       {!letter && green && <CheckCircle2 className="inline w-5 h-5 mr-1 -mt-1" />}
-                      {letter ? <span className="truncate max-w-full">{opt}</span> : opt}
+                      {letter ? <span className="truncate max-w-full">{buttonLabel(opt, hindi)}</span> : buttonLabel(opt, hindi)}
                     </button>
                   );
                 })}
@@ -725,15 +841,15 @@ function EndCard({ stars, popped, xp, signedIn, practice, onBack }: {
   );
 }
 
-/** Practice below the pass mark: the score, what is needed, and Try again (same 8 puzzles) or Back. */
-function PracticeRetryCard({ score, total, hindi, onRetry, onBack }: {
-  score: number; total: number; hindi: boolean; onRetry: () => void; onBack: () => void;
+/** Practice below the pass mark: the score, what is needed, and Try again (the same puzzles) or Back. */
+function PracticeRetryCard({ score, total, pass, hindi, onRetry, onBack }: {
+  score: number; total: number; pass: number; hindi: boolean; onRetry: () => void; onBack: () => void;
 }) {
   return (
     <div className="relative mx-4 mt-5 overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 text-center">
       <p className="text-4xl font-black text-white">{score} / {total}</p>
       <p className="mt-2 text-base font-bold text-amber-300">
-        {hindi ? `आगे बढ़ने के लिए ${PASS_SCORE} चाहिए` : `You need ${PASS_SCORE} to go on`}
+        {hindi ? `आगे बढ़ने के लिए ${pass} चाहिए` : `You need ${pass} to go on`}
       </p>
       <button onClick={onRetry} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-2">
         <RotateCcw className="w-4 h-4" /> {hindi ? 'फिर से कोशिश करें' : 'Try again'}
@@ -764,6 +880,88 @@ function Confetti() {
           }}
         />
       ))}
+    </div>
+  );
+}
+
+/** The promotion picker over the board: Queen first, big tap targets. Tapping outside cancels (the Pawn goes back). */
+function PromotionPicker({ color, hindi, onPick }: { color: 'w' | 'b'; hindi: boolean; onPick: (piece: string | null) => void }) {
+  return (
+    <div className="absolute left-0 top-0 w-full aspect-square z-20 flex items-center justify-center bg-slate-950/60 rounded-md" onClick={() => onPick(null)}>
+      <div className="rounded-2xl bg-slate-900 border border-amber-400/40 p-3 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <p className="text-center text-sm font-bold text-amber-300 mb-2">{hindi ? 'Pawn क्या बनेगा?' : 'Your Pawn becomes...'}</p>
+        <div className="grid grid-cols-4 gap-2">
+          {PROMO_PIECES.map((x, i) => (
+            <button key={x.p} type="button" onClick={() => onPick(x.p)} aria-label={hindi ? x.hi : x.name}
+              className={`native-press w-16 h-16 max-[359px]:w-14 max-[359px]:h-14 rounded-xl flex items-center justify-center border-2 ${
+                i === 0 ? 'bg-amber-400/20 border-amber-400' : 'bg-slate-800 border-slate-600'}`}>
+              <img src={PIECE_IMG(color, x.p)} alt="" className="w-12 h-12 max-[359px]:w-10 max-[359px]:h-10" draggable={false} />
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Small animations over a learn step's board (no words, only numbers). */
+function StepOverlay({ kind, rep }: { kind: 'repetition' | 'fiftyMoves' | 'handshake'; rep: number; key?: React.Key }) {
+  if (kind === 'repetition') {
+    return (
+      <div className="pointer-events-none absolute top-2 right-2 z-10">
+        <span key={rep} className={`lesson-pop min-w-[44px] h-11 px-2 rounded-full flex items-center justify-center text-xl font-black shadow-xl border-2 ${
+          rep >= 3 ? 'bg-amber-400 text-slate-950 border-amber-200' : 'bg-slate-900/95 text-amber-300 border-amber-400/60'}`}>
+          {rep >= 3 ? '×3' : rep}
+        </span>
+      </div>
+    );
+  }
+  if (kind === 'fiftyMoves') return <FiftyMoves />;
+  return (
+    <div className="pointer-events-none absolute left-0 top-0 w-full aspect-square z-10 flex items-center justify-center">
+      <div className="relative w-40 h-24 flex items-center justify-center">
+        <Hand className="lesson-hand-l absolute w-12 h-12 text-amber-200" strokeWidth={2} />
+        <Hand className="lesson-hand-r absolute w-12 h-12 text-amber-200" strokeWidth={2} />
+        <div className="lesson-shake absolute flex flex-col items-center gap-1">
+          <span className="w-16 h-16 rounded-full bg-slate-900/95 border-2 border-amber-400 flex items-center justify-center shadow-xl">
+            <Handshake className="w-9 h-9 text-amber-300" />
+          </span>
+          <span className="px-3 py-0.5 rounded-full bg-amber-400 text-slate-950 text-base font-black shadow-xl">½ – ½</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Overlay 'fiftyMoves': a counter 0 -> 50 in about 2.5 s, with a crossed-out Pawn and capture sign. */
+function FiftyMoves() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const v = Math.min(50, Math.round(((t - t0 - 600) / 2500) * 50));
+      setN(Math.max(0, v));
+      if (v < 50) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const crossed = (child: React.ReactNode) => (
+    <span className="relative w-8 h-8 flex items-center justify-center">
+      {child}
+      <span className="absolute w-9 h-[3px] bg-rose-500 rotate-45 rounded-full" />
+    </span>
+  );
+  return (
+    <div className="pointer-events-none absolute left-0 top-0 w-full aspect-square z-10 flex items-center justify-center">
+      <div className="rounded-3xl bg-slate-900/90 border-2 border-amber-400/60 px-5 py-3 flex flex-col items-center shadow-2xl">
+        <span className={`text-5xl font-black tabular-nums ${n >= 50 ? 'text-amber-300' : 'text-white'}`}>{n}</span>
+        <span className="mt-1 flex items-center gap-3">
+          {crossed(<img src={PIECE_IMG('w', 'p')} alt="" className="w-7 h-7" />)}
+          {crossed(<Swords className="w-6 h-6 text-slate-200" />)}
+        </span>
+      </div>
     </div>
   );
 }

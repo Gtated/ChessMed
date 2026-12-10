@@ -29,6 +29,25 @@ function getDests(chess: Chess): Map<string, string[]> {
   return dests;
 }
 
+/**
+ * App lessons only (castleOnRook): the King on his home square may also be dropped two squares sideways or onto his own
+ * corner Rook, even when castling is not allowed there, so the lesson can treat it as a move (castling, or a wrong try).
+ */
+function addCastleTries(chess: Chess, dests: Map<string, string[]>): Map<string, string[]> {
+  const color = chess.turn();
+  const rank = color === 'w' ? '1' : '8';
+  const king = chess.get(`e${rank}` as Square);
+  if (!king || king.type !== 'k' || king.color !== color) return dests;
+  const list = [...(dests.get(`e${rank}`) || [])];
+  for (const [rookFile, kingFile] of [['h', 'g'], ['a', 'c']]) {
+    const rook = chess.get(`${rookFile}${rank}` as Square);
+    if (!rook || rook.type !== 'r' || rook.color !== color) continue;
+    for (const sq of [`${kingFile}${rank}`, `${rookFile}${rank}`]) if (!list.includes(sq)) list.push(sq);
+  }
+  if (list.length) dests.set(`e${rank}`, list);
+  return dests;
+}
+
 interface ChessBoardProps {
   key?: React.Key;
   chess: Chess;
@@ -41,6 +60,8 @@ interface ChessBoardProps {
   shapes?: BoardShape[];
   /** Optional (app lessons): fires when a square is tapped, even when the board isn't interactive. */
   onSquareTap?: (square: string) => void;
+  /** Optional (app lessons): the King can be dropped on his Rook / two squares sideways to castle (see addCastleTries). */
+  castleOnRook?: boolean;
 }
 
 export interface BoardShape { orig: string; dest?: string; brush: 'green' | 'blue' | 'yellow' }
@@ -56,8 +77,11 @@ export default function ChessBoard({
   theme = 'green',
   movableColor,
   shapes,
-  onSquareTap
+  onSquareTap,
+  castleOnRook
 }: ChessBoardProps) {
+  // The website never passes castleOnRook, so its boards keep the plain legal-move destinations.
+  const destsFor = (c: Chess) => (castleOnRook ? addCastleTries(c, getDests(c)) : getDests(c));
   const containerRef = useRef<HTMLDivElement>(null);
   const cgRef = useRef<Api | null>(null);
   const lichess = isNativePlatform(); // app: Lichess-style board; website: unchanged
@@ -124,7 +148,7 @@ export default function ChessBoard({
         movable: {
           color: finalMovableColor,
           free: false,
-          dests: interactive ? getDests(chess) as any : undefined,
+          dests: interactive ? destsFor(chess) as any : undefined,
           events: {
             after: (orig, dest) => {
               // Fire move callback to outer game manager state via Ref
@@ -149,7 +173,7 @@ export default function ChessBoard({
         check: checkSquare,
         movable: {
           color: finalMovableColor,
-          dests: interactive ? getDests(chess) as any : undefined
+          dests: interactive ? destsFor(chess) as any : undefined
         }
       });
     }

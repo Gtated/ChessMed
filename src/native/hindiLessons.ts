@@ -5,6 +5,8 @@
  * Clips: public/audio/hi/lessons/<id>.mp3, made by generate-lesson-voices.mjs --hi (list: hindiLessonClips.json).
  * The text doubles as the speech bubble when the animals speak Hindi. Same ElevenLabs Lion voice as English.
  */
+import { NEW_HINDI_BUTTONS, NEW_HINDI_LESSON_LINES } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
+
 export const HINDI_LESSON_LINES: Record<string, string> = {
   // ---- Check ----
   'check-01': 'आइए दोस्तों, बहुत समय पहले भारत में 64 squares का एक राज्य था। उसका सबसे बड़ा ख़ज़ाना सोना नहीं था, बल्कि King था! एक दिन एक बहादुर Rook सड़क पर आगे बढ़ा और सीधे दुश्मन के King को घूरने लगा। पहरेदार चिल्लाए, "Check!" इसका मतलब है: सावधान, आपके King पर हमला हो रहा है!',
@@ -125,4 +127,12 @@ export const HINDI_LESSON_LINES: Record<string, string> = {
   'save-09': 'Fox का challenge! आपका Rook ख़तरे में है, और ये लड़ाई चालों से भरी है। उसे चालाकी से बचाइए!',
   'save-09-h1': 'आपके Rook पर Queen हमला कर रही है। क्या आपकी अपनी Queen check देते हुए उसी समय Rook की रक्षा कर सकती है?',
   'save-done': 'शानदार! अब आपके pieces आपके साथ सुरक्षित हैं। किसी सुरक्षित square पर भागिए, या किसी दोस्त piece से उनकी रक्षा करवाइए। आप Fox जितने चालाक हैं!',
+  // Levels 3-5 (lessonsL3to5.ts)
+  ...NEW_HINDI_LESSON_LINES,
 };
+
+/** Hindi labels for quiz buttons (unknown labels stay English). */
+export const HINDI_BUTTONS: Record<string, string> = { ...NEW_HINDI_BUTTONS };
+
+/** A quiz button's label in the voice language. */
+export const buttonLabel = (opt: string, hindi: boolean): string => (hindi && HINDI_BUTTONS[opt]) || opt;

@@ -1,5 +1,5 @@
 /**
- * ChessMed Learn: PRACTICE chapters (Level 2). One after each lesson: 8 fixed puzzles (the same every time), very easy
+ * ChessMed Learn: PRACTICE chapters. One after each lesson: fixed puzzles (the same every time). Levels 2-3: 8 very easy
  * real Lichess puzzles (rated 399-497, the lowest Lichess has), from the CC0 Lichess puzzle database.
  * Source of truth: the "ChessMed Practice Puzzles (Level 2)" sheet (Dec 2026). Every position was checked with chess.js:
  * legal, and `answers` lists EVERY move that counts as correct (checks: every checking move; mates: every mate;
@@ -7,8 +7,9 @@
  *
  * Rules (owner, 8 Dec 2026):
  *  - A puzzle scores 1 if it is solved before the teacher shows the answer (spoken hint, lit board and Hint button are fine).
- *  - At least PASS_SCORE (4 of 8) clears the practice and opens the next item on the Learn path. Below that: retry line,
- *    and "Try again" replays the same 8 puzzles.
+ *  - At least `passScore` (half the puzzles, rounded up: 4 of 8, 3 of 5...) clears the practice and opens the next item
+ *    on the Learn path. Below that: retry line, and "Try again" replays the same puzzles.
+ *  - Levels 3-5 practices (lessonsL3to5.ts) can also be button questions (type 'quiz'): 1 point only if the first tap is right.
  *  - The level certificate rule does NOT change (practices are not counted for it).
  *
  * Voice: practice steps have NO clip of their own (their `say` is just the task, shown in the bubble). The clips are the
@@ -17,8 +18,7 @@
  */
 import type { BotAnimal } from './animalVoices';
 import type { LessonStep } from './lessonData';
-
-export const PASS_SCORE = 4;
+import { NEW_HINDI_PRACTICE_LINES, NEW_PRACTICES } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
 
 export interface PracticeLines {
   intro: { id: string; text: string };
@@ -39,11 +39,13 @@ export interface Practice {
   taskHi: string;
   lines: PracticeLines;
   steps: LessonStep[];
+  /** Score needed to clear it: Math.ceil(steps.length / 2). */
+  passScore: number;
 }
 
 export const PRACTICES: Record<string, Practice> = {
   'check-practice': {
-    id: 'check-practice', title: 'Check practice', after: 'check', teacher: 'lion', taskHi: 'Check दीजिए',
+    id: 'check-practice', title: 'Check practice', after: 'check', teacher: 'lion', taskHi: 'Check दीजिए', passScore: 4,
     lines: {
       intro: { id: 'check-p-intro', text: 'Practice time! In every puzzle, find a move that gives check. Let\'s go, brave one!' },
       hint: { id: 'check-p-hint', text: 'Which of your pieces can attack the enemy King right now?' },
@@ -62,7 +64,7 @@ export const PRACTICES: Record<string, Practice> = {
     ],
   },
   'checkmate-practice': {
-    id: 'checkmate-practice', title: 'Checkmate practice', after: 'checkmate', teacher: 'lion', taskHi: 'Checkmate ढूँढिए',
+    id: 'checkmate-practice', title: 'Checkmate practice', after: 'checkmate', teacher: 'lion', taskHi: 'Checkmate ढूँढिए', passScore: 4,
     lines: {
       intro: { id: 'mate-p-intro', text: 'Practice time! Every puzzle has a checkmate in one move. Can you find them all?' },
       hint: { id: 'mate-p-hint', text: 'Look for a check that leaves the King nowhere to run.' },
@@ -81,7 +83,7 @@ export const PRACTICES: Record<string, Practice> = {
     ],
   },
   'cpr-practice': {
-    id: 'cpr-practice', title: 'CPR practice', after: 'cpr', teacher: 'bear', taskHi: 'अपने King को बचाइए',
+    id: 'cpr-practice', title: 'CPR practice', after: 'cpr', teacher: 'bear', taskHi: 'अपने King को बचाइए', passScore: 4,
     lines: {
       intro: { id: 'cpr-p-intro', text: 'Bodyguard practice! Your King is in check. Save him: Capture, Protect or Run!' },
       hint: { id: 'cpr-p-hint', text: 'Can you capture the attacker? If not, block the way or move your King.' },
@@ -100,7 +102,7 @@ export const PRACTICES: Record<string, Practice> = {
     ],
   },
   'hanging-practice': {
-    id: 'hanging-practice', title: 'Hanging practice', after: 'hanging', teacher: 'fox', taskHi: 'मुफ़्त piece capture कीजिए',
+    id: 'hanging-practice', title: 'Hanging practice', after: 'hanging', teacher: 'fox', taskHi: 'मुफ़्त piece capture कीजिए', passScore: 4,
     lines: {
       intro: { id: 'hang-p-intro', text: 'Practice time! In every puzzle, an enemy piece is left all alone. Grab it for free!' },
       hint: { id: 'hang-p-hint', text: 'Find the enemy piece that nobody protects.' },
@@ -119,7 +121,7 @@ export const PRACTICES: Record<string, Practice> = {
     ],
   },
   'saving-practice': {
-    id: 'saving-practice', title: 'Saving practice', after: 'saving-pieces', teacher: 'fox', taskHi: 'अपना piece बचाइए',
+    id: 'saving-practice', title: 'Saving practice', after: 'saving-pieces', teacher: 'fox', taskHi: 'अपना piece बचाइए', passScore: 4,
     lines: {
       intro: { id: 'save-p-intro', text: 'Practice time! One of your pieces is in danger. Move it to a safe square, or bring a friend to guard it!' },
       hint: { id: 'save-p-hint', text: 'Which of your pieces is being attacked? Move it where nobody can take it.' },
@@ -137,6 +139,8 @@ export const PRACTICES: Record<string, Practice> = {
       { id: 'save-p-08', type: 'real', fen: '8/8/8/6pk/2R2r2/5PK1/8/8 w - - 13 60', say: 'Save your piece', task: 'Save your piece', answers: ['Rc5','Rc6','Rc7','Rc8','Re4','Rxf4','Rc3','Rc2','Rc1'], hint2: { squares: ['c4'] }, lichessId: 'dcpmN' },
     ],
   },
+  // Levels 3-5 (lessonsL3to5.ts)
+  ...NEW_PRACTICES,
 };
 
 /** Hindi versions of the practice lines (same ids). Natural Hindi, chess words in English, polite "aap". */
@@ -161,6 +165,7 @@ export const HINDI_PRACTICE_LINES: Record<string, string> = {
   'save-p-hint': 'आपके किस piece पर हमला हो रहा है? उसे ऐसी जगह ले जाइए जहाँ कोई उसे न ले पाए।',
   'save-p-pass': 'शाबाश! आपके pieces आपके पास सुरक्षित हैं। अगला lesson अब खुल गया है!',
   'save-p-retry': 'बस थोड़ा सा और, चालाक दोस्त! आगे बढ़ने के लिए कम से कम आधे सही करने हैं। चलिए, एक बार और!',
+  ...NEW_HINDI_PRACTICE_LINES,
 };
 
 /** The practice that comes right after a lesson, if any. */

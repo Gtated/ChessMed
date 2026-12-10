@@ -5,7 +5,7 @@
  *  - `progress` = how to read the player's saved progress for a built lesson.
  *  - Levels unlock in order (levelUnlocked). Inside a level, items open in any order, except in levels marked
  *    `inOrder` (Level 2): there an item opens once the item before it is finished (itemUnlocked).
- *  - Practice items (`practice: true`, practiceData.ts) follow their lesson in Level 2. Passing (4 of 8) finishes
+ *  - Practice items (`practice: true`, practiceData.ts) follow their lesson. Passing (half the puzzles) finishes
  *    them. They never count for the level certificate (levelFinished, certificateLessons).
  * Display only: nothing here awards XP (Chess Basics keeps its own +10 XP per star rule).
  */
@@ -25,7 +25,7 @@ export interface CourseLesson {
   progress?: 'basics' | 'lesson' | 'bunny';
   /** progress 'basics' only: the Chess Basics topic this lesson covers (e.g. 'rook'). Only its stages count. */
   basicsTopic?: string;
-  /** A practice (practiceData.ts): 8 puzzles, 4 to pass. Not counted for the level certificate. */
+  /** A practice (practiceData.ts): N puzzles, half to pass (passScore). Not counted for the level certificate. */
   practice?: boolean;
   /** Not built yet: drawn like a locked circle with a "Soon" tag, can't be opened, skipped by "Continue". Needs route null. */
   comingSoon?: boolean;
@@ -55,7 +55,8 @@ export const ANIMAL_NAME: Record<BotAnimal, string> = { bunny: 'Bunny', fox: 'Fo
 
 /** A practice item on the Learn path (after its lesson). */
 const practiceItem = (id: string): CourseLesson => ({
-  id, title: PRACTICES[id].title, teacher: PRACTICES[id].teacher, description: '8 puzzles, 4 to pass',
+  id, title: PRACTICES[id].title, teacher: PRACTICES[id].teacher,
+  description: `${PRACTICES[id].steps.length} puzzles, ${PRACTICES[id].passScore} to pass`,
   route: `/learn/${id}`, progress: 'lesson', practice: true,
 });
 
@@ -72,7 +73,7 @@ const basicsLesson = (topic: string, title: string, description: string): Course
  * (titleCertificates.ts levelCertId) and /me/certificates?level=<id>. Never rename an id, or earned
  * certificates are lost. Screens must show `title` / `certificate.title`, never the id.
  * That is why (Dec 2026) the old "Level 1" kept its id 'level-1' when it became Level 2, the new pieces level
- * got the id 'level-pieces', and the coming-soon level kept 'level-2' while it is shown as Level 3.
+ * got the id 'level-pieces', and the old coming-soon level kept 'level-2' while it is shown as Level 3 (level-3/4/5 = Levels 4/5/6).
  * Lesson ids are storage keys too ('cm_lesson_progress'), so they never change either.
  */
 export const COURSE: CourseLevel[] = [
@@ -97,7 +98,7 @@ export const COURSE: CourseLevel[] = [
     id: 'level-1', // shown as Level 2 (see above)
     title: 'Level 2',
     name: 'Attack the King',
-    inOrder: true, // each item needs the one before it (a practice: 4 of 8)
+    inOrder: true, // each item needs the one before it (a practice: passed)
     lessons: [
       { id: 'check', title: 'Check', teacher: 'lion', description: 'attack the King', route: '/learn/check', progress: 'lesson' },
       practiceItem('check-practice'),
@@ -120,31 +121,48 @@ export const COURSE: CourseLevel[] = [
       practiceItem('cpr-practice'),
       { id: 'saving-pieces', title: 'Saving the pieces', teacher: 'fox', description: 'move, guard or block when attacked', route: '/learn/saving-pieces', progress: 'lesson' },
       practiceItem('saving-practice'),
-      { id: 'value', title: 'Value of pieces', teacher: 'bear', description: 'what each piece is worth', route: null, comingSoon: true },
-      { id: 'value-practice', title: 'Value practice', teacher: 'bear', description: 'practice puzzles', route: null, practice: true, comingSoon: true },
+      { id: 'value', title: 'Value of pieces', teacher: 'bear', description: 'what each piece is worth', route: '/learn/value', progress: 'lesson' },
+      practiceItem('value-practice'),
     ],
     certificate: { title: 'Level 3 Certificate', hint: 'Finish all 3 lessons' },
   },
   {
     id: 'level-3', // shown as Level 4
     title: 'Level 4',
-    comingSoon: true,
-    lessons: [],
-    topics: ['Castling', 'Pawn promotion', 'Stalemate'],
+    name: 'Castle and promote',
+    inOrder: true,
+    lessons: [
+      { id: 'castling', title: 'Castling', teacher: 'lion', description: 'hide your King in the corner', route: '/learn/castling', progress: 'lesson' },
+      practiceItem('castling-practice'),
+      { id: 'castling-rules', title: 'Castling rules', teacher: 'lion', description: "when you can't castle", route: '/learn/castling-rules', progress: 'lesson' },
+      practiceItem('castling-rules-practice'),
+      { id: 'promotion', title: 'Pawn promotion', teacher: 'lion', description: 'a Pawn becomes a Queen', route: '/learn/promotion', progress: 'lesson' },
+      practiceItem('promotion-practice'),
+    ],
+    certificate: { title: 'Level 4 Certificate', hint: 'Finish all 3 lessons' },
   },
   {
     id: 'level-4', // shown as Level 5
     title: 'Level 5',
-    comingSoon: true,
-    lessons: [],
-    topics: ['Types of draws', 'Mate in one', 'Chess notation'],
+    name: 'Draw or win?',
+    inOrder: true,
+    lessons: [
+      { id: 'stalemate', title: 'Stalemate', teacher: 'fox', description: 'stuck but not in check', route: '/learn/stalemate', progress: 'lesson' },
+      practiceItem('stalemate-practice'),
+      { id: 'draws', title: 'Types of draws', teacher: 'fox', description: 'when nobody wins', route: '/learn/draws', progress: 'lesson' },
+      practiceItem('draws-practice'),
+      // Not built yet: while it is coming soon, the Level 5 certificate can't be earned (levelFinished).
+      { id: 'mate-in-one', title: 'Mate in one', teacher: 'lion', description: 'win in a single move', route: null, comingSoon: true },
+      { id: 'mate-in-one-practice', title: 'Mate in one practice', teacher: 'lion', description: 'practice puzzles', route: null, practice: true, comingSoon: true },
+    ],
+    certificate: { title: 'Level 5 Certificate', hint: 'Finish all 3 lessons' },
   },
   {
     id: 'level-5', // shown as Level 6
     title: 'Level 6',
     comingSoon: true,
     lessons: [],
-    topics: ['Two-Rook ladder', 'Mate in two', 'Queen checkmate', 'Opening principles'],
+    topics: ['Chess notation', 'Two-Rook ladder', 'Mate in two', 'Queen checkmate', 'Opening principles'],
   },
 ];
 
@@ -178,7 +196,7 @@ export interface SavedLesson {
   /** This run so far: a hint was used / an answer was shown (so leaving and coming back keeps the star count honest). */
   usedHint?: boolean;
   shown?: boolean;
-  /** Practices only: puzzles solved in this run so far, and the best score of any finished run (of 8). */
+  /** Practices only: puzzles solved in this run so far, and the best score of any finished run (of all its puzzles). */
   score?: number;
   bestScore?: number;
 }
@@ -294,7 +312,8 @@ export function itemLockedMessage(lesson: CourseLesson): string | null {
   if (!levelUnlocked(level)) return lockedMessage(level);
   const prev = itemBlockedBy(level, lesson);
   if (!prev) return null;
-  return prev.practice ? `Score 4 of 8 in ${prev.title} to open this` : `Finish ${prev.title} first!`;
+  const pr = prev.practice ? PRACTICES[prev.id] : undefined;
+  return pr ? `Score ${pr.passScore} of ${pr.steps.length} in ${prev.title} to open this` : `Finish ${prev.title} first!`;
 }
 
 /** The level a lesson belongs to. */

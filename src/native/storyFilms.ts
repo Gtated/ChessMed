@@ -125,6 +125,143 @@ export const STORY_FILMS: Record<string, StoryFilm> = {
       ],
     },
   },
+  // Levels 3-5 (Dec 2026): each replaces step 1 of its lesson; cues come from the voice script (fallback clock until then).
+  'value': {
+    lessonId: 'value', film: 'value', covers: ['val-01'],
+    lines: {
+      en: [
+        "Once upon a time, the pieces opened a market, and every piece got a price tag.",
+        "A Pawn costs 1 coin.",
+        "A Knight and a Bishop cost 3 coins each.",
+        "A Rook costs 5, and the Queen costs 9!",
+        "The King has no price tag, because if you lose him, you lose the game.",
+        "This is called the value of the pieces.",
+      ],
+      hi: [
+        "बहुत समय पहले, pieces ने एक बाज़ार लगाया, और हर piece पर क़ीमत का एक tag लगा।",
+        "Pawn की क़ीमत 1 सिक्का।",
+        "Knight और Bishop की 3-3 सिक्के।",
+        "Rook की 5, और Queen की पूरे 9!",
+        "King पर कोई tag नहीं, क्योंकि अगर वो गया, तो game ही गया।",
+        "इसे कहते हैं pieces की value, यानी क़ीमत।",
+      ],
+    },
+  },
+  'castling': {
+    lessonId: 'castling', film: 'castling', covers: ['cast-01'],
+    lines: {
+      en: [
+        "Long ago, enemies attacked while the King stood alone in the middle of the field.",
+        "His Rook ran to him: \"Quick, hide behind me!\"",
+        "In one jump, the King reached a safe corner and the Rook stood guard beside him.",
+        "This special move is called castling:",
+        "the King moves two squares towards a Rook, and the Rook jumps over to stand next to him.",
+        "You can castle only once in a game.",
+      ],
+      hi: [
+        "बहुत समय पहले, King मैदान के बीच में अकेला खड़ा था, तभी दुश्मनों ने हमला कर दिया।",
+        "उसका Rook दौड़कर आया और बोला, \"जल्दी, मेरे पीछे छिप जाइए!\"",
+        "एक ही छलांग में King कोने के सुरक्षित घर में पहुँच गया, और Rook उसके बगल में पहरा देने लगा।",
+        "इस ख़ास चाल को castling कहते हैं:",
+        "King अपने Rook की तरफ़ दो squares चलता है, और Rook उछलकर उसके बगल में आ जाता है।",
+        "पूरे game में castling सिर्फ़ एक बार होती है।",
+      ],
+    },
+  },
+  'castling-rules': {
+    lessonId: 'castling-rules', film: 'castling-rules', covers: ['crule-01'],
+    lines: {
+      en: [
+        "The King loved castling.",
+        "But wise old Rook said, \"Wait, my King! Castling has four rules.",
+        "The road between us must be empty.",
+        "You can't castle while you are in check.",
+        "You can't pass through, or land on, a square an enemy is watching.",
+        "And we can castle only if neither of us has moved before.\"",
+        "Let's learn each rule!",
+      ],
+      hi: [
+        "King को castling बहुत पसंद थी।",
+        "पर समझदार बूढ़े Rook ने कहा, \"रुकिए, महाराज! Castling के चार नियम हैं।",
+        "हमारे बीच का रास्ता खाली होना चाहिए।",
+        "Check में रहते हुए castling नहीं होती।",
+        "जिस square पर दुश्मन की नज़र हो, King न वहाँ से गुज़र सकता है, न वहाँ पहुँच सकता है।",
+        "और castling तभी होती है जब हम दोनों में से कोई पहले न चला हो।\"",
+        "चलिए, हर नियम सीखते हैं!",
+      ],
+    },
+  },
+  'promotion': {
+    lessonId: 'promotion', film: 'promotion', covers: ['prom-01'],
+    lines: {
+      en: [
+        "Once upon a time, there was a small Pawn.",
+        "Everyone laughed: \"You can only walk one step at a time!\"",
+        "But the Pawn kept marching forward, step by step, all the way to the last row of the board.",
+        "And there, magic happened: he became a Queen!",
+        "This is called promotion.",
+        "When a Pawn reaches the last row, it turns into a Queen, a Rook, a Bishop or a Knight.",
+        "Most of the time, choose the Queen!",
+      ],
+      hi: [
+        "बहुत समय पहले एक छोटा सा Pawn था।",
+        "सब उस पर हँसते थे: \"तुम तो एक बार में बस एक कदम चलते हो!\"",
+        "पर Pawn कदम-कदम आगे बढ़ता रहा, और board की आख़िरी लाइन तक पहुँच गया।",
+        "और वहाँ जादू हुआ: वो Queen बन गया!",
+        "इसे promotion कहते हैं।",
+        "जब Pawn आख़िरी लाइन पर पहुँचता है, तो वो Queen, Rook, Bishop या Knight बन जाता है।",
+        "ज़्यादातर बार Queen ही चुनिए!",
+      ],
+    },
+  },
+  'stalemate': {
+    lessonId: 'stalemate', film: 'stalemate', covers: ['stl-01'],
+    lines: {
+      en: [
+        "Detective Fox was watching a game.",
+        "White had a big Queen and was about to win.",
+        "But White made a careless move.",
+        "Now the Black King was not in check, yet he had no safe square to go to, and no other Black piece could move.",
+        "The game stopped right there! This is called stalemate.",
+        "A stalemate is a draw, so nobody wins, and White threw the win away.",
+        "Case solved: when you are winning, watch out for stalemate!",
+      ],
+      hi: [
+        "Detective Fox एक game देख रहे थे।",
+        "White के पास बड़ी Queen थी, और वो जीतने ही वाला था।",
+        "पर White ने एक लापरवाह चाल चल दी।",
+        "अब Black का King check में नहीं था, फिर भी उसके पास जाने के लिए कोई सुरक्षित square नहीं था, और Black का कोई दूसरा piece भी चल नहीं सकता था।",
+        "Game वहीं रुक गया! इसे stalemate कहते हैं।",
+        "Stalemate यानी draw, कोई नहीं जीतता, और White की जीत हाथ से निकल गई।",
+        "केस हल: जब आप जीत रहे हों, stalemate से सावधान रहिए!",
+      ],
+    },
+  },
+  'draws': {
+    lessonId: 'draws', film: 'draws', covers: ['draw-01'],
+    lines: {
+      en: [
+        "Two Kings fought all day long, but neither could win.",
+        "So they shook hands and called it a draw.",
+        "A draw means nobody wins.",
+        "It can happen in five ways: stalemate;",
+        "not enough pieces left to checkmate;",
+        "the same position three times;",
+        "fifty moves with no capture and no Pawn move;",
+        "or when both players agree.",
+      ],
+      hi: [
+        "दो King पूरे दिन लड़ते रहे, पर कोई भी जीत नहीं पाया।",
+        "तो उन्होंने हाथ मिलाया और game को draw मान लिया।",
+        "Draw का मतलब है कोई नहीं जीता।",
+        "Draw पाँच तरह से हो सकता है: stalemate;",
+        "checkmate के लिए pieces कम पड़ जाएँ;",
+        "एक ही position तीन बार आ जाए;",
+        "50 चालों तक न कोई capture हो, न कोई Pawn चले;",
+        "या दोनों players मान जाएँ।",
+      ],
+    },
+  },
 };
 
 /** Film time for a voice time: each line's stretch of voice is mapped onto that line's scene. */

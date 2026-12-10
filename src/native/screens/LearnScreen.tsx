@@ -23,7 +23,7 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
  * Tapping an open node opens a small card under it; its button opens the lesson (p.continueTo).
  * Everything shown uses level.title / certificate.title, never the level id (ids are storage keys).
  * Level 2 opens item by item (course.ts itemUnlocked): a locked item is grey with a lock and says what to finish first.
- * Practices (8 puzzles, 4 to pass) are smaller nodes with a dumbbell, the teacher's small face and "Practice 6/8".
+ * Practices (half the puzzles to pass) are smaller nodes with a dumbbell, the teacher's small face and "Practice 6/8".
  */
 
 /** Zigzag: horizontal offsets from the centre line, repeating. */

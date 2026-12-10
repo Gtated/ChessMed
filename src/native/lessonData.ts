@@ -8,6 +8,7 @@
  * (list of clips that exist: lessonClips.json). The text doubles as the speech bubble.
  */
 import type { BotAnimal } from './animalVoices';
+import { NEW_LESSONS } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
 
 export type StepType = 'learn' | 'try' | 'quiz' | 'real' | 'boss';
 
@@ -46,6 +47,14 @@ export interface LessonStep {
   hint2?: BoardHint;
   /** Lichess puzzle id for real positions (CC0 Lichess puzzle database). */
   lichessId?: string;
+  /** learn: several moves (SAN) the app plays one by one after `say` (~0.8 s apart), e.g. a repetition. */
+  demoLine?: string[];
+  /** learn: a small animation over the board (LessonScreen StepOverlay). */
+  overlay?: 'repetition' | 'fiftyMoves' | 'handshake';
+  /** practice only: the Hindi bubble text of this puzzle (button questions differ per board). */
+  sayHi?: string;
+  /** practice button question: shown (text only, not spoken) under the board after the answer. */
+  why?: { en: string; hi: string };
 }
 
 export interface Lesson {
@@ -461,6 +470,8 @@ export const LESSONS: Record<string, Lesson> = {
     id: 'saving-pieces', title: 'Saving the pieces', teacher: 'fox', steps: SAVE_STEPS, feedback: FOX_LINES,
     doneLine: { id: 'save-done', text: 'Brilliant! Now your pieces are safe with you. Run to a safe square, or bring a friend to protect them. You are as clever as a fox!' },
   },
+  // Levels 3-5 (Dec 2026): Value, Castling, Castling rules, Promotion, Stalemate, Types of draws (lessonsL3to5.ts).
+  ...NEW_LESSONS(BEAR_LINES, FOX_LINES),
 };
 
 /** Lines Lion says in every lesson (feedback). One is picked at random where there are several. */
