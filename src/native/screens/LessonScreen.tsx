@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { Chess, type Square } from 'chess.js';
-import { X, Lightbulb, ChevronRight, Star, CheckCircle2, Play, RotateCcw, Check } from 'lucide-react';
+import { X, Lightbulb, ChevronRight, Star, CheckCircle2, Play, RotateCcw, Check, Volume2 } from 'lucide-react';
 import ChessBoard, { type BoardShape } from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
@@ -14,9 +14,10 @@ import { registerBackInterceptor } from '../backButton';
 import { playSfx, preloadSfx, stopSfx } from '../sfx';
 import { LESSONS, LESSON_LINES, type BoardHint, type Lesson, type LessonStep } from '../lessonData';
 import type { BotAnimal } from '../animalVoices';
-import { readLessonProgress, saveLessonProgress } from '../course';
+import { ANIMAL_NAME, readLessonProgress, saveLessonProgress } from '../course';
+import { hasHeard, markHeard } from '../learnHeard';
 import { PASS_SCORE, PRACTICES, type Practice } from '../practiceData';
-import { voiceLang } from '../voiceSettings';
+import { voiceLang, voicesOn } from '../voiceSettings';
 import { STORY_FILMS } from '../storyFilms';
 import StoryFilmPlayer from '../StoryFilm';
 import '../arena.css';
@@ -83,6 +84,8 @@ const isMoveStep = (s: LessonStep) => s.type === 'try' || s.type === 'real' || s
  *  their approved look (learn / quiz boards from White's side). */
 const BOARD_FOLLOWS_SIDE_TO_MOVE = new Set(['cpr', 'hanging', 'saving-pieces']);
 const TEACHER_EMOJI: Record<BotAnimal, string> = { bunny: '🐰', fox: '🦊', bear: '🐻', eagle: '🦅', lion: '🦁' };
+/** Hindi animal names for the "Listen to ..." hint. */
+const ANIMAL_NAME_HI: Record<BotAnimal, string> = { bunny: 'खरगोश', fox: 'लोमड़ी', bear: 'भालू', eagle: 'बाज़', lion: 'शेर' };
 /** Letter badges for the three CPR answers. */
 const OPTION_LETTER: Record<string, string> = { Capture: 'C', Protect: 'P', Run: 'R' };
 
@@ -174,6 +177,10 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
   const [hintLit, setHintLit] = useState(false); // hint2 squares / arrows are lit on the board
   const [restLine, setRestLine] = useState<{ id: string; text: string } | null>(null); // bubble text after hint1
   const [canNext, setCanNext] = useState(false);
+  // First visit to a learn step: Next waits until the teacher's line (and demo move) is over (learnHeard.ts).
+  const [listening, setListening] = useState(false);
+  const listeningRef = useRef(false);
+  const demoDoneRef = useRef(false);
   const [quizPicked, setQuizPicked] = useState<string | null>(null);
   const [quizWrong, setQuizWrong] = useState<string | null>(null);
   const [quizReveal, setQuizReveal] = useState(false);
@@ -233,6 +240,9 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     setHintLit(false); setRestLine(null);
     setQuizPicked(null); setQuizWrong(null); setQuizReveal(false);
     persist(idx);
+    demoDoneRef.current = false;
+    const firstTime = !practice && step.type === 'learn' && !hasHeard(lesson.id, step.id);
+    listeningRef.current = firstTime; setListening(firstTime);
     if (practice) {
       if (solvedAtStartRef.current) { solvedAtStartRef.current = false; setSolved(true); return; } // all played: Finish
       if (idx === 0 && scoreRef.current === 0) savePractice(0, 0);
@@ -244,17 +254,14 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
       }
       return;
     }
-    if (step.type === 'learn') later(() => setCanNext(true), 1500);
+    if (step.type === 'learn' && !firstTime) later(() => setCanNext(true), 1500);
+    if (firstTime) later(unlockNext, 45000); // safety net: never stuck
     later(async () => {
-      await playLessonLine(step.id, teacher, step.say);
-      if (my !== tokenRef.current || step.type !== 'learn' || !step.demo) return;
-      later(() => {
-        const m = playSan(step.fen, step.demo!);
-        if (!m) return;
-        tone(330, 0.08);
-        setBoardFen(m.fen);
-        setShapes((s) => [...s, { orig: m.from, dest: m.to, brush: 'green' }]);
-      }, 500);
+      const muted = !voicesOn();
+      const ok = await playLessonLine(step.id, teacher, step.say);
+      if (my !== tokenRef.current || step.type !== 'learn') return;
+      if (firstTime) { lineOver(ok, muted); return; }
+      if (step.demo) later(playDemo, 500);
     }, 450);
     return () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
   }, [idx, showFilm]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -268,6 +275,36 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     haptics.light();
     tokenRef.current++; stopAllVoices(); stopSfx();
     setShowFilm(true);
+  };
+
+  /** A learn step's demo move (once per visit to the step). */
+  const playDemo = () => {
+    if (step.type !== 'learn' || !step.demo || demoDoneRef.current) return;
+    demoDoneRef.current = true;
+    const m = playSan(step.fen, step.demo);
+    if (!m) return;
+    tone(330, 0.08);
+    setBoardFen(m.fen);
+    setShapes((s) => [...s, { orig: m.from, dest: m.to, brush: 'green' }]);
+  };
+  /** First-time learn step: show Next (or Finish) and remember the step as heard. */
+  const unlockNext = () => {
+    if (!listeningRef.current) return;
+    listeningRef.current = false; setListening(false);
+    setCanNext(true);
+    markHeard(lesson.id, step.id);
+  };
+  /** First-time learn step: the teacher's line is over. Then the demo move (if any, +600 ms to see it land), then Next.
+   *  ok = the line ended by itself. Voices off: a reading time first. Cut off with voices on (the "hear it again" tap
+   *  restarted it): wait for the restarted line, which calls this again (replayLine). */
+  const lineOver = (ok: boolean, muted: boolean) => {
+    if (!listeningRef.current) return;
+    const afterLine = () => {
+      if (step.type === 'learn' && step.demo && !demoDoneRef.current) { later(playDemo, 500); later(unlockNext, 1100); }
+      else unlockNext();
+    };
+    if (muted || !voicesOn()) later(afterLine, Math.max(2500, lessonText(step.id, step.say).length * 60));
+    else if (ok) afterLine();
   };
 
   const resetBoard = () => { setBoardFen(step.fen); setBoardKey((k) => k + 1); setBusy(false); };
@@ -470,7 +507,15 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     else finish();
   };
 
-  const replayLine = () => { haptics.selection(); say(restLine || (practice ? { id: step.id, text: taskText } : { id: step.id, text: step.say })); };
+  const replayLine = () => {
+    haptics.selection();
+    const line = restLine || (practice ? { id: step.id, text: taskText } : { id: step.id, text: step.say });
+    if (!listeningRef.current) { say(line); return; }
+    // First-time learn step: Next comes when this restarted line ends.
+    const my = tokenRef.current;
+    const muted = !voicesOn();
+    playLessonLine(line.id, teacher, lessonText(line.id, line.text)).then((ok) => { if (my === tokenRef.current) lineOver(ok, muted); });
+  };
 
   // The teacher's bubble: the lesson line playing now, otherwise this step's line (also when muted).
   const live = useGuideSubtitle();
@@ -615,6 +660,13 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
                   className="native-press px-4 py-3.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold flex items-center gap-1.5 disabled:opacity-40">
                   <Lightbulb className="w-4 h-4 text-green-400" /> Hint
                 </button>
+              )}
+              {!showNext && listening && step.type === 'learn' && (
+                // Same height as the Next button, so nothing moves when it appears.
+                <div className="flex-1 min-h-[52px] flex items-center justify-center gap-1.5 text-sm text-slate-400" aria-live="polite">
+                  <Volume2 className="w-4 h-4 text-amber-300/80 animate-pulse" />
+                  {hindi ? `${ANIMAL_NAME_HI[teacher]} की बात सुनिए…` : `Listen to ${ANIMAL_NAME[teacher]}…`}
+                </div>
               )}
               {showNext && (
                 <button onClick={next} className="native-press flex-1 py-3.5 rounded-2xl bg-green-500 text-slate-950 font-extrabold flex items-center justify-center gap-1">
