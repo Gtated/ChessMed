@@ -105,3 +105,20 @@ export function playSfx(name: SfxName): Promise<void> {
     } catch { useTone(); }
   });
 }
+
+/**
+ * Plays a short sound ON TOP of the one playing now (it does not stop it), e.g. the lesson-end stars while the
+ * fanfare is still going. Fire and forget; same on/off setting and tone fallback as playSfx.
+ */
+export function playSfxOver(name: SfxName): void {
+  if (!sfxOn()) return;
+  preloadSfx();
+  const src = els[name];
+  if (!src) { fallback(name); return; }
+  try {
+    const a = src.cloneNode(true) as HTMLAudioElement;
+    a.volume = VOLUME;
+    const p = a.play();
+    if (p && typeof p.then === 'function') p.catch(() => fallback(name));
+  } catch { fallback(name); }
+}

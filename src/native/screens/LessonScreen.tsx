@@ -11,7 +11,9 @@ import AnimalFace from '../AnimalFace';
 import AnimalMuteButton from '../AnimalMuteButton';
 import { getVoiceLevel, lessonText, playLessonLine, stopAllVoices, useGuideSubtitle } from '../guideVoice';
 import { registerBackInterceptor } from '../backButton';
-import { playSfx, preloadSfx, stopSfx } from '../sfx';
+import { playSfx, playSfxOver, preloadSfx, stopSfx } from '../sfx';
+import { keepAwake } from '../keepAwake';
+import { streakCalmPoint } from '../streakCelebrationQueue';
 import { LESSONS, LESSON_LINES, type BoardHint, type Lesson, type LessonStep } from '../lessonData';
 import type { BotAnimal } from '../animalVoices';
 import { ANIMAL_NAME, readLessonProgress, saveLessonProgress } from '../course';
@@ -239,7 +241,8 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
   const [quizPicked, setQuizPicked] = useState<string | null>(null);
   const [quizWrong, setQuizWrong] = useState<string | null>(null);
   const [quizReveal, setQuizReveal] = useState(false);
-  const [done, setDone] = useState<{ stars: number; xp: number | null; score?: number; passed?: boolean } | null>(null);
+  // xp: what this finish earns (known at once); xpLater: saving it failed ("XP will be added later").
+  const [done, setDone] = useState<{ stars: number; xp: number; xpLater?: boolean; score?: number; passed?: boolean } | null>(null);
   const finishingRef = useRef(false);
   const [popped, setPopped] = useState(0); // result-card stars shown so far (they pop in one by one)
   const tokenRef = useRef(0); // bumps on every step change, so old timers / voice lines know to stop
@@ -276,6 +279,8 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
   useEffect(() => registerBackInterceptor(() => { navigate('/learn'); return true; }), [navigate]);
   // Leaving (close, back, Next lesson) stops the voice AND the sound effect; stale steps stay quiet (tokenRef).
   useEffect(() => { preloadSfx(); return () => { tokenRef.current++; stopAllVoices(); stopSfx(); }; }, []);
+  // Kids just watch and listen (story film, listen-first steps): keep the screen on while the lesson is open.
+  useEffect(() => { keepAwake(true); return () => keepAwake(false); }, []);
   /** Sound effect first, then (if still on the same step) the next thing, so the teacher never talks over it. */
   const afterSfx = (name: Parameters<typeof playSfx>[0], then: () => void, minMs = 0) => {
     const my = tokenRef.current;
@@ -556,25 +561,34 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     });
     const earns = !!user && (!prev?.finished || stars > (prev?.stars || 0));
     const extra = practice ? { score: scoreRef.current, passed: true } : {};
-    setDone({ stars, xp: earns ? null : 0, ...extra });
+    const bonus = earns ? stars * 10 : 0;
+    // The XP is known now: show it at once (it counts up with the stars) and save it in the background.
+    setDone({ stars, xp: bonus, ...extra });
     stopAllVoices(); haptics.success();
     setPopped(0);
-    // Fanfare (with the confetti), then each star pops with its own sound, then the closing line.
+    // Fanfare (with the confetti) and, ~300 ms after the card appears, the stars pop one by one while it plays
+    // (each with its own sound + a light tap), then the closing line, then the daily streak celebration may show.
     // Not awaited: the buttons work at once, and leaving bumps tokenRef so the rest stays quiet.
     (async () => {
-      await playSfx('complete');
+      playSfx('complete');
+      await wait(300);
       for (let n = 1; n <= stars; n++) {
         if (my !== tokenRef.current) return;
         setPopped(n);
-        await Promise.all([playSfx('star'), wait(250)]);
+        playSfxOver('star');
+        haptics.light();
+        if (n < stars) await wait(350);
       }
       if (my !== tokenRef.current) return;
-      say(lesson.doneLine); // a practice: its pass line
+      // A practice: its pass line. The celebration waits for it (at least 1.5 s after the last star).
+      const closing = playLessonLine(lesson.doneLine.id, teacher, lessonText(lesson.doneLine.id, lesson.doneLine.text));
+      await Promise.all([wait(1500), Promise.race([closing, wait(12000)])]);
+      if (my !== tokenRef.current) return;
+      streakCalmPoint();
     })();
     const profile = profileRef.current;
     if (!earns || !user || !profile) return;
     try {
-      const bonus = stars * 10;
       await addActivityLog({
         userId: user.uid, type: 'quiz_daily',
         title: practice ? `Cleared ${lesson.title}! ${TEACHER_EMOJI[teacher]}` : `Finished the ${lesson.title} lesson! ${TEACHER_EMOJI[teacher]}`,
@@ -584,10 +598,9 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
       const points = (profile.points || 0) + bonus;
       await updateUserProfile(user.uid, { points });
       remember({ ...profile, points });
-      setDone({ stars, xp: bonus, ...extra });
     } catch (e) {
       console.error('Lesson XP not saved:', e);
-      setDone({ stars, xp: 0, ...extra });
+      setDone((d) => (d ? { ...d, xpLater: true } : d));
     }
   };
 
@@ -685,7 +698,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
         />
       ) : done ? (
         <EndCard
-          stars={done.stars} popped={popped} xp={done.xp} signedIn={!!user}
+          stars={done.stars} popped={popped} xp={done.xp} xpLater={!!done.xpLater} signedIn={!!user}
           practice={practice ? { score: done.score || 0, total: steps.length } : undefined}
           onBack={() => { haptics.light(); tokenRef.current++; stopAllVoices(); stopSfx(); navigate('/learn'); }}
         />
@@ -799,9 +812,11 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
 
 /** Lesson result. "Continue" always goes back to the Learn path, which shows the lesson cleared, grows the gold
  *  road to the next lesson and moves the START bubble there (LearnScreen). */
-function EndCard({ stars, popped, xp, signedIn, practice, onBack }: {
-  stars: number; popped: number; xp: number | null; signedIn: boolean; practice?: { score: number; total: number }; onBack: () => void;
+function EndCard({ stars, popped, xp, xpLater, signedIn, practice, onBack }: {
+  stars: number; popped: number; xp: number; xpLater: boolean; signedIn: boolean; practice?: { score: number; total: number }; onBack: () => void;
 }) {
+  // The XP counts up with the stars: +10 per star popped so far.
+  const shownXp = Math.round(xp * Math.min(1, popped / Math.max(1, stars)));
   return (
     <div className="relative mx-4 mt-5 overflow-hidden rounded-3xl p-5 bg-gradient-to-br from-emerald-500/20 to-slate-900 border border-emerald-400/30 text-center">
       <Confetti />
@@ -829,7 +844,7 @@ function EndCard({ stars, popped, xp, signedIn, practice, onBack }: {
       </>)}
       {signedIn ? (
         <p className="mt-3 text-sm font-semibold text-emerald-300">
-          {xp === null ? 'Saving XP…' : xp > 0 ? `+${xp} XP` : 'No new XP (you already had these stars).'}
+          {xp > 0 ? (xpLater ? 'XP will be added later' : `+${shownXp} XP`) : 'No new XP (you already had these stars).'}
         </p>
       ) : (
         <p className="mt-3 text-sm text-slate-500">Sign in to earn XP for your stars.</p>
