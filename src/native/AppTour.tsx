@@ -50,7 +50,7 @@ function buildSteps(signedIn: boolean): Step[] {
       body: (
         <ul className="space-y-1.5">
           <li>✅ <b>Earn XP</b>: daily quiz (+150 for a right answer), puzzles and winning games.</li>
-          <li>🎟️ Some games take a small <b>XP entry fee</b>. It’s always shown before you start.</li>
+          <li>🎮 Every game is free. Play and earn XP!</li>
           <li>🚫 XP can’t be bought. It is only earned by playing.</li>
         </ul>
       ),
@@ -76,10 +76,10 @@ function buildSteps(signedIn: boolean): Step[] {
     {
       targets: ['tab-more'],
       emoji: '🏅',
-      title: 'Turn XP into titles',
+      title: 'XP unlocks titles',
       body: (
         <>
-          In <b>More → Rewards</b>, use your XP to earn a title. It shows before your name everywhere.
+          Reach these XP milestones and a title unlocks by itself (see <b>More → Rewards</b>). It shows before your name everywhere.
           <span className="mt-2 flex flex-wrap gap-1.5">
             {TITLES.map((t) => (
               <span key={t.id} className="flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-200">
@@ -87,7 +87,7 @@ function buildSteps(signedIn: boolean): Step[] {
               </span>
             ))}
           </span>
-          <span className="block mt-2 text-xs text-slate-400">Earning a title uses up that much XP.</span>
+          <span className="block mt-2 text-xs text-slate-400">Your XP is never used up. Just keep playing!</span>
         </>
       ),
     },
@@ -135,7 +135,7 @@ function buildStepsHi(signedIn: boolean): Step[] {
       body: (
         <ul className="space-y-1.5">
           <li>✅ <b>XP कमाइए</b>: daily quiz (सही जवाब पर +150), puzzles और games जीतकर।</li>
-          <li>🎟️ कुछ games में थोड़ी <b>XP entry fee</b> लगती है। ये हमेशा शुरू करने से पहले दिखती है।</li>
+          <li>🎮 सारे games free हैं। खेलिए और XP कमाइए!</li>
           <li>🚫 XP खरीदे नहीं जा सकते। ये सिर्फ़ खेलकर कमाए जाते हैं।</li>
         </ul>
       ),
@@ -161,10 +161,10 @@ function buildStepsHi(signedIn: boolean): Step[] {
     {
       targets: ['tab-more'],
       emoji: '🏅',
-      title: 'XP से titles लीजिए',
+      title: 'XP से titles unlock होते हैं',
       body: (
         <>
-          <b>More → Rewards</b> में अपने XP से title लीजिए। ये हर जगह आपके नाम के आगे दिखेगा।
+          इतने XP पर पहुँचते ही title अपने-आप unlock हो जाता है (<b>More → Rewards</b> देखिए)। ये हर जगह आपके नाम के आगे दिखेगा।
           <span className="mt-2 flex flex-wrap gap-1.5">
             {TITLES.map((t) => (
               <span key={t.id} className="flex items-center gap-1 rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-200">
@@ -172,7 +172,7 @@ function buildStepsHi(signedIn: boolean): Step[] {
               </span>
             ))}
           </span>
-          <span className="block mt-2 text-xs text-slate-400">Title लेने पर उतने XP खर्च हो जाते हैं।</span>
+          <span className="block mt-2 text-xs text-slate-400">आपके XP कभी खर्च नहीं होते। बस खेलते रहिए!</span>
         </>
       ),
     },

@@ -6,28 +6,27 @@ import { CheckCircle2, XCircle, Zap, UserSearch, ChevronRight, Lock, Eye, Trophy
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import {
   getDailyPlayerChallenge, checkPlayerGuessLogToday, submitPlayerGuess, getOrCreateUserProfile,
-  getSuperstarKey, isSuperstarCompletedByUser, getAllCompletedSuperstars, deductUserEntryFee,
+  getSuperstarKey, isSuperstarCompletedByUser, getAllCompletedSuperstars,
 } from '../../lib/chessFirebase';
 import type { PlayerGuessChallenge, UserProfile } from '../../types/chessPlay';
 import { SEED_CHALLENGES } from '../../data/seedData';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
 import { gameDayStr } from '../time';
-import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard } from '../gameUi';
+import { GameHeader, SignInCard, BottomSheet, RewardRules } from '../gameUi';
 import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of Guess the Player, played as a RUN (app only - the website still charges per superstar):
- *  - Pay the 150 XP entry fee ONCE (deductUserEntryFee) to start a run.
+ *  - Starting a run is FREE (Google Play Families policy, 1.2.8 - no entry fee in the app).
  *  - Keep guessing superstars. Each solve pays +150 / +100 / +75 XP by clues used (submitPlayerGuess, unchanged).
- *  - The run ends when a superstar is missed after all 3 clues. No extra XP is taken at that point
- *    (a miss is not sent to submitPlayerGuess, which would charge another 150 XP).
+ *  - The run ends when a superstar is missed after all 3 clues. No XP is taken at that point
+ *    (a miss is never sent to submitPlayerGuess, which would take 150 XP on the website).
  * Challenge selection is the SAME as the website's GuessPlayerSection.
  * Answering is a 3-option choice (app only; kids don't need to spell names): the real name + two other legends.
  * A wrong pick before the 3rd clue opens the next clue with NEW wrong options, so a miss never gives the
  * answer away; a wrong pick on the 3rd clue ends the run (same as before).
  */
-const ENTRY_FEE = 150; // = GAME_XP_FEES['guess-player'].entryFee
 const CLUE_XP = [150, 100, 75]; // = submitPlayerGuess's reward for 1 / 2 / 3 clues
 const BLUR = [24, 12, 4];
 
@@ -46,7 +45,7 @@ function makeOptions(answer: string, avoid: string[]): string[] {
   return shuffle([answer, ...decoys]);
 }
 
-/** The paid run survives leaving the screen or closing the app (kept on this phone only). */
+/** The run survives leaving the screen or closing the app (kept on this phone only). */
 const runKey = (uid: string) => `chessmed_guess_run_${uid}`;
 function loadRun(uid: string): Run | null {
   try { const r = JSON.parse(localStorage.getItem(runKey(uid)) || 'null'); return r && typeof r.solved === 'number' ? r : null; } catch { return null; }
@@ -69,7 +68,7 @@ export default function GuessPlayerScreen() {
   const [wrong, setWrong] = useState<string[]>([]);
   const [shake, setShake] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [paying, setPaying] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [run, setRunState] = useState<Run | null>(null);
   const [completedKeys, setCompletedKeys] = useState<string[]>([]);
@@ -80,8 +79,8 @@ export default function GuessPlayerScreen() {
   useStreakCalm(status === 'won' || status === 'lost' || !!ended);
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  // Latest known profile. After paying the fee we must score against the NEW balance, even before the
-  // context has refreshed - otherwise the next write would put the fee back.
+  // Latest known profile. After an XP write we must score against the NEW balance, even before the
+  // context has refreshed - otherwise the next write would undo the last one.
   const profileRef = useRef<UserProfile | null>(userProfile);
   useEffect(() => { if (userProfile) profileRef.current = userProfile; }, [userProfile]);
 
@@ -163,17 +162,14 @@ export default function GuessPlayerScreen() {
     } catch { return null; }
   };
 
-  /** Pays the entry fee once and starts a run. */
+  /** Starts a free run. */
   const startRun = async () => {
-    if (!user || paying) return;
-    setPaying(true); setError(null);
+    if (!user || starting) return;
+    setStarting(true); setError(null);
     try {
       const profile = await ensureProfile();
       if (!profile) { setError('Your profile is still syncing. Please try again in a moment.'); return; }
-      const r = await deductUserEntryFee(user.uid, profile, ENTRY_FEE, 'Guess the Player');
-      if (!r.success) { haptics.error(); setError(`You need ${ENTRY_FEE} XP to start a run.`); return; }
       haptics.medium();
-      profileRef.current = r.updatedProfile;
       setEnded(null);
       setRun({ solved: 0, xp: 0 });
       if (status !== 'playing') await load(index);
@@ -182,7 +178,7 @@ export default function GuessPlayerScreen() {
       console.error(e);
       setError('Could not start the run. Please try again.');
     } finally {
-      setPaying(false);
+      setStarting(false);
     }
   };
 
@@ -273,7 +269,7 @@ export default function GuessPlayerScreen() {
   }
 
   if (!user) {
-    return <div className="pb-6">{header}<SignInCard game="Guess the Player" blurb="Pay 150 XP once, then name chess legends until you miss one." /></div>;
+    return <div className="pb-6">{header}<SignInCard game="Guess the Player" blurb="Free to play: name chess legends until you miss one, and earn XP for each." /></div>;
   }
 
   if (!challenge) {
@@ -284,9 +280,8 @@ export default function GuessPlayerScreen() {
   const revealed = status !== 'playing';
   const blur = revealed ? 0 : BLUR[clues - 1];
 
-  // ---- No run yet: entry card (the fee is paid here, once per run) ----
+  // ---- No run yet: start card (free) ----
   if (!run && !sheetOpen) {
-    const lowXp = !!userProfile && points < ENTRY_FEE;
     return (
       <div className="pb-6">
         {header}
@@ -302,26 +297,22 @@ export default function GuessPlayerScreen() {
             <p className="mt-2 text-lg font-bold text-white">You’ve solved every superstar</p>
             <p className="mt-1 text-sm text-slate-300">No more XP to collect here. New legends are added over time.</p>
           </div>
-        ) : lowXp ? (
-          <NotEnoughXpCard fee={ENTRY_FEE} points={points} />
         ) : (
           <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
             <span className="w-12 h-12 rounded-xl bg-fuchsia-400/10 text-fuchsia-300 flex items-center justify-center"><UserSearch className="w-6 h-6" /></span>
-            <p className="mt-3 text-lg font-bold text-white">Pay once, play until you miss</p>
+            <p className="mt-3 text-lg font-bold text-white">Play until you miss</p>
             <p className="mt-1 text-sm text-slate-400">Pick the right legend from three names, as many in a row as you can. Unlock clues if you’re stuck.</p>
             <div className="mt-4">
-              <FeeRules rows={[
-                { label: 'Entry fee (once per run)', value: `${ENTRY_FEE} XP`, tone: 'text-slate-100' },
+              <RewardRules rows={[
                 { label: 'Solve with 1 clue', value: `+${CLUE_XP[0]} XP`, tone: 'text-emerald-300' },
                 { label: 'Solve with 2 clues', value: `+${CLUE_XP[1]} XP`, tone: 'text-emerald-300' },
                 { label: 'Solve with 3 clues', value: `+${CLUE_XP[2]} XP`, tone: 'text-emerald-300' },
-                { label: 'Miss after 3 clues', value: 'Run ends', tone: 'text-rose-300' },
               ]} />
             </div>
-            <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. A wrong pick before the 3rd clue is free and opens the next clue.</p>
+            <p className="mt-3 text-xs text-slate-500">Free to play. You have {points.toLocaleString()} XP. A wrong pick opens the next clue; a miss after 3 clues ends the run.</p>
             {error && <p className="mt-2 text-sm text-rose-300">{error}</p>}
-            <button onClick={startRun} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold disabled:opacity-60">
-              {paying ? 'Starting…' : `Start run · ${ENTRY_FEE} XP`}
+            <button onClick={startRun} disabled={starting} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold disabled:opacity-60">
+              {starting ? 'Starting…' : 'Start run · Free'}
             </button>
           </div>
         )}

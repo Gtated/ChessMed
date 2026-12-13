@@ -1,10 +1,8 @@
 /** Shared building blocks for the app-first game screens (QuizScreen, GuessPlayerScreen). */
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Lock, Zap, ChevronRight, Volume2 } from 'lucide-react';
+import { Lock, Volume2 } from 'lucide-react';
 import PlayAuthModal from '../components/PlayAuthModal';
 import { usePlayAuth } from '../context/PlayAuthContext';
-import { deductUserEntryFee } from '../lib/chessFirebase';
 import type { UserProfile } from '../types/chessPlay';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
@@ -60,23 +58,6 @@ export function SignInCard({ game, blurb }: { game: string; blurb: string }) {
   );
 }
 
-/** Shown when the player cannot cover the entry fee. Points to free games - never to buying XP. */
-export function NotEnoughXpCard({ fee, points }: { fee: number; points: number }) {
-  const navigate = useNavigate();
-  return (
-    <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-rose-500/30 text-center">
-      <span className="mx-auto w-14 h-14 rounded-2xl bg-rose-500/10 flex items-center justify-center text-rose-300"><Zap className="w-7 h-7" /></span>
-      <p className="mt-3 text-lg font-bold text-white">Not enough XP</p>
-      <p className="mt-1 text-sm text-slate-400">
-        This game needs <b className="text-white">{fee} XP</b> and you have <b className="text-white">{points.toLocaleString()} XP</b>. Earn XP in free games like Chess Basics and the Arena, then come back.
-      </p>
-      <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-1">
-        Earn XP in free games <ChevronRight className="w-4 h-4" />
-      </button>
-    </div>
-  );
-}
-
 /** Slide-up sheet. The Android back button closes it (if `onClose` is given). */
 export function BottomSheet({ open, onClose, children }: { open: boolean; onClose?: () => void; children: React.ReactNode }) {
   useEffect(() => {
@@ -99,39 +80,30 @@ export function BottomSheet({ open, onClose, children }: { open: boolean; onClos
 }
 
 /**
- * Latest known profile + entry-fee payment for app game screens. After paying a fee (or any XP write) the
- * next XP call must start from the NEW balance even before the auth context refreshes, otherwise that write
- * would put the fee back. Use `profileRef.current` (not `userProfile`) when calling the XP functions.
+ * Latest known profile for app game screens. After any XP write the next XP call must start from the NEW
+ * balance even before the auth context refreshes, otherwise that write would undo the last one.
+ * Use `profileRef.current` (not `userProfile`) when calling the XP functions.
+ * Every game in the app is FREE (Google Play Families policy, 1.2.8): there is no entry fee and XP is never
+ * taken away. `startGame` only counts today for the daily streak (playing anything keeps the streak).
  */
 export function useLiveProfile() {
   const { user, userProfile, refreshProfile } = usePlayAuth();
   const profileRef = useRef<UserProfile | null>(userProfile);
   useEffect(() => { if (userProfile) profileRef.current = userProfile; }, [userProfile]);
 
-  /** Same deduction as the website's GameEntryConfirmationModal (deductUserEntryFee). */
-  const payFee = async (fee: number, gameTitle: string): Promise<'ok' | 'low' | 'error'> => {
-    if (!user || !profileRef.current) return 'error';
-    try {
-      const r = await deductUserEntryFee(user.uid, profileRef.current, fee, gameTitle);
-      if (!r.success) return 'low';
-      profileRef.current = r.updatedProfile;
-      // Playing anything keeps the daily streak (streakActivity.ts); refresh after so the new streak shows.
-      countStreakActivity(user.uid).finally(() => refreshProfile().catch(() => {}));
-      return 'ok';
-    } catch (e) {
-      console.error('Entry fee failed:', e);
-      return 'error';
-    }
+  const startGame = () => {
+    if (!user) return;
+    countStreakActivity(user.uid).finally(() => refreshProfile().catch(() => {}));
   };
   const remember = (p: UserProfile | null | undefined) => {
     if (p) profileRef.current = p;
     countStreakActivity(user?.uid).finally(() => refreshProfile().catch(() => {}));
   };
-  return { profileRef, payFee, remember };
+  return { profileRef, startGame, remember };
 }
 
-/** Rules line for an entry-fee game, e.g. "100 XP entry · Correct +150 XP · Wrong -100 XP". */
-export function FeeRules({ rows }: { rows: { label: string; value: string; tone: string }[] }) {
+/** Rewards list for a game lobby, e.g. "Each puzzle solved +50 XP". Rewards only - never fees or losses. */
+export function RewardRules({ rows }: { rows: { label: string; value: string; tone: string }[] }) {
   return (
     <ul className="rounded-2xl bg-slate-950/50 border border-slate-800 divide-y divide-slate-800">
       {rows.map((r) => (

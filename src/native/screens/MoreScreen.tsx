@@ -20,7 +20,7 @@ import { useReferralState } from './BadgesScreen';
 
 /**
  * More tab: profile card, the Rewards card (the main thing here), a grid of shortcuts and the settings.
- * Display only - title numbers come from TITLES / nextTitle (the server still does the real claim).
+ * Display only - title numbers come from TITLES / nextTitle (titles unlock by XP, nothing is spent).
  */
 export default function MoreScreen() {
   const navigate = useNavigate();
@@ -67,15 +67,13 @@ export default function MoreScreen() {
           </span>
           <span className="flex-1 min-w-0">
             <span className="block text-lg font-extrabold text-white leading-tight">Rewards</span>
-            <span className="block text-sm text-amber-200">{points.toLocaleString('en-IN')} XP to spend on titles</span>
+            <span className="block text-sm text-amber-200">{points.toLocaleString('en-IN')} XP{goal ? ` · next title at ${goal.xp.toLocaleString('en-IN')}` : ' · every title unlocked'}</span>
           </span>
         </div>
         {p && (
           <>
             <p className="mt-3 text-xs text-slate-300 flex items-center gap-1.5 flex-wrap">
-              {!goal ? 'Every title earned!' : points >= goal.xp
-                ? <>Next title: <TitleBadge title={goal} /> {goal.name} · ready to earn</>
-                : <>Next title: <TitleBadge title={goal} /> {goal.name} · {(goal.xp - points).toLocaleString('en-IN')} XP to go</>}
+              {!goal ? 'Every title unlocked!' : <>Next title: <TitleBadge title={goal} /> {goal.name} · {Math.max(0, goal.xp - points).toLocaleString('en-IN')} XP to go</>}
             </p>
             <div className="mt-2 h-2 rounded-full bg-slate-800 overflow-hidden">
               <div className="h-full rounded-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-500" style={{ width: `${goalPct}%` }} />

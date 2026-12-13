@@ -39,7 +39,8 @@ export interface UserProfile {
   starterXpGranted?: boolean;
   milestonesClaimed?: number[];
   prizeCustomNotes?: Record<string, string>;
-  /** XP titles (app). Written by the server (/api/titles/claim) only - never by the client. */
+  /** XP titles claimed before app 1.2.8 (old server /api/titles/claim; never written by the client). Kept forever.
+   *  Since 1.2.8 the app also unlocks every title whose XP threshold is <= `points` (src/native/titles.tsx). */
   title?: string;
   ownedTitles?: string[];
   prizeStatus?: Record<string, 'pending' | 'approved' | 'shipped' | 'delivered'>;

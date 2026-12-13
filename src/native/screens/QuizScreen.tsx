@@ -12,16 +12,15 @@ import { markQuizDone } from '../dailyQuiz';
 import { maybeShowWidgetInvite } from '../WidgetInvite';
 import { Skeleton } from '../ui';
 import { gameDayStr, istCountdown } from '../time';
-import { GameHeader, SignInCard, BottomSheet, FeeRules } from '../gameUi';
+import { GameHeader, SignInCard, BottomSheet, RewardRules } from '../gameUi';
 import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of the Daily Quiz. Data + XP come from the SAME functions as the website's QuizSection
- * (getDailyQuizForDate / checkQuizAttemptToday / submitQuizAnswer). The fee is applied inside
- * submitQuizAnswer (correct +150 XP, wrong -100 XP), so this screen never deducts anything itself.
- * If the quiz flow is fixed in one file, mirror it in the other.
+ * (getDailyQuizForDate / checkQuizAttemptToday / submitQuizAnswer). If the quiz flow is fixed in one file, mirror it
+ * in the other. APP ONLY (Google Play Families policy, 1.2.8): free to play, correct +150 XP, wrong 0 XP -
+ * the app passes { noXpLoss: true } so submitQuizAnswer never subtracts (the website keeps its 100 XP fee).
  */
-const ENTRY_FEE = 100; // = submitQuizAnswer's entryFee
 const WIN_XP = 150;
 
 const CATEGORY: Record<string, string> = {
@@ -96,11 +95,11 @@ export default function QuizScreen() {
     const before: UserProfile = await withStreakCounted(user.uid, userProfile);
     let res: Result;
     try {
-      const r = await submitQuizAnswer(user.uid, before, quiz, correct);
+      const r = await submitQuizAnswer(user.uid, before, quiz, correct, { noXpLoss: true });
       res = {
         correct,
         // Includes any streak-milestone bonus that submitQuizAnswer added.
-        xpDelta: (r.updatedProfile.points ?? 0) - (userProfile.points ?? 0),
+        xpDelta: Math.max(0, (r.updatedProfile.points ?? 0) - (userProfile.points ?? 0)),
         streak: r.updatedProfile.streak ?? 0,
         newBadges: [...new Set([...(before.badges || []).filter((b) => !(userProfile.badges || []).includes(b)), ...(r.newBadges || [])])],
       };
@@ -112,7 +111,7 @@ export default function QuizScreen() {
         localStorage.setItem(`offline_quiz_solved_${user.uid}_${quiz.id}`, 'true');
         localStorage.setItem(`chessmed_quiz_attempt_${user.uid}_${quiz.id}`, 'true');
       } catch { /* ignore */ }
-      res = { correct, xpDelta: correct ? WIN_XP : -ENTRY_FEE, streak: before.streak ?? 0, newBadges: [] };
+      res = { correct, xpDelta: correct ? WIN_XP : 0, streak: before.streak ?? 0, newBadges: [] };
     }
     markQuizDone(user.uid);
     correct ? haptics.success() : haptics.error();
@@ -173,10 +172,8 @@ export default function QuizScreen() {
     );
   }
 
-  // ---- Entry: fee confirmation (no deduction here - see header comment) ----
+  // ---- Lobby (free) ----
   if (!started && !answered) {
-    // Low XP only warns (same as the website) so everyone can still keep their daily streak.
-    const lowXp = !!userProfile && points < ENTRY_FEE;
     return (
       <div className="pb-6">
         {header}
@@ -185,27 +182,14 @@ export default function QuizScreen() {
           <p className="mt-3 text-lg font-bold text-white">Today’s question</p>
           <p className="mt-1 text-sm text-slate-400">{CATEGORY[quiz.type] || 'Daily quiz'} · one try only</p>
           <div className="mt-4">
-            <FeeRules rows={[
-              { label: 'Entry fee', value: `${ENTRY_FEE} XP`, tone: 'text-slate-100' },
+            <RewardRules rows={[
               { label: 'Correct answer', value: `+${WIN_XP} XP`, tone: 'text-emerald-300' },
-              { label: 'Wrong answer', value: `-${ENTRY_FEE} XP`, tone: 'text-rose-300' },
+              { label: 'Any answer', value: 'Keeps your streak', tone: 'text-orange-300' },
             ]} />
           </div>
-          {lowXp ? (
-            <div className="mt-3 rounded-xl p-3 bg-rose-500/10 border border-rose-500/25">
-              <p className="text-sm font-semibold text-rose-200">Low XP: you have {points.toLocaleString()} XP</p>
-              <p className="mt-1 text-xs text-slate-300">
-                You can still play. A wrong answer takes up to {ENTRY_FEE} XP (your XP never goes below 0). Free games like Chess Basics and the Arena earn XP back.
-              </p>
-              <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-2.5 rounded-lg border border-slate-600 text-slate-200 text-sm font-semibold">
-                Earn XP in free games
-              </button>
-            </div>
-          ) : (
-            <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. A correct answer also grows your streak.</p>
-          )}
+          <p className="mt-3 text-xs text-slate-500">Free to play. You have {points.toLocaleString()} XP.</p>
           <button onClick={() => { haptics.medium(); setStarted(true); }} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">
-            Start · {ENTRY_FEE} XP entry
+            Start · Free
           </button>
         </div>
       </div>
@@ -240,7 +224,7 @@ export default function QuizScreen() {
             <div className="mt-4 grid grid-cols-2 gap-3">
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
                 <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Zap className="w-3.5 h-3.5 text-green-500" /> XP</p>
-                <p className={`text-2xl font-extrabold ${result.xpDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{result.xpDelta >= 0 ? '+' : ''}{result.xpDelta}</p>
+                <p className="text-2xl font-extrabold text-emerald-300">+{result.xpDelta}</p>
               </div>
               <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3">
                 <p className="flex items-center justify-center gap-1 text-xs text-slate-400"><Flame className="w-3.5 h-3.5 text-orange-400" /> Streak</p>

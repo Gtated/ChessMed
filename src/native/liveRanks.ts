@@ -38,7 +38,11 @@ export function buildBoards(users: UserProfile[]): LiveBoards {
   const byUid = new Map(users.map((u) => [u.uid, u]));
   const ownTitles = (list: UserProfile[]) => list.map((p) => {
     const own = byUid.get(p.uid);
-    return own ? { ...p, title: own.title, ownedTitles: own.ownedTitles } : p;
+    // Titles unlock by XP: use this account's OWN XP (a merged row's XP may include another account's), and
+    // sample "legend" rows (no account) get no XP title.
+    return own
+      ? { ...p, title: own.title, ownedTitles: own.ownedTitles, titlePoints: own.points || 0 }
+      : { ...p, titlePoints: 0 };
   });
   return {
     global: ownTitles(mergeWithMockLegends(users, 'global')),

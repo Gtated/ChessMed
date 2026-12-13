@@ -124,7 +124,7 @@ export function PrivacyPolicyScreen() {
 export function RewardsRulesScreen() {
   return (
     <Page title="XP Titles Rules">
-      <p>ChessMed players earn XP points by learning and playing, and can use their XP to earn titles that show before their name, plus badges such as Daily Champion. All rewards are virtual. These rules explain how it works.</p>
+      <p>ChessMed players earn XP points by learning and playing, and unlock titles that show before their name when their XP reaches set milestones, plus badges such as Daily Champion. All rewards are virtual. These rules explain how it works.</p>
       <p><b className="text-white">No physical prizes:</b> from 24 November 2026, ChessMed no longer gives physical prizes (such as medals, wristbands or chess sets) or coupons for XP, streaks or leaderboard places. Rewards are virtual titles and badges only. If you claimed a physical prize before this date, please contact us about it.</p>
       <Section heading="1. Free to take part">
         <p>No purchase or payment is needed to earn XP or titles. XP is only earned by playing and learning on ChessMed, and it can never be bought.</p>
@@ -141,14 +141,14 @@ export function RewardsRulesScreen() {
           'Super Grandmaster (Super GM): unlocks at 100,000 XP.',
         ]} />
       </Section>
-      <Section heading="4. Earning a title">
+      <Section heading="4. Unlocking a title">
         <List items={[
-          'When your XP balance reaches a title\'s XP, tap "Get title" in More → Rewards and confirm.',
-          'Earning a title uses up that amount of XP from your balance.',
-          'Leaderboards rank players by their current XP balance, so your rank may go down after you earn a title.',
+          'When your XP reaches a title\'s XP, the title unlocks by itself. There is nothing to claim.',
+          'Unlocking a title does not use up any XP. XP is never taken away in the app.',
+          'Every game in the app is free to play. There are no entry fees.',
           'Titles are permanent. You can earn several; your highest title is shown before your name, for example on the leaderboard and your profile.',
           'Each title comes with a personal certificate with your name, which you can view, save or share from Profile > My certificates.',
-          'Guest accounts cannot earn titles. Sign in with Google or email first.',
+          'Guest accounts can unlock titles too, but sign in with Google or email to keep your XP and titles safe.',
         ]} />
       </Section>
       <Section heading="5. Daily Champion badge">

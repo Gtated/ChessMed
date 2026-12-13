@@ -695,11 +695,13 @@ export async function submitQuizAnswer(
   userId: string,
   userProfile: UserProfile,
   quiz: QuizQuestion,
-  isCorrect: boolean
+  isCorrect: boolean,
+  options: { noXpLoss?: boolean } = {}
 ): Promise<{ attempt: QuizAttempt; updatedProfile: UserProfile; newBadges: string[] }> {
   // 100 XP Entry fee: Correct = +150 XP, Incorrect = -100 XP (entry fee lost)
+  // options.noXpLoss (Android app only): a wrong answer gives 0 XP instead. The website never passes it.
   const entryFee = 100;
-  const netPointsChange = isCorrect ? 150 : -entryFee;
+  const netPointsChange = isCorrect ? 150 : (options.noXpLoss ? 0 : -entryFee);
   let newStreak = userProfile.streak;
   const now = new Date();
 
@@ -862,7 +864,9 @@ export async function submitQuizAnswer(
       title: isCorrect ? 'Quiz Victory! 🎉' : 'Quiz Incorrect ❌',
       description: isCorrect 
         ? `Solved daily quiz "${quiz.question.substring(0, 40)}..." correctly (+150 XP Win, Net +100 XP)!`
-        : `Missed daily quiz "${quiz.question.substring(0, 40)}...". Entry fee (-50 XP) lost.`,
+        : options.noXpLoss
+          ? `Missed daily quiz "${quiz.question.substring(0, 40)}...". No XP lost.`
+          : `Missed daily quiz "${quiz.question.substring(0, 40)}...". Entry fee (-50 XP) lost.`,
       points: netPointsChange,
       timestamp: serverTimestamp()
     }).catch((err) => console.warn("Activity log write notice:", err));

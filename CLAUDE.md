@@ -41,15 +41,19 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
 - Streak: kept by the daily quiz (more than ~36h gap resets). Bonus XP at 7/14/21/28 days = 500/1200/2000/3500
   (`calculateStreakMilestones` in `src/lib/chessFirebase.ts`; badges `streak_7` etc.).
 - NO PHYSICAL PRIZES from 24 Nov 2026 (owner's decision): rewards are virtual only. XP Titles CM/FM/IM/GM/Super GM =
-  5k/15k/25k/50k/100k XP, earned via server `POST /api/titles/claim` (uses up the XP; server writes `title`/`ownedTitles`).
+  5k/15k/25k/50k/100k XP. App (since 1.2.8): a title UNLOCKS when `points` reaches it - nothing is spent or claimed;
+  titles claimed earlier (`title`/`ownedTitles`) are kept. One-time "You're now a CM!" popup: `src/native/TitleUnlock.tsx`.
   App: `src/native/titles.tsx` (`<PlayerName>` shows the red badge before names everywhere). Every new user starts with 3,000 XP.
+  The server's `POST /api/titles/claim` (spends XP) is no longer called by the app; the owner will remove it later.
 - The website still has the old XP shop / 25k prize milestones until AI Studio applies `docs/website-xp-titles-for-AI-Studio.md`.
-- Games charge XP entry fees (`GAME_XP_FEES` in `src/components/GameEntryConfirmationModal.tsx`).
+- WEBSITE games charge XP entry fees (`GAME_XP_FEES` in `src/components/GameEntryConfirmationModal.tsx`).
+  APP (since 1.2.8, Google Play Families "simulated gambling" rejection): every game is FREE and XP is NEVER taken away
+  (no fees, no minus XP for wrong moves/answers/timeouts/losses). Never add fees or XP losses back to the app.
 - Daily Challenge: top XP earner of the IST day gets the `daily_champion` badge (awarded by the server; no medal/coupon); resets at midnight IST.
 - Refer & Earn (app, `/api/referral/*` in server.ts) gives BADGES only, never XP (XP could be farmed into prizes).
   Referral badges (1/3/5/10/25 friends + "Invited Player") are worked out in `src/native/badges.tsx` from the
   server's counts. Badge artwork (medal / shield / trophy) also lives there.
-- Core product idea: users return DAILY, build streaks, earn XP, and use XP to earn titles and badges.
+- Core product idea: users return DAILY, build streaks, earn XP, and earn XP to unlock titles and badges.
 
 ## Compliance (Google Play / India) - flag, don't decide
 - XP can NOT be bought anywhere (website or app) - it is only earned by playing. The XP top-up feature

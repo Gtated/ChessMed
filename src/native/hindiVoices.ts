@@ -9,7 +9,7 @@ import type { BotAnimal, ReactionEvent } from './animalVoices';
 
 export const HINDI_GUIDE_LINES: Record<string, string> = {
   "tour-01": "नमस्ते, मैं Bunny हूँ! ChessMed में आपका स्वागत है! रोज़ थोड़ा chess खेलिए, XP कमाइए और असली chess titles जीतिए। चलिए, मैं आपको सब दिखाती हूँ!",
-  "tour-02": "XP आपके chess के सिक्के हैं। इन्हें daily quiz, puzzles और games से जीतिए। कुछ games खेलने में थोड़े XP लगते हैं। XP खेलकर ही कमाए जाते हैं!",
+  "tour-02": "XP दिखाता है कि आपने कितना खेला और सीखा। Daily quiz, puzzles और games से XP जीतिए। सारे games free हैं, तो खेलते रहिए और titles unlock कीजिए!",
   "tour-03": "रोज़ कुछ न कुछ खेलिए और अपनी streak बढ़ाइए। दिन 7, 14, 21 और 28 पर आपको ढेर सारे bonus XP मिलेंगे!",
   "tour-04": "Rewards में आप अपने XP से chess title ले सकते हैं, जैसे GM! ये आपके नाम के आगे दिखेगा।",
   "tour-05": "Quiz, puzzles और Arena के लिए Play दबाइए। Arena में मुझे और मेरे दोस्तों को हराइए, और अगला animal unlock कीजिए!",
@@ -92,7 +92,7 @@ export const HINDI_GUIDE_LINES: Record<string, string> = {
   "coinrush-03": "दरवाज़ा खुल गया! किले में कूद जाइए!",
   "trivia-01": "चलिए देखें आपको chess का इतिहास कितना पता है! एक topic और level चुनिए, फिर 15 सवालों के जवाब दीजिए। जल्दी जवाब देंगे तो bonus XP मिलेंगे।",
   "guess-01": "Legends के hall में आपका स्वागत है! तीन नामों में से सही chess star चुनिए। अटक गए? एक clue खोलिए। जब तक गलती न हो, खेलते रहिए!",
-  "rewards-01": "ये है Rewards! अपने XP को chess titles में बदलिए। Title लेने में वो XP ख़र्च हो जाते हैं, तो सोच-समझकर चुनिए!",
+  "rewards-01": "ये है Rewards! XP कमाते रहिए, chess titles अपने-आप unlock हो जाएँगे। आपका title आपके नाम के आगे दिखेगा!",
   "ranks-01": "ये रहे Ranks! देखिए सबसे ऊपर कौन है। आज सबसे ज़्यादा XP कमाने वाला Daily Champion badge जीतेगा!",
   "hof-01": "ये है Hall of Fame: ChessMed के वो सारे खिलाड़ी जिन्होंने title जीता है। क्या अगला नाम आपका होगा?",
   "freeze-earned": "आपने एक streak freeze जीता! अगर कोई दिन छूट गया, तो ये आपकी streak बचा लेगा।",

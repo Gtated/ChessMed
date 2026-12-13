@@ -20,6 +20,7 @@ import { Snowflake } from 'lucide-react';
 import { haptics } from '../lib/haptics';
 import { checkStreakFreeze, MAX_FREEZES } from './streakFreeze';
 import { StreakCelebrationHost } from './StreakCelebration';
+import { TitleUnlockHost } from './TitleUnlock';
 import { tabRootPaths } from './tabs';
 
 const HIDE_NAV = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/; // live game: full-screen board, no tab bar
@@ -146,6 +147,8 @@ export default function NativeShell() {
       <WidgetInviteHost showToast={showToast} />
       {/* Daily streak celebration: once a day, at a calm moment (a result screen) or on the next tab screen. */}
       <StreakCelebrationHost pathname={pathname} calmRoute={tabRootPaths.includes(pathname)} />
+      {/* "You're now a CM!": once per title, when XP first reaches it (titles unlock by XP). */}
+      <TitleUnlockHost pathname={pathname} calmRoute={tabRootPaths.includes(pathname)} />
       {/* Admin promo pop-ups (same component as the website). Sits above the tab bar; CSS adds safe areas. */}
       <div className="native-app-message">
         <AppMessagePopup platform="app" />

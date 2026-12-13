@@ -8,22 +8,21 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { markStormPuzzleSeen, ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
 import { appInitialStormQueue as getInitialStormQueue, appNextPuzzle as getNextLichessPuzzle } from '../stormPuzzles'; // checked library (no broken puzzles)
 import { submitPuzzleStormRun } from '../../lib/chessFirebase';
-import { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
 import { puzzleAudio } from '../../lib/puzzleAudio';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
-import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard, useLiveProfile } from '../gameUi';
+import { GameHeader, SignInCard, BottomSheet, RewardRules, useLiveProfile } from '../gameUi';
 import '../arena.css';
 import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of Puzzle Storm. Timer (3:00), strikes (3), streak time bonuses, puzzle queue and XP
  * (submitPuzzleStormRun: +10 per puzzle, +25 for a 5+ streak, +50 for a new best, max 500) are the SAME as
- * the website's PuzzleStormArena. The 200 XP entry is paid per run, like the website.
+ * the website's PuzzleStormArena. APP ONLY (Google Play Families policy, 1.2.8): free to play, no entry fee
+ * (the website still charges one).
  */
 const START_SECONDS = 180;
 const MAX_STRIKES = 3;
-const FEE = GAME_XP_FEES.storm.entryFee;
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const timeBonusFor = (streak: number) => (streak === 5 ? 3 : streak === 12 ? 5 : streak === 20 ? 10 : streak > 20 && streak % 10 === 0 ? 10 : 0);
@@ -34,7 +33,7 @@ export default function StormScreen() {
   useGuideIntro('storm-01'); // first visit: the animal guide explains this screen
   const navigate = useNavigate();
   const { user, userProfile, loading: authLoading } = usePlayAuth();
-  const { profileRef, payFee, remember } = useLiveProfile();
+  const { profileRef, startGame, remember } = useLiveProfile();
   const bestKey = user ? `chessmed_storm_best_${user.uid}` : 'chessmed_storm_guest_best';
 
   const [phase, setPhase] = useState<Phase>('lobby');
@@ -54,8 +53,7 @@ export default function StormScreen() {
   const [muted, setMuted] = useState(puzzleAudio.getIsMuted());
   const [earned, setEarned] = useState<number | null>(null);
   const [newBest, setNewBest] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [feeError, setFeeError] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
 
   // Refs so timers and quick moves always see current values.
@@ -154,7 +152,7 @@ export default function StormScreen() {
   const startRun = () => {
     const q = getInitialStormQueue(Array.from(seenRef.current));
     seenRef.current.clear();
-    if (!q.length) { setFeeError('Could not load puzzles. Please try again.'); return; }
+    if (!q.length) { setStartError('Could not load puzzles. Please try again.'); return; }
     queueRef.current = q.slice(1);
     setup(q[0]);
     scoreRef.current = 0; streakRef.current = 0; bestStreakRef.current = 0; strikesRef.current = 0;
@@ -165,14 +163,9 @@ export default function StormScreen() {
     refill(q.length - 1, q[0].rating);
   };
 
-  const payAndStart = async () => {
-    if (paying) return;
-    setPaying(true); setFeeError(null);
-    const r = await payFee(FEE, 'Puzzle Storm');
-    setPaying(false);
-    if (r === 'ok') { haptics.medium(); startRun(); }
-    else if (r === 'low') { haptics.error(); setFeeError(`You need ${FEE} XP to start a run.`); }
-    else setFeeError('Could not start. Check your connection and try again.');
+  const begin = () => {
+    setStartError(null);
+    haptics.medium(); startGame(); startRun();
   };
 
   const solvedOne = () => {
@@ -262,8 +255,6 @@ export default function StormScreen() {
         <GameHeader title="Puzzle Storm" subtitle={`Your best: ${best}`} right={muteBtn} guide={['storm-01']} />
         {authLoading ? null : !user ? (
           <SignInCard game="Puzzle Storm" blurb="Solve as many puzzles as you can in 3 minutes and earn up to 500 XP." />
-        ) : userProfile && points < FEE ? (
-          <NotEnoughXpCard fee={FEE} points={points} />
         ) : (
           <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
             <span className="w-12 h-12 rounded-xl bg-purple-400/10 text-purple-300 flex items-center justify-center"><Zap className="w-6 h-6" /></span>
@@ -275,17 +266,16 @@ export default function StormScreen() {
               <Stat icon={<Flame className="w-4 h-4 text-orange-300" />} value="+3s" label="at 5 streak" />
             </div>
             <div className="mt-4">
-              <FeeRules rows={[
-                { label: 'Entry fee (per run)', value: `${FEE} XP`, tone: 'text-slate-100' },
+              <RewardRules rows={[
                 { label: 'Each puzzle solved', value: '+10 XP', tone: 'text-emerald-300' },
                 { label: 'Streak of 5 or more', value: '+25 XP', tone: 'text-emerald-300' },
                 { label: 'New personal best', value: '+50 XP', tone: 'text-emerald-300' },
               ]} />
             </div>
             <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP. Up to 500 XP per run.</p>
-            {feeError && <p className="mt-2 text-sm text-rose-300">{feeError}</p>}
-            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
-              <Play className="w-4 h-4 fill-slate-950" /> {paying ? 'Starting…' : `Start · ${FEE} XP`}
+            {startError && <p className="mt-2 text-sm text-rose-300">{startError}</p>}
+            <button onClick={begin} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+              <Play className="w-4 h-4 fill-slate-950" /> Start · Free
             </button>
           </div>
         )}

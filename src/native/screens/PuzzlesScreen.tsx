@@ -7,23 +7,22 @@ import ChessBoard from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
 import { appNextPuzzle as getNextLichessPuzzle } from '../stormPuzzles'; // checked library (no broken puzzles)
-import { submitLichessPuzzleAttempt, recordLichessPuzzleMistake } from '../../lib/chessFirebase';
+import { submitLichessPuzzleAttempt } from '../../lib/chessFirebase';
 import type { UserProfile } from '../../types/chessPlay';
 import { puzzleAudio } from '../../lib/puzzleAudio';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
-import { GameHeader, BottomSheet, SignInCard, NotEnoughXpCard, FeeRules, useLiveProfile } from '../gameUi';
-import { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
+import { GameHeader, BottomSheet, SignInCard, RewardRules, useLiveProfile } from '../gameUi';
 import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of Puzzles: endless practice puzzles. Puzzle loading, move checking, hints and XP
- * (submitLichessPuzzleAttempt: +50 practice, recordLichessPuzzleMistake: -10) are the SAME as the website's
- * LichessPuzzleArena - only the screen is rebuilt for the phone. Mirror logic fixes in both files.
- * Entry: GAME_XP_FEES.puzzles is paid once per visit, like the website (pay on launch, then play on).
+ * (submitLichessPuzzleAttempt: +50 practice) are the SAME as the website's LichessPuzzleArena - only the screen
+ * is rebuilt for the phone. Mirror logic fixes in both files.
+ * APP ONLY (Google Play Families policy, 1.2.8): free to play, and a wrong move costs nothing (0 XP) - the website
+ * still has its entry fee and -10 XP per mistake (recordLichessPuzzleMistake), which the app never calls.
  * App-only guard: a puzzle that was already solved on this phone does not pay XP again (Replay).
  */
-const FEE = GAME_XP_FEES.puzzles.entryFee;
 const REWARD = 50;
 const PIECE: Record<string, string> = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 
@@ -32,10 +31,8 @@ const wasSolved = (id: string) => { try { return localStorage.getItem(`chessmed_
 export default function PuzzlesScreen() {
   useGuideIntro('puzzles-01'); // first visit: the animal guide explains this screen
   const { user, userProfile, refreshProfile, loading: authLoading } = usePlayAuth();
-  const { payFee } = useLiveProfile();
+  const { startGame } = useLiveProfile();
   const [started, setStarted] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [feeError, setFeeError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [puzzle, setPuzzle] = useState<ParsedLichessPuzzle | null>(null);
@@ -78,14 +75,8 @@ export default function PuzzlesScreen() {
     }
   }, []);
 
-  const payAndStart = async () => {
-    if (paying) return;
-    setPaying(true); setFeeError(null);
-    const r = await payFee(FEE, GAME_XP_FEES.puzzles.gameTitle);
-    setPaying(false);
-    if (r === 'ok') { haptics.medium(); setStarted(true); load(); }
-    else if (r === 'low') { haptics.error(); setFeeError(`You need ${FEE} XP to start.`); }
-    else setFeeError('Could not start. Check your connection and try again.');
+  const begin = () => {
+    haptics.medium(); startGame(); setStarted(true); load();
   };
 
   const reset = () => {
@@ -164,15 +155,9 @@ export default function PuzzlesScreen() {
       setMistakes((n) => n + 1);
       const c = new Chess(chessRef.current.fen());
       chessRef.current = c; setChess(c);
-      const profile = profileRef.current;
-      if (user && profile) {
-        setMessage({ text: 'Not the best move. -10 XP. Try again.', tone: 'error' });
-        recordLichessPuzzleMistake(user.uid, profile, puzzle.puzzleId, 10)
-          .then((r) => { profileRef.current = r.updatedProfile; countStreakActivity(user.uid).then((c) => { if (c || r.pointsDeducted > 0) refreshProfile().catch(() => {}); }); })
-          .catch((e) => console.warn('Mistake not saved:', e));
-      } else {
-        setMessage({ text: 'Not the best move. Try again.', tone: 'error' });
-      }
+      // App: a wrong move gives 0 XP (nothing is taken). It still counts as playing for the daily streak.
+      setMessage({ text: 'Not quite, try again!', tone: 'error' });
+      if (user) countStreakActivity(user.uid).then((c) => { if (c) refreshProfile().catch(() => {}); }).catch(() => {});
       return;
     }
 
@@ -214,7 +199,7 @@ export default function PuzzlesScreen() {
     </button>
   );
 
-  /* ------------------------------------------------------------------ LOBBY (entry fee, once per visit) */
+  /* ------------------------------------------------------------------ LOBBY (free) */
   if (!started) {
     const points = userProfile?.points ?? 0;
     return (
@@ -222,24 +207,19 @@ export default function PuzzlesScreen() {
         <GameHeader title="Puzzles" subtitle="Train your tactics" right={muteBtn} guide={['puzzles-01']} />
         {authLoading ? null : !user ? (
           <SignInCard game="Puzzles" blurb={`Solve endless tactics puzzles and earn +${REWARD} XP for each one.`} />
-        ) : userProfile && points < FEE ? (
-          <NotEnoughXpCard fee={FEE} points={points} />
         ) : (
           <div className="mx-4 rounded-2xl p-5 bg-slate-900/80 border border-slate-800">
             <span className="w-12 h-12 rounded-xl bg-sky-400/10 text-sky-300 flex items-center justify-center"><Puzzle className="w-6 h-6" /></span>
             <p className="mt-3 text-lg font-bold text-white">Endless tactics puzzles</p>
-            <p className="mt-1 text-sm text-slate-400">Find the best move. Pay once and solve as many puzzles as you like.</p>
+            <p className="mt-1 text-sm text-slate-400">Find the best move. Free to play: solve as many puzzles as you like.</p>
             <div className="mt-4">
-              <FeeRules rows={[
-                { label: 'Entry fee', value: `${FEE} XP`, tone: 'text-slate-100' },
+              <RewardRules rows={[
                 { label: 'Each puzzle solved', value: `+${REWARD} XP`, tone: 'text-emerald-300' },
-                { label: 'Each wrong move', value: '-10 XP', tone: 'text-rose-300' },
               ]} />
             </div>
             <p className="mt-3 text-xs text-slate-500">You have {points.toLocaleString()} XP.</p>
-            {feeError && <p className="mt-2 text-sm text-rose-300">{feeError}</p>}
-            <button onClick={payAndStart} disabled={paying} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
-              <Play className="w-4 h-4 fill-slate-950" /> {paying ? 'Starting…' : `Start · ${FEE} XP`}
+            <button onClick={begin} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+              <Play className="w-4 h-4 fill-slate-950" /> Start · Free
             </button>
           </div>
         )}

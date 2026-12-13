@@ -20,7 +20,7 @@ import { markLaunchReady } from '../LaunchScreen';
 const DAY_MS = 86400000;
 
 type TaskId = 'quiz' | 'puzzle' | 'game';
-// XP shown here is display text only, taken from the existing rules (GAME_XP_FEES / updateUserGamesRating).
+// XP shown here is display text only, taken from the existing rules (app rewards / updateUserGamesRating). Every app game is free.
 const TASKS: { id: TaskId; title: string; xp: string; to: string; icon: typeof Swords }[] = [
   { id: 'quiz', title: 'Daily quiz', xp: '+150 XP', to: '/play-zone/quiz', icon: HelpCircle },
   { id: 'puzzle', title: 'Solve 1 puzzle', xp: '+50 XP', to: '/play-zone/tactics', icon: Puzzle },
@@ -255,9 +255,7 @@ export default function HomeScreen() {
                 <div className="h-full rounded-full bg-gradient-to-r from-green-600 to-yellow-300 transition-all duration-500" style={{ width: `${goalPct}%` }} />
               </div>
               <p className="mt-1.5 text-xs text-slate-400 flex items-center gap-1.5">
-                {!goal ? 'Every title earned!' : p!.points >= goal.xp
-                  ? <>Ready to earn <TitleBadge title={goal} /> {goal.name}</>
-                  : <>{(goal.xp - p!.points).toLocaleString()} XP to <TitleBadge title={goal} /> {goal.name}</>}
+                {!goal ? 'Every title unlocked!' : <>{Math.max(0, goal.xp - p!.points).toLocaleString()} XP to <TitleBadge title={goal} /> {goal.name}</>}
               </p>
             </button>
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -290,7 +288,7 @@ export default function HomeScreen() {
                         <p className="text-sm text-white truncate">{a.title}</p>
                         <p className="text-xs text-slate-500">{timeAgo(a.timestamp)}</p>
                       </div>
-                      {!!a.points && <span className={`text-sm font-bold ${a.points > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{a.points > 0 ? '+' : ''}{a.points} XP</span>}
+                      {a.points > 0 && <span className="text-sm font-bold text-emerald-400">+{a.points} XP</span>}
                     </li>
                   ))}
                 </ul>
@@ -306,7 +304,7 @@ export default function HomeScreen() {
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
               <li className="flex items-center gap-2"><Flame className="w-4 h-4 text-orange-400" /> Build a daily streak — bonus XP at 7, 14, 21 and 28 days</li>
               <li className="flex items-center gap-2"><Zap className="w-4 h-4 text-green-500" /> Earn XP from quizzes, puzzles and games</li>
-              <li className="flex items-center gap-2"><Gift className="w-4 h-4 text-emerald-400" /> Use XP to earn titles like GM that show before your name</li>
+              <li className="flex items-center gap-2"><Gift className="w-4 h-4 text-emerald-400" /> Reach XP milestones to unlock titles like GM before your name</li>
             </ul>
             <button data-tour="signin" onClick={signIn} className="native-press mt-4 w-full py-3 rounded-xl bg-green-500 text-slate-950 font-bold">
               Sign in / Play as guest

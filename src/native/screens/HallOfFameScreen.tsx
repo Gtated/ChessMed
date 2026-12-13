@@ -76,7 +76,7 @@ export default function HallOfFameScreen() {
                 {myTitle ? <>You're in! Next: {next.name}</> : <>Get into the Hall of Fame</>}
               </p>
               <p className="text-xs text-slate-400">
-                {points >= next.xp ? 'You have enough XP. Claim it on Rewards!' : `${(next.xp - points).toLocaleString()} XP more to earn ${next.short}`}
+                {`${Math.max(0, next.xp - points).toLocaleString()} XP more to unlock ${next.short}`}
               </p>
             </div>
             <ChevronRight className="w-4 h-4 text-slate-500" />

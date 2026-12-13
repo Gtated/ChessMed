@@ -5,21 +5,20 @@ import { Brain, Lock, ChevronRight, CheckCircle2, XCircle, Flame, Timer, X, Play
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { submitTriviaGameResult } from '../../lib/chessFirebase';
 import { TRIVIA_QUESTIONS, DIFFICULTY_LEVELS, TriviaQuestion } from '../../data/triviaQuestions';
-import { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
 import { haptics } from '../../lib/haptics';
 import { withStreakCounted } from '../streakActivity';
 import { registerBackInterceptor } from '../backButton';
-import { GameHeader, SignInCard, BottomSheet, FeeRules, NotEnoughXpCard, useLiveProfile } from '../gameUi';
+import { GameHeader, SignInCard, BottomSheet, RewardRules, useLiveProfile } from '../gameUi';
 import '../arena.css';
 import { useStreakCalm } from '../streakCelebrationQueue';
 
 /**
  * App version of Chess Trivia. Question picking (15 per round), 25 s timer, scoring (level points + speed bonus
- * + streak bonus, -10 per wrong/timeout, floor -40), the -40 round cost taken from the result, level locks and
- * submitTriviaGameResult are the SAME as the website's TriviaGameSection. The 100 XP entry is paid per round,
- * like the website's fee popup. Mirror logic fixes in both files.
+ * + streak bonus), level locks and submitTriviaGameResult are the SAME as the website's TriviaGameSection.
+ * APP ONLY (Google Play Families policy, 1.2.8): free to play - no entry fee, no round cost, and a wrong answer or
+ * timeout gives 0 points (never minus). The round result is never below 0 (max +150), so
+ * submitTriviaGameResult only ever adds XP here. The website keeps its fee, -10s and -40 round cost.
  */
-const FEE = GAME_XP_FEES.trivia.entryFee;
 const SECONDS = 25;
 const ROUND = 15;
 const CATEGORIES = ['All', 'World Champions', 'Chess History', 'Openings', 'Famous Games', 'Modern Chess', 'Indian Chess', 'Chess Culture'];
@@ -44,7 +43,7 @@ export default function TriviaScreen() {
   useGuideIntro('trivia-01'); // first visit: the animal guide explains this screen
   const navigate = useNavigate();
   const { user, userProfile, loading: authLoading } = usePlayAuth();
-  const { profileRef, payFee, remember } = useLiveProfile();
+  const { profileRef, startGame, remember } = useLiveProfile();
 
   const [category, setCategory] = useState('All');
   const [level, setLevel] = useState(DIFFICULTY_LEVELS[0].id);
@@ -60,8 +59,6 @@ export default function TriviaScreen() {
   const [points, setPoints] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [lastGain, setLastGain] = useState<number | null>(null);
-  const [paying, setPaying] = useState(false);
-  const [feeError, setFeeError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [confirmQuit, setConfirmQuit] = useState(false);
   const pointsRef = useRef(0);
@@ -90,8 +87,7 @@ export default function TriviaScreen() {
         if (s <= 1) {
           clearInterval(t);
           playSfx(false); haptics.error();
-          setPicked(-1); setStreak(0); setLastGain(-10);
-          setPoints((p) => Math.max(-40, p - 10));
+          setPicked(-1); setStreak(0); setLastGain(0);
           return 0;
         }
         return s - 1;
@@ -110,14 +106,9 @@ export default function TriviaScreen() {
     return list.slice(0, ROUND);
   };
 
-  const start = async () => {
-    if (paying) return;
-    setPaying(true); setFeeError(null);
-    const r = await payFee(FEE, 'Chess Trivia');
-    setPaying(false);
-    if (r === 'low') { haptics.error(); setFeeError(`You need ${FEE} XP to play a round.`); return; }
-    if (r === 'error') { setFeeError('Could not start. Check your connection and try again.'); return; }
+  const start = () => {
     haptics.medium();
+    startGame();
     setQuestions(buildRound(level));
     setIdx(0); setTimeLeft(SECONDS); setPicked(null); setStreak(0); setMaxStreak(0);
     setPoints(0); pointsRef.current = 0; setCorrect(0); setLastGain(null);
@@ -139,8 +130,7 @@ export default function TriviaScreen() {
       setPoints((p) => p + gain);
     } else {
       playSfx(false); haptics.error();
-      setStreak(0); setLastGain(-10);
-      setPoints((p) => Math.max(-40, p - 10));
+      setStreak(0); setLastGain(0);
     }
   };
 
@@ -150,7 +140,7 @@ export default function TriviaScreen() {
     if (!user || !profile) return;
     setSaving(true);
     try {
-      const r = await submitTriviaGameResult(user.uid, await withStreakCounted(user.uid, profile), pointsRef.current - 40, played, correct, maxStreak, levelObj.label);
+      const r = await submitTriviaGameResult(user.uid, await withStreakCounted(user.uid, profile), Math.max(0, Math.min(pointsRef.current, 150)), played, correct, maxStreak, levelObj.label);
       remember(r.updatedProfile);
     } catch (e) {
       console.error('Trivia result not saved:', e);
@@ -172,8 +162,6 @@ export default function TriviaScreen() {
         <GameHeader title="Chess Trivia" subtitle={`${ROUND} questions · ${SECONDS} s each`} guide={['trivia-01']} />
         {authLoading ? null : !user ? (
           <SignInCard game="Chess Trivia" blurb="Answer 15 chess history questions. Fast answers and streaks earn bonus XP." />
-        ) : userProfile && balance < FEE ? (
-          <NotEnoughXpCard fee={FEE} points={balance} />
         ) : (
           <>
             <h2 className="px-4 mb-2 text-sm font-semibold text-slate-300">Topic</h2>
@@ -212,19 +200,16 @@ export default function TriviaScreen() {
             </ul>
 
             <div className="mx-4 mt-5">
-              <FeeRules rows={[
-                { label: 'Entry fee (per round)', value: `${FEE} XP`, tone: 'text-slate-100' },
+              <RewardRules rows={[
                 { label: 'Correct answer', value: `+${levelObj.points} XP + bonuses`, tone: 'text-emerald-300' },
                 { label: 'Fast answer (in 10 s)', value: 'up to +20 XP', tone: 'text-emerald-300' },
-                { label: 'Wrong or too slow', value: '-10 XP', tone: 'text-rose-300' },
               ]} />
-              <p className="mt-2 text-xs text-slate-500">40 XP is taken from each round’s score. A round can win up to +150 XP. You have {balance.toLocaleString()} XP.</p>
-              {feeError && <p className="mt-2 text-sm text-rose-300">{feeError}</p>}
+              <p className="mt-2 text-xs text-slate-500">Free to play. A round can win up to +150 XP. You have {balance.toLocaleString()} XP.</p>
             </div>
 
             <div className="native-dock fixed left-0 right-0 z-50 px-4 pt-3" style={{ bottom: 'calc(64px + var(--sab, 0px))', background: 'linear-gradient(to top, #0F172A 75%, rgba(15, 23, 42,0))' }}>
-              <button onClick={start} disabled={paying} className="native-press mb-2 w-full py-4 rounded-2xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
-                <Play className="w-4 h-4 fill-slate-950" /> {paying ? 'Starting…' : `Play ${levelObj.label} · ${FEE} XP`}
+              <button onClick={start} className="native-press mb-2 w-full py-4 rounded-2xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2 disabled:opacity-60">
+                <Play className="w-4 h-4 fill-slate-950" /> Play {levelObj.label} · Free
               </button>
             </div>
           </>
@@ -257,7 +242,7 @@ export default function TriviaScreen() {
           <span className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs text-slate-300">{q.category}</span>
           <span className="flex items-center gap-3">
             <span className={`flex items-center gap-1 ${streak >= 2 ? 'text-orange-300' : 'text-slate-500'}`}><Flame className="w-4 h-4" /> {streak}</span>
-            <span className={`font-bold ${points >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{points >= 0 ? '+' : ''}{points} pts</span>
+            <span className="font-bold text-emerald-300">+{points} pts</span>
           </span>
         </div>
 
@@ -287,7 +272,7 @@ export default function TriviaScreen() {
           <div className="mt-4 rounded-2xl p-3.5 bg-slate-900/80 border border-slate-800">
             <p className={`text-sm font-bold ${picked === q.correctAnswerIndex ? 'text-emerald-300' : 'text-rose-300'}`}>
               {picked === -1 ? 'Time’s up' : picked === q.correctAnswerIndex ? 'Correct' : 'Not quite'}
-              {lastGain !== null && <span className="ml-2">{lastGain > 0 ? `+${lastGain}` : lastGain} pts</span>}
+              {lastGain !== null && lastGain > 0 && <span className="ml-2">+{lastGain} pts</span>}
             </p>
             <p className="mt-1 text-sm text-slate-300 leading-relaxed">{q.explanation}</p>
           </div>
@@ -301,7 +286,7 @@ export default function TriviaScreen() {
 
         <BottomSheet open={confirmQuit} onClose={() => setConfirmQuit(false)}>
           <p className="text-lg font-bold text-white">Quit this round?</p>
-          <p className="mt-1 text-sm text-slate-400">Your score so far ({points} pts, minus the 40 XP round cost) will be saved.</p>
+          <p className="mt-1 text-sm text-slate-400">Your score so far ({points} pts) will be saved as XP.</p>
           <div className="mt-4 grid grid-cols-2 gap-3">
             <button onClick={() => setConfirmQuit(false)} className="native-press py-3 rounded-xl bg-slate-800 text-white font-semibold">Keep playing</button>
             <button onClick={() => finish(idx + (answered ? 1 : 0))} className="native-press py-3 rounded-xl bg-rose-600 text-white font-bold">Quit</button>
@@ -312,7 +297,7 @@ export default function TriviaScreen() {
   }
 
   /* ------------------------------------------------------------------ SCORE */
-  const net = Math.max(-100, Math.min(points - 40, 150)); // same clamp as submitTriviaGameResult
+  const net = Math.max(0, Math.min(points, 150)); // app: never below 0, max +150 (as sent to submitTriviaGameResult)
   return (
     <div className="pb-6">
       <GameHeader title="Chess Trivia" subtitle={`${levelObj.label} · round finished`} />
@@ -323,9 +308,9 @@ export default function TriviaScreen() {
         <div className="mt-4 grid grid-cols-3 gap-2">
           <div className="rounded-xl bg-slate-950/50 border border-slate-800 py-2.5"><p className="text-lg font-extrabold text-white">{points}</p><p className="text-[11px] text-slate-500">Points</p></div>
           <div className="rounded-xl bg-slate-950/50 border border-slate-800 py-2.5"><p className="text-lg font-extrabold text-orange-300">{maxStreak}</p><p className="text-[11px] text-slate-500">Best streak</p></div>
-          <div className="rounded-xl bg-slate-950/50 border border-slate-800 py-2.5"><p className={`text-lg font-extrabold ${net >= 0 ? 'text-emerald-300' : 'text-rose-300'}`}>{net >= 0 ? '+' : ''}{net}</p><p className="text-[11px] text-slate-500">XP result</p></div>
+          <div className="rounded-xl bg-slate-950/50 border border-slate-800 py-2.5"><p className="text-lg font-extrabold text-emerald-300">+{net}</p><p className="text-[11px] text-slate-500">XP result</p></div>
         </div>
-        <p className="mt-3 text-xs text-slate-500">{saving ? 'Saving…' : 'XP result = points minus the 40 XP round cost (daily XP limit applies).'}</p>
+        <p className="mt-3 text-xs text-slate-500">{saving ? 'Saving…' : 'Your points become XP (up to +150 a round).'}</p>
         <button onClick={() => { haptics.light(); setPhase('lobby'); }} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold">Play again</button>
         <button onClick={() => { haptics.light(); navigate('/play-zone'); }} className="native-press mt-2 w-full py-3 rounded-xl text-slate-300 font-semibold">Back to games</button>
       </div>

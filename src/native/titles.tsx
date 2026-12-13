@@ -1,10 +1,11 @@
 /**
- * App-only: XP Titles (CM, FM, IM, GM, Super GM). Players earn them with XP on the Rewards tab.
- * The server (POST /api/titles/claim) takes the XP and writes `title` + `ownedTitles` on play_users/{uid};
- * the app only reads those fields and never writes them. Titles can never be paid for with money.
+ * App-only: XP Titles (CM, FM, IM, GM, Super GM).
+ * Since 1.2.8 (Google Play Families policy) a title UNLOCKS when the player's XP (`points`) reaches its threshold.
+ * Nothing is spent or claimed: a player with 5,000 XP is a CM, and so on. Titles a player claimed before
+ * (the old server claim wrote `title` + `ownedTitles` on play_users/{uid}) are kept forever.
+ * The app never writes these fields. Titles can never be paid for with money.
  */
 import React from 'react';
-import { auth } from '../lib/firebase';
 
 export type TitleId = 'cm' | 'fm' | 'im' | 'gm' | 'sgm';
 
@@ -27,12 +28,25 @@ export const TITLES: TitleDef[] = [
 
 const RANK: Record<string, number> = Object.fromEntries(TITLES.map((t, i) => [t.id, i]));
 
-interface HasTitle { title?: string | null; ownedTitles?: string[] | null }
+interface HasTitle {
+  title?: string | null;
+  ownedTitles?: string[] | null;
+  /** XP. Every title whose threshold is <= this is unlocked. */
+  points?: number | null;
+  /** Overrides `points` for titles only (leaderboard rows whose shown XP is not this account's own XP). */
+  titlePoints?: number | null;
+}
 
-/** Ids the player owns (from `ownedTitles`, plus `title` in case only that is set). */
+/** Titles unlocked by XP alone (threshold <= XP). */
+export function titlesForXp(xp: number | null | undefined): TitleId[] {
+  const n = Number(xp) || 0;
+  return TITLES.filter((t) => n >= t.xp).map((t) => t.id);
+}
+
+/** Ids the player has: every title their XP has reached, plus any claimed before (`ownedTitles` / `title`). */
 export function ownedTitleIds(p?: HasTitle | null): Set<TitleId> {
-  const ids = [...(p?.ownedTitles || []), ...(p?.title ? [p.title] : [])].filter((id) => id in RANK);
-  return new Set(ids as TitleId[]);
+  const claimed = [...(p?.ownedTitles || []), ...(p?.title ? [p.title] : [])].filter((id) => id in RANK) as TitleId[];
+  return new Set([...claimed, ...titlesForXp(p?.titlePoints ?? p?.points)]);
 }
 
 /** The highest title the player owns, or null. */
@@ -79,28 +93,6 @@ export function titledName(p: (HasTitle & { fullName?: string; username?: string
   const text = name ?? (p?.fullName || p?.username || 'Player');
   const t = topTitle(p);
   return t ? `${t.short} ${text}` : text;
-}
-
-export interface ClaimResult { ok: true; title: TitleId; xp: number; ownedTitles: TitleId[] }
-
-/** Asks the server to give this title. Throws with the server's own error text (shown to the player as-is). */
-export async function claimTitle(title: TitleId): Promise<ClaimResult> {
-  const u = auth.currentUser;
-  if (!u || u.isAnonymous) throw new Error('Please sign in again.');
-  const token = await u.getIdToken();
-  let res: Response;
-  try {
-    res = await fetch('/api/titles/claim', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ title }),
-    });
-  } catch {
-    throw new Error('No connection. Check your internet and try again.');
-  }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !(data as any).ok) throw new Error((data as any).error || 'Something went wrong. Please try again.');
-  return data as ClaimResult;
 }
 
 /** The next title to aim for: the lowest one not owned yet (null when all are earned). */

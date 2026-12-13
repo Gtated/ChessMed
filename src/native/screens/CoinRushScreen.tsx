@@ -7,7 +7,7 @@ import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
 import { RUSH_LEVELS, Enemy } from '../../pages/PlayZone/CoinRushGame';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
-import { GameHeader, SignInCard, BottomSheet, FeeRules, useLiveProfile } from '../gameUi';
+import { GameHeader, SignInCard, BottomSheet, RewardRules, useLiveProfile } from '../gameUi';
 import '../arena.css';
 import { useStreakCalm } from '../streakCelebrationQueue';
 
@@ -263,13 +263,12 @@ export default function CoinRushScreen() {
               ))}
             </ol>
             <div className="mt-4">
-              <FeeRules rows={[
+              <RewardRules rows={[
                 { label: 'Entry', value: 'Free', tone: 'text-emerald-300' },
                 { label: 'Each level cleared', value: 'up to +40 XP', tone: 'text-emerald-300' },
-                { label: 'Lose all 3 hearts', value: 'No XP lost', tone: 'text-slate-100' },
               ]} />
             </div>
-            <p className="mt-3 text-xs text-slate-500">You have {balance.toLocaleString()} XP.</p>
+            <p className="mt-3 text-xs text-slate-500">Free to play. You have {balance.toLocaleString()} XP.</p>
             <button onClick={start} className="native-press mt-4 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2">
               <Play className="w-4 h-4 fill-slate-950" /> Start · Free
             </button>
@@ -377,7 +376,7 @@ export default function CoinRushScreen() {
         <div className="text-center">
           <span className="text-5xl">💔</span>
           <p className="mt-2 text-2xl font-extrabold text-white">Out of hearts</p>
-          <p className="mt-1 text-sm text-slate-400">You reached level {level.number}. No XP was lost.</p>
+          <p className="mt-1 text-sm text-slate-400">You reached level {level.number}. Great try!</p>
           <button onClick={retry} className="native-press mt-5 w-full py-3.5 rounded-xl bg-green-500 text-slate-950 font-bold flex items-center justify-center gap-2">
             <RotateCcw className="w-4 h-4" /> {levelIdx === 0 ? 'Try again' : `Retry level ${level.number}`}
           </button>

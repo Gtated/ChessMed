@@ -25,7 +25,7 @@ export function HallOfFameCard({ fame, onOpen, className = '' }: { fame?: FameGr
         <span className="block text-xs text-amber-100/70 truncate">
           {fame
             ? players.length
-              ? `${players.length} titled player${players.length === 1 ? '' : 's'} · earn a title to join`
+              ? `${players.length} titled player${players.length === 1 ? '' : 's'} · unlock a title to join`
               : 'No one yet. Be the first titled player!'
             : 'Every player with a title. Will you be next?'}
         </span>

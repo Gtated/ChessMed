@@ -10,7 +10,7 @@ export interface GuideLine { id: string; animal: BotAnimal; text: string; /** Wh
 
 export const GUIDE_LINES: GuideLine[] = [
   { id: "tour-01", animal: 'bunny', text: "Hi, I'm Bunny! Welcome to ChessMed! Play a little chess every day, earn XP and win real chess titles. Let me show you around!", when: "First launch, step 1 (Welcome)", section: "App tour" },
-  { id: "tour-02", animal: 'bunny', text: "XP is like your chess coins. Win it with the daily quiz, puzzles and games. Some games cost a little XP to enter. You earn it by playing!", when: "Step 2, points at XP", section: "App tour" },
+  { id: "tour-02", animal: 'bunny', text: "XP shows how much you've played and learned. Win it with the daily quiz, puzzles and games. Every game is free, so keep playing and unlock titles!", when: "Step 2, points at XP", section: "App tour" },
   { id: "tour-03", animal: 'bunny', text: "Play something every day to grow your streak. On day 7, 14, 21 and 28 you win big bonus XP!", when: "Step 3, points at the streak", section: "App tour" },
   { id: "tour-04", animal: 'bunny', text: "In Rewards, you can turn your XP into a chess title, like GM! It shows right before your name.", when: "Step 4, points at the More tab (Rewards)", section: "App tour" },
   { id: "tour-05", animal: 'bunny', text: "Tap Play for the quiz, puzzles and the Arena. In the Arena, beat me and my animal friends to unlock the next one!", when: "Step 5, points at the Play tab", section: "App tour" },
@@ -94,7 +94,7 @@ export const GUIDE_LINES: GuideLine[] = [
   { id: "coinrush-03", animal: 'fox', text: "The gate is open! Jump to the castle!", when: "Coin Rush, all coins collected", section: "Games" },
   { id: "trivia-01", animal: 'bear', text: "Let's test your chess history! Pick a topic and a level, then answer 15 questions. Quick answers win bonus XP.", when: "Chess Trivia, first time", section: "Games" },
   { id: "guess-01", animal: 'lion', text: "Welcome to the hall of legends! Pick the right chess star from three names. Stuck? Open a clue. Keep going until you miss one!", when: "Guess the Player, first time", section: "Games" },
-  { id: "rewards-01", animal: 'lion', text: "This is Rewards! Turn your XP into chess titles. A title uses up that XP, so choose wisely!", when: "Rewards, first visit", section: "Other screens" },
+  { id: "rewards-01", animal: 'lion', text: "This is Rewards! Keep earning XP, and chess titles unlock all by themselves. Your title shows before your name!", when: "Rewards, first visit", section: "Other screens" },
   { id: "ranks-01", animal: 'lion', text: "Here are the Ranks! See who's on top. The biggest XP earner today wins the Daily Champion badge!", when: "Ranks, first visit", section: "Other screens" },
   { id: "hof-01", animal: 'lion', text: "This is the Hall of Fame: every ChessMed player who has earned a title. Will you be next?", when: "Hall of Fame, first visit", section: "Other screens" },
   { id: "freeze-earned", animal: 'bunny', text: "You earned a streak freeze! If you miss a day, it keeps your streak safe.", when: "A streak freeze is earned", section: "Other screens" },

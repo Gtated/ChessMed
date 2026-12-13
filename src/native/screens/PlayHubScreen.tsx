@@ -1,9 +1,8 @@
 import React from 'react';
 import { useQuizDoneToday } from '../dailyQuiz';
 import { useNavigate } from 'react-router-dom';
-import { Play, Zap, Check, Lock } from 'lucide-react';
+import { Play, Zap, Check } from 'lucide-react';
 import { haptics } from '../../lib/haptics';
-import { GAME_XP_FEES } from '../../components/GameEntryConfirmationModal';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { ScreenHeader } from '../ui';
 
@@ -12,12 +11,9 @@ interface Game {
   emoji: string;
   title: string;
   sub: string;
-  /** Key in GAME_XP_FEES; games without one are free to enter. */
-  feeKey?: string;
-  /** Overrides the fee chip text (e.g. Guess the Player charges once per run in the app). */
-  feeLabel?: string;
-  /** Reward text for games that are not in GAME_XP_FEES. */
-  reward?: string;
+  /** What the game earns, e.g. "+50 XP per solve". Every game in the app is FREE (no entry fees - Google Play
+   *  Families policy, 1.2.8); the website keeps its GAME_XP_FEES. */
+  reward: string;
   /** Tile colours (full Tailwind class names so they are kept in the build). */
   card: string;
   btn: string;
@@ -33,39 +29,33 @@ const GROUPS: { title: string; games: Game[] }[] = [
   {
     title: '🎯 Train',
     games: [
-      { to: '/play-zone/tactics', emoji: '🧩', title: 'Puzzles', sub: 'Find the winning move', feeKey: 'puzzles', reward: '+50 XP per solve',
+      { to: '/play-zone/tactics', emoji: '🧩', title: 'Puzzles', sub: 'Find the winning move', reward: '+50 XP per solve',
         card: 'from-sky-500/25 to-sky-900/10 border-sky-400/30', btn: 'bg-sky-400 text-slate-950' },
-      { to: '/play-zone/storm', emoji: '⚡', title: 'Puzzle Storm', sub: '3 minutes, as many puzzles as you can', feeKey: 'storm', badge: 'FAST',
+      { to: '/play-zone/storm', emoji: '⚡', title: 'Puzzle Storm', sub: '3 minutes, as many puzzles as you can', reward: '+10 XP per puzzle', badge: 'FAST',
         card: 'from-purple-500/25 to-purple-900/10 border-purple-400/30', btn: 'bg-purple-400 text-slate-950' },
     ],
   },
   {
     title: '🔥 Daily',
     games: [
-      { to: '/play-zone/quiz', emoji: '❓', title: 'Daily Quiz', sub: 'One question a day keeps your streak alive', feeKey: 'quiz', badge: 'DAILY',
+      { to: '/play-zone/quiz', emoji: '❓', title: 'Daily Quiz', sub: 'One question a day keeps your streak alive', reward: '+150 XP if right', badge: 'DAILY',
         card: 'from-green-500/25 to-green-900/10 border-green-400/30', btn: 'bg-green-500 text-slate-950' },
-      { to: '/play-zone/guess-player', emoji: '🕵️', title: 'Guess the Player', sub: 'Name the legend from the clues', feeKey: 'guess-player', feeLabel: '150 XP per run', reward: 'Up to +150 XP per legend',
+      { to: '/play-zone/guess-player', emoji: '🕵️', title: 'Guess the Player', sub: 'Name the legend from the clues', reward: 'Up to +150 XP per legend',
         card: 'from-fuchsia-500/25 to-fuchsia-900/10 border-fuchsia-400/30', btn: 'bg-fuchsia-400 text-slate-950' },
     ],
   },
   {
     title: '🎉 Fun',
     games: [
-      { to: '/play-zone/trivia', emoji: '🏆', title: 'Chess Trivia', sub: 'Beat the clock on chess history', feeKey: 'trivia',
+      { to: '/play-zone/trivia', emoji: '🏆', title: 'Chess Trivia', sub: 'Beat the clock on chess history', reward: 'Up to +150 XP a round',
         card: 'from-cyan-500/25 to-cyan-900/10 border-cyan-400/30', btn: 'bg-cyan-400 text-slate-950' },
-      { to: '/play-zone/coin-rush', emoji: '🪙', title: 'Knight Coin Rush', sub: 'Jump the knight, grab every coin', feeKey: 'coin-rush',
+      { to: '/play-zone/coin-rush', emoji: '🪙', title: 'Knight Coin Rush', sub: 'Jump the knight, grab every coin', reward: 'Up to +40 XP a level',
         card: 'from-orange-500/25 to-orange-900/10 border-orange-400/30', btn: 'bg-orange-400 text-slate-950' },
       { to: '/play-zone/square-sprint', emoji: '🎯', title: 'Square Sprint', sub: 'Tap the square the Eagle calls, 60 seconds', reward: 'Up to +30 XP a round', badge: 'NEW',
         card: 'from-amber-500/25 to-amber-900/10 border-amber-400/30', btn: 'bg-amber-400 text-slate-950' },
     ],
   },
 ];
-
-function feeOf(g: { feeKey?: string; feeLabel?: string; reward?: string }) {
-  const cfg = g.feeKey ? GAME_XP_FEES[g.feeKey] : undefined;
-  const fee = cfg?.entryFee ?? 0;
-  return { fee, feeText: g.feeLabel ?? (fee ? `${fee} XP entry` : 'Free'), reward: g.reward ?? cfg?.rewardsSummary ?? '' };
-}
 
 /** The app's Play hub: every game in one place. (The paid Puzzle Tournament is intentionally not listed.) */
 export default function PlayHubScreen() {
@@ -103,7 +93,7 @@ export default function PlayHubScreen() {
               {BOTS.map((b, i) => <span key={b} className="play-bob" style={{ animationDelay: `${i * 0.18}s` }}>{b}</span>)}
             </span>
             <span className="mt-3 flex items-center justify-between gap-2">
-              <span className="text-xs font-bold opacity-85">Free entry · {ARENA.reward}</span>
+              <span className="text-xs font-bold opacity-85">Free · {ARENA.reward}</span>
               <span className="play-pulse shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-950 text-green-400 text-sm font-extrabold">
                 <Play className="w-4 h-4 fill-current" /> Play now
               </span>
@@ -117,10 +107,8 @@ export default function PlayHubScreen() {
           <h2 className="px-4 mb-2 text-base font-bold text-white">{group.title}</h2>
           <ul className="px-4 grid grid-cols-2 sm:grid-cols-3 gap-3">
             {group.games.map((g) => {
-              const { fee, feeText, reward } = feeOf(g);
               const done = g.to === '/play-zone/quiz' && quizDone;
-              const short = !!user && points !== null && fee > 0 && points < fee && !done;
-              const badge = done ? 'DONE ✓' : g.badge ?? (fee ? null : 'FREE');
+              const badge = done ? 'DONE ✓' : g.badge ?? 'FREE';
               return (
                 <li key={g.to} className="play-in" style={{ animationDelay: `${0.04 * ++tile}s` }}>
                   <button onClick={() => go(g.to)} className={`native-press relative w-full h-full min-h-[200px] rounded-2xl p-3.5 flex flex-col text-left bg-gradient-to-br border ${g.card}`}>
@@ -130,12 +118,10 @@ export default function PlayHubScreen() {
                     <span className="text-4xl leading-none play-bob" style={{ animationDelay: `${(tile % 5) * 0.3}s` }} aria-hidden>{g.emoji}</span>
                     <span className="mt-3 block font-extrabold text-white leading-tight">{g.title}</span>
                     <span className="mt-1 block text-xs text-slate-300/80 line-clamp-2">{g.sub}</span>
-                    <span className="mt-auto pt-2 block text-[11px] text-slate-400 line-clamp-1">{feeText}{reward ? ` · ${reward}` : ''}</span>
+                    <span className="mt-auto pt-2 block text-[11px] text-slate-400 line-clamp-1">Free · {g.reward}</span>
                     <span className={`mt-2 w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl text-sm font-extrabold ${
-                      done ? 'bg-slate-800 text-emerald-300' : short ? 'bg-slate-800 text-slate-400' : g.btn}`}>
-                      {done ? <><Check className="w-4 h-4" /> Done today</>
-                        : short ? <><Lock className="w-3.5 h-3.5" /> Need {fee} XP</>
-                        : <><Play className="w-4 h-4 fill-current" /> Play</>}
+                      done ? 'bg-slate-800 text-emerald-300' : g.btn}`}>
+                      {done ? <><Check className="w-4 h-4" /> Done today</> : <><Play className="w-4 h-4 fill-current" /> Play</>}
                     </span>
                   </button>
                 </li>

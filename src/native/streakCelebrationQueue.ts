@@ -58,6 +58,17 @@ export function streakCalmPoint(ms = CALM_MS): void {
   emit();
 }
 
+// True while the streak celebration is on screen (other popups, e.g. TitleUnlock, wait for it).
+let showing = false;
+export function setStreakShowing(v: boolean): void {
+  if (showing === v) return;
+  showing = v;
+  emit();
+}
+export function streakShowing(): boolean {
+  return showing;
+}
+
 /** A new round / game started: not calm any more. */
 export function streakBusy(): void {
   calmUntil = 0;

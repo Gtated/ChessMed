@@ -10,7 +10,7 @@ import { streakDayMarks } from './streakFreeze';
 import { STREAK_LINES } from './streakLines';
 import { istDayKey } from './time';
 import {
-  isCalm, markCelebrated, peekPending, subscribeStreakCelebration, takePending, type PendingCelebration,
+  isCalm, markCelebrated, peekPending, setStreakShowing, subscribeStreakCelebration, takePending, type PendingCelebration,
 } from './streakCelebrationQueue';
 import './streakCelebration.css';
 
@@ -363,6 +363,7 @@ export function StreakCelebrationHost({ pathname, calmRoute }: { pathname: strin
   useEffect(() => subscribeStreakCelebration(() => tryShow.current(false)), []);
   // Fallback: the next move to a tab screen.
   useEffect(() => { if (calmRoute) tryShow.current(true); }, [pathname, calmRoute]);
+  useEffect(() => { setStreakShowing(!!open); }, [open]);
 
   if (!open) return null;
   return <StreakCelebration data={open} onClose={() => setOpen(null)} />;
