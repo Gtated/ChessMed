@@ -1,8 +1,8 @@
 {
-  "versionCode": 126,
-  "versionName": "1.2.6",
-  "commit": "b9da87c+uncommitted",
-  "builtAt": "2026-12-06T19:23:18.721Z",
+  "versionCode": 129,
+  "versionName": "1.2.9",
+  "commit": "cf646b4+uncommitted",
+  "builtAt": "2026-12-14T17:57:38.372Z",
   "plugins": {
     "@capacitor-community/text-to-speech": "8.0.2",
     "@capacitor-firebase/authentication": "8.6.0",
@@ -22,12 +22,13 @@
   "files": {
     "android/.gitignore": "065e4a92a240fe11",
     "android/app/.gitignore": "99c54e51ee601a60",
-    "android/app/build.gradle": "d052b545e298658a",
+    "android/app/build.gradle": "562fc4ad23c8caad",
     "android/app/capacitor.build.gradle": "be41279d551522d0",
     "android/app/proguard-rules.pro": "d819c5aadec8018e",
     "android/app/src/androidTest/java/com/getcapacitor/myapp/ExampleInstrumentedTest.java": "ff50b4c110a74343",
     "android/app/src/main/AndroidManifest.xml": "a0cc7159c8fd8339",
-    "android/app/src/main/java/com/chessmed/twa/MainActivity.java": "b142027966592ec4",
+    "android/app/src/main/java/com/chessmed/twa/KeepAwakePlugin.java": "874a325456559919",
+    "android/app/src/main/java/com/chessmed/twa/MainActivity.java": "bfe3ef191de6e8cc",
     "android/app/src/main/java/com/chessmed/twa/StreakWidgetPlugin.java": "5ccfb61596d98cbd",
     "android/app/src/main/java/com/chessmed/twa/StreakWidgetProvider.java": "9c4d9a9416a7895d",
     "android/app/src/main/java/com/chessmed/twa/StreakWidgetRenderer.java": "041b8c70f480d4e8",

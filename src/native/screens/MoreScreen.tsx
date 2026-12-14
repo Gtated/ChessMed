@@ -13,7 +13,8 @@ import { PlayerName, TitleBadge, nextTitle, ownedTitleIds } from '../titles';
 import { earnedLevelCertificates } from '../course';
 import { replayAppTour } from '../AppTour';
 import { openWidgetInvite, useWidgetPinned } from '../WidgetInvite';
-import { setVoiceLang, setVoicesOn, voiceLang, type VoiceLang, useVoicesOn, useSfxOn, setSfxOn } from '../voiceSettings';
+import { setVoicesOn, useVoicesOn, useSfxOn, setSfxOn } from '../voiceSettings';
+import { VoiceLanguageList } from '../VoicePackUI';
 import { playSfx, stopSfx } from '../sfx';
 import { speakBotLine, stopBotVoice } from '../botVoice';
 import { useReferralState } from './BadgesScreen';
@@ -117,7 +118,6 @@ function Settings({ onTour, open }: { onTour: () => void; open: (path: string) =
   // Animal voices (guides + Arena) and the language the animals speak (moved here from Profile).
   const voices = useVoicesOn();
   const widgetPinned = useWidgetPinned();
-  const [lang, setLang] = useState<VoiceLang>(voiceLang);
   const [helpOpen, setHelpOpen] = useState(false);
   // Vibration (moved here from Profile; same key, so the setting is kept).
   const [vibration, setVibration] = useState(() => { try { return localStorage.getItem(HAPTICS_OFF_KEY) !== '1'; } catch { return true; } });
@@ -139,11 +139,6 @@ function Settings({ onTour, open }: { onTour: () => void; open: (path: string) =
     haptics.selection();
     setVoicesOn(!voices);
     if (voices) stopBotVoice();
-  };
-  const chooseLang = (l: VoiceLang) => {
-    haptics.selection();
-    setVoiceLang(l); setLang(l);
-    if (voices) speakBotLine('bunny', 'game_start', 0); // a short sample in the chosen language
   };
 
   return (
@@ -174,20 +169,16 @@ function Settings({ onTour, open }: { onTour: () => void; open: (path: string) =
             </span>
           </button>
         </li>
-        <li className="flex items-center gap-3 px-4 py-3.5">
-          <span className="text-green-500"><Languages className="w-5 h-5" /></span>
-          <span className="flex-1 min-w-0">
-            <span className="block text-white">Animal voice language</span>
-            <span className="block text-xs text-slate-500">Only the animals' voices. The app stays in English.</span>
-          </span>
-          <span role="radiogroup" aria-label="Animal voice language" className="shrink-0 flex rounded-full bg-slate-800 p-0.5">
-            {([['en', 'English'], ['hi', 'हिन्दी']] as const).map(([id, label]) => (
-              <button key={id} role="radio" aria-checked={lang === id} onClick={() => chooseLang(id)}
-                className={`native-press px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${lang === id ? 'bg-amber-400 text-slate-950' : 'text-slate-300'}`}>
-                {label}
-              </button>
-            ))}
-          </span>
+        <li className="px-4 py-3.5">
+          <div className="flex items-center gap-3">
+            <span className="text-green-500"><Languages className="w-5 h-5" /></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-white">Animal voice language</span>
+              <span className="block text-xs text-slate-500">Only the animals' voices. The app stays in English.</span>
+            </span>
+          </div>
+          {/* English is built in; other languages are voice packs to download (VoicePackUI.tsx) */}
+          <div className="pl-8"><VoiceLanguageList /></div>
         </li>
         <li>
           <button role="switch" aria-checked={sfx} onClick={toggleSfx} className="native-press w-full flex items-center gap-3 px-4 py-3.5 text-left">

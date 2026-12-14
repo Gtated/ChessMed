@@ -8,7 +8,17 @@
  */
 import { useEffect, useState } from 'react';
 
-export type VoiceLang = 'en' | 'hi';
+/**
+ * Voice languages. English is built into the app; every other language is a voice pack the player downloads
+ * (voicePacks.ts, published with `npm run voices:publish -- <id>`). Adding a language = its text files, its clips,
+ * the pack, and one line here.
+ */
+export const VOICE_LANGUAGES = [
+  { id: 'en', label: 'English', english: 'English', pack: false },
+  { id: 'hi', label: 'हिन्दी', english: 'Hindi', pack: true },
+] as const;
+export type VoiceLang = (typeof VOICE_LANGUAGES)[number]['id'];
+export const voiceLanguage = (id: string) => VOICE_LANGUAGES.find((l) => l.id === id);
 
 const ON_KEY = 'cm_voices_on';
 const OLD_OFF_KEY = 'chessmed_bot_voice_off';
@@ -28,7 +38,7 @@ export function setVoicesOn(on: boolean): void { write(ON_KEY, on ? '1' : '0'); 
 
 export function voiceLang(): VoiceLang {
   const v = read(LANG_KEY);
-  return v === 'hi' ? 'hi' : 'en';
+  return (voiceLanguage(v || '')?.id ?? 'en') as VoiceLang;
 }
 /** React hook: Animal voices on/off, kept in sync with every switch / mute button. */
 export function useVoicesOn(): boolean {

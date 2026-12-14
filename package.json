@@ -16,7 +16,8 @@
     "android:open": "cap open android",
     "android:apk": "npm run android:sync && node scripts/gradle.mjs assembleDebug",
     "android:aab": "npm run android:sync && node scripts/gradle.mjs bundleRelease && node scripts/record-native-build.mjs",
-    "live:publish": "node scripts/publish-live-update.mjs"
+    "live:publish": "node scripts/publish-live-update.mjs",
+    "voices:publish": "node scripts/publish-voice-pack.mjs"
   },
   "dependencies": {
     "@capacitor-community/text-to-speech": "^8.0.2",

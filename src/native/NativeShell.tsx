@@ -22,6 +22,8 @@ import { checkStreakFreeze, MAX_FREEZES } from './streakFreeze';
 import { StreakCelebrationHost } from './StreakCelebration';
 import { TitleUnlockHost } from './TitleUnlock';
 import { tabRootPaths } from './tabs';
+import { initVoicePacks } from './voicePacks';
+import { VoicePackHost } from './VoicePackUI';
 
 const HIDE_NAV = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/; // live game: full-screen board, no tab bar
 
@@ -55,6 +57,9 @@ export default function NativeShell() {
     learnFor.current = user.uid;
     if (restoreLearnProgress(user.uid, (userProfile as { appLearn?: AppLearn }).appLearn)) setLearnVersion((v) => v + 1);
   }, [authLoading, user, userProfile]);
+
+  // Voice packs (voicePacks.ts): check the chosen language's pack once per start; start / finish its download quietly.
+  useEffect(() => { void initVoicePacks(); }, []);
 
   // Animal voices: stop when the screen changes or the app goes to the background.
   useEffect(() => { stopBotVoice(); }, [pathname]);
@@ -145,6 +150,7 @@ export default function NativeShell() {
       <Toast message={toast} />
       <GuideSubtitle navHidden={hideNav} />
       <WidgetInviteHost showToast={showToast} />
+      <VoicePackHost />
       {/* Daily streak celebration: once a day, at a calm moment (a result screen) or on the next tab screen. */}
       <StreakCelebrationHost pathname={pathname} calmRoute={tabRootPaths.includes(pathname)} />
       {/* "You're now a CM!": once per title, when XP first reaches it (titles unlock by XP). */}

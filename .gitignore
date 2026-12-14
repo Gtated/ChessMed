@@ -25,3 +25,6 @@ android/keystore.properties
 # Live-update bundles (big zips, rebuilt by scripts/publish-live-update.mjs; deployed to Firebase Hosting)
 app-updates/public/bundles/
 .firebase/
+
+# Voice pack clips (made from public/audio/<lang> by npm run voices:publish; manifest.json stays tracked)
+app-updates/public/voice-packs/*/files/

@@ -6,15 +6,17 @@
 //    (JPEG quality 78, PNG max compression, WebP quality 78). App icons are skipped.
 //  - Voice clips (audio/**/*.mp3, not audio/sfx/): mono MP3, 22.05 kHz, 32 kbps.
 //  - Leftovers: audio/sfx/choices/ (unused sound takes) is removed from the app copy.
+//  - Voice packs: every non-English voice folder (audio/<lang>/, e.g. audio/hi/) is removed from the app copy.
+//    Those clips are downloaded inside the app as voice packs (scripts/publish-voice-pack.mjs, src/native/voicePacks.ts).
+//    public/audio/<lang>/ stays in the repo (the packs' source) and on the website.
 //  - A file is only replaced when the new one is smaller.
 // Results are cached in node_modules/.cache/shrink-app-assets (by file content), so later builds are fast.
 // Usage: node scripts/shrink-app-assets.mjs [folder] [--max 800]
 // Needs the dev packages `sharp` and `ffmpeg-static`; without them it prints a note and changes nothing.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { join, relative, resolve, sep, extname, basename } from 'node:path';
-import os from 'node:os';
+import { AUDIO_SETTINGS, loadFfmpeg, shrinkVoice } from './audio-shrink.mjs';
 
 const args = process.argv.slice(2);
 const maxAt = args.indexOf('--max');
@@ -25,7 +27,6 @@ const CACHE = resolve('node_modules/.cache/shrink-app-assets');
 
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.jfif', '.png', '.webp']);
 const ICON = /^(pwa-|apple-touch|favicon|icon|maskable|android-chrome|mstile)/i;
-const AUDIO_SETTINGS = '-ac 1 -ar 22050 -b:a 32k'; // part of the cache key
 
 if (!existsSync(ROOT)) {
   console.error(`shrink-app-assets: ${ROOT} not found (run cap sync first).`);
@@ -38,9 +39,26 @@ if (!safeRoot.includes('/android/app/src/main/assets/') && !args.includes('--any
   process.exit(1);
 }
 
-let sharp, ffmpeg;
+// 0. Voice packs: take every non-English voice folder (audio/<2-letter lang>/) out of the app copy.
+//    Runs even when the shrink tools are missing, so the AAB and live updates never carry the packs.
+{
+  const audioDir = join(ROOT, 'audio');
+  const sizeOf = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? sizeOf(join(d, e.name)) : statSync(join(d, e.name)).size), 0);
+  let saved = 0; const langs = [];
+  if (existsSync(audioDir)) {
+    for (const e of readdirSync(audioDir, { withFileTypes: true })) {
+      if (!e.isDirectory() || !/^[a-z]{2}$/.test(e.name) || e.name === 'en') continue;
+      const d = join(audioDir, e.name);
+      saved += sizeOf(d); langs.push(e.name);
+      rmSync(d, { recursive: true, force: true });
+    }
+  }
+  if (langs.length) console.log(`\nVoice packs: removed audio/${langs.join(', audio/')} from the app copy, ${(saved / 1048576).toFixed(1)} MB saved (players download them in the app).`);
+}
+
+let sharp;
 try { sharp = (await import('sharp')).default; } catch { /* not installed */ }
-try { ffmpeg = (await import('ffmpeg-static')).default; } catch { /* not installed */ }
+const ffmpeg = await loadFfmpeg();
 if (!sharp || !ffmpeg) {
   console.warn('shrink-app-assets: SKIPPED (app assets left full size). Install the tools once with:\n  npm install --save-dev sharp ffmpeg-static');
   process.exit(0);
@@ -92,15 +110,6 @@ async function shrinkImage(file, buf) {
   return pipe.toBuffer();
 }
 
-function shrinkAudio(file) {
-  const tmp = join(os.tmpdir(), `shrink-${process.pid}-${Math.random().toString(36).slice(2)}.mp3`);
-  const r = spawnSync(ffmpeg, ['-y', '-loglevel', 'error', '-i', file, '-map_metadata', '-1', '-vn',
-    ...AUDIO_SETTINGS.split(' '), '-codec:a', 'libmp3lame', tmp]);
-  if (r.status !== 0 || !existsSync(tmp)) { console.warn(`  could not re-encode ${rel(file)}: ${String(r.stderr).slice(0, 200)}`); return null; }
-  const out = readFileSync(tmp);
-  rmSync(tmp, { force: true });
-  return out;
-}
 
 const started = Date.now();
 let changed = 0, kept = 0;
@@ -116,7 +125,7 @@ for (const file of walk(ROOT)) {
   let out;
   if (existsSync(hit)) out = readFileSync(hit);
   else {
-    try { out = isImage ? await shrinkImage(file, buf) : shrinkAudio(file); } catch (e) { console.warn(`  skipped ${r}: ${e.message}`); out = null; }
+    try { out = isImage ? await shrinkImage(file, buf) : shrinkVoice(buf, r); } catch (e) { console.warn(`  skipped ${r}: ${e.message}`); out = null; }
     if (!out || out.length >= buf.length) out = buf; // never make a file bigger
     writeFileSync(hit, out);
   }

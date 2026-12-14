@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Lock, Star, Award, ChevronRight, CheckCircle2, Check, Swords, Trophy, BookOpen, Dumbbell } from 'lucide-react';
 import { haptics } from '../../lib/haptics';
 import { Toast } from '../ui';
+import { VoicePackBanner } from '../VoicePackUI';
 import AnimalFace from '../AnimalFace';
 import AnimalBuddy, { type BuddyAttire, type BuddyPose } from '../AnimalBuddy';
 import { BottomSheet } from '../gameUi';
@@ -437,6 +438,8 @@ export default function LearnScreen() {
             {countLevel.title}: {countDone} of {countLevel.lessons.length} done
           </span>
         </header>
+        {/* Once a day: the chosen voice language isn't downloaded yet (or has an update) */}
+        <VoicePackBanner className="mx-4 mb-3" />
         <div className="px-4 pb-3">{bannerFor(stickySection)}</div>
         <div aria-hidden className="absolute left-0 right-0 -bottom-3 h-3 bg-gradient-to-b from-[#0F172A] to-transparent pointer-events-none" />
       </div>

@@ -5,6 +5,8 @@
  *  - Guide lines (walkthroughs, game intros, src/native/guideVoices.ts): playGuide(id, { once }).
  *    Hindi clip /audio/hi/guide/<id>.mp3 when the animals speak Hindi (and it was recorded), otherwise the
  *    English clip /audio/guide/<id>.mp3. No clip = nothing plays (no phone speech for guides).
+ *  - Hindi (and every non-English language) clips come from the downloaded voice pack (voicePacks.ts clipUrl).
+ *    Pack not downloaded = the Hindi bubble / caption shows with no voice; never an English clip under Hindi text.
  *  - Only one voice at a time: a new line stops the one before it (stopAllVoices).
  *  - Animal voices Off (voiceSettings.ts) = nothing plays, no bubble, no face; muting cuts a line off at once.
  */
@@ -19,6 +21,10 @@ import { HINDI_PRACTICE_LINES } from './practiceData';
 import { GUIDE_LINE_BY_ID } from './guideVoices';
 import { HINDI_GUIDE_LINES } from './hindiVoices';
 import { voiceLang, voicesOn, VOICE_SETTINGS_EVENT } from './voiceSettings';
+import { clipUrl } from './voicePacks';
+
+/** A Hindi clip from the downloaded pack ('guide/x.mp3'), or null when the pack (or that clip) isn't on the phone. */
+const hiClip = (path: string): string | null => clipUrl('hi', path);
 
 export const HI_CLIPS = new Set<string>(HINDI_CLIP_LIST as string[]);
 const GUIDE_CLIPS = new Set<string>(GUIDE_CLIP_LIST as string[]);
@@ -189,8 +195,13 @@ export async function playGuide(id: string, opts: { once?: boolean } = {}): Prom
     try { localStorage.setItem(PLAYED_KEY, JSON.stringify([...played, id].slice(-300))); } catch { /* ignore */ }
   }
   const hi = voiceLang() === 'hi' && HI_CLIPS.has(`guide/${id}`) && HINDI_GUIDE_LINES[id];
-  const url = hi ? `/audio/hi/guide/${id}.mp3` : GUIDE_CLIPS.has(id) ? `/audio/guide/${id}.mp3` : null;
-  if (!url) return true;
+  const url = hi ? hiClip(`guide/${id}.mp3`) : GUIDE_CLIPS.has(id) ? `/audio/guide/${id}.mp3` : null;
+  if (!url) {
+    if (!hi) return true;
+    // Hindi voices not downloaded yet: the Hindi bubble only, for a reading time.
+    stopAllVoices();
+    return showTextOnly({ animal: line.animal, text: hi, id });
+  }
   stopAllVoices();
   const my = gen;
   if (!(await playVoiceClip(url))) {
@@ -235,8 +246,10 @@ export async function playLessonLine(id: string, animal: BotAnimal, text: string
   const my = gen;
   const hi = voiceLang() === 'hi' && HI_LESSON_CLIPS.has(id) ? HINDI_LESSON_LINES[id] : undefined;
   const line = { animal, text: hi || text, id: `lesson:${id}` };
-  if (hi || LESSON_CLIPS.has(id)) {
-    if (await playVoiceClip(hi ? `/audio/hi/lessons/${id}.mp3` : `/audio/lessons/${id}.mp3`)) {
+  // Hindi: the pack's clip, or none (text only) when the pack isn't downloaded.
+  const url = hi ? hiClip(`lessons/${id}.mp3`) : LESSON_CLIPS.has(id) ? `/audio/lessons/${id}.mp3` : null;
+  if (url) {
+    if (await playVoiceClip(url)) {
       const mine = gen;
       setSubtitle(line);
       await waitVoiceEnd();
@@ -247,10 +260,14 @@ export async function playLessonLine(id: string, animal: BotAnimal, text: string
     if (gen !== my + 1) return false; // something newer started
     console.warn('[voice] lesson clip could not play:', id);
   }
-  // Text only: keep the bubble up for a reading time, unless something stops it.
+  return showTextOnly(line);
+}
+
+/** Text only: keeps the bubble up for a reading time (60 ms a character, at least 2.5 s) unless something stops it. */
+async function showTextOnly(line: { animal: BotAnimal; text: string; id: string }): Promise<boolean> {
   const mine = gen;
   setSubtitle(line);
-  const ms = Math.max(2500, text.length * 60);
+  const ms = Math.max(2500, line.text.length * 60);
   const t0 = Date.now();
   await new Promise<void>((resolve) => {
     const iv = window.setInterval(() => { if (gen !== mine || Date.now() - t0 >= ms) { window.clearInterval(iv); resolve(); } }, 100);
@@ -267,9 +284,9 @@ export function storyLang(ids: string[]): 'en' | 'hi' {
   return voiceLang() === 'hi' && ids.every((id) => HI_LESSON_CLIPS.has(id) && HINDI_LESSON_LINES[id]) ? 'hi' : 'en';
 }
 
-/** True when every covered clip exists in that language. */
+/** True when every covered clip exists in that language (Hindi: and is downloaded in the voice pack). */
 export function storyClipsExist(ids: string[], lang: 'en' | 'hi'): boolean {
-  return ids.every((id) => (lang === 'hi' ? HI_LESSON_CLIPS.has(id) : LESSON_CLIPS.has(id)));
+  return ids.every((id) => (lang === 'hi' ? HI_LESSON_CLIPS.has(id) && !!hiClip(`lessons/${id}.mp3`) : LESSON_CLIPS.has(id)));
 }
 
 /**
@@ -280,7 +297,8 @@ export function storyClipsExist(ids: string[], lang: 'en' | 'hi'): boolean {
 export async function playStoryClip(id: string, lang: 'en' | 'hi'): Promise<{ audio: HTMLAudioElement; mine: () => boolean } | null> {
   if (!voicesOn()) return null;
   stopAllVoices();
-  if (!(await playVoiceClip(lang === 'hi' ? `/audio/hi/lessons/${id}.mp3` : `/audio/lessons/${id}.mp3`))) return null;
+  const url = lang === 'hi' ? hiClip(`lessons/${id}.mp3`) : `/audio/lessons/${id}.mp3`;
+  if (!url || !(await playVoiceClip(url))) return null;
   const my = gen;
   return { audio: audioEl(), mine: () => gen === my };
 }

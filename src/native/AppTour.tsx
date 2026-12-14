@@ -14,7 +14,9 @@ import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
 import { TITLES, TitleBadge } from './titles';
 import { speakGuide, stopBotVoice, getVoiceLevel } from './botVoice';
-import { setVoiceLang, useVoicesOn, voiceLang, voiceLangChosen, type VoiceLang } from './voiceSettings';
+import { setVoiceLang, useVoicesOn, voiceLang, voiceLangChosen, voiceLanguage, type VoiceLang } from './voiceSettings';
+import { downloadPack } from './voicePacks';
+import { VoicePackProgress } from './VoicePackUI';
 import AnimalFace from './AnimalFace';
 import AnimalMuteButton from './AnimalMuteButton';
 
@@ -279,6 +281,8 @@ export default function AppTour({ signedIn, ready }: { signedIn: boolean; ready:
   const pickLang = (l: VoiceLang) => {
     haptics.selection();
     setVoiceLang(l);
+    // A voice pack language (Hindi): its voices start downloading now; the tour goes on meanwhile.
+    if (voiceLanguage(l)?.pack) void downloadPack(l);
     setI(0);
     setPicking(false);
   };
@@ -397,6 +401,7 @@ export default function AppTour({ signedIn, ready }: { signedIn: boolean; ready:
           </div>
         )}
         <div key={i} className="tour-pop rounded-2xl bg-slate-900 border border-amber-400/60 shadow-2xl shadow-black/60 p-4 text-slate-200" style={voicesOn ? { paddingTop: 44 } : undefined}>
+          <VoicePackProgress lang={lang} className="mb-3" />
           <div className="flex items-start gap-3">
             <span className="text-3xl leading-none">{step.emoji}</span>
             <div className="flex-1 min-w-0">

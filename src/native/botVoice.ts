@@ -13,6 +13,7 @@ import { BOT_LINES, BOT_VOICES, type BotAnimal, type ReactionEvent } from './ani
 import BOT_CLIPS from './botClips.json';
 import { HINDI_BOT_LINES } from './hindiVoices';
 import { voiceLang, voicesOn, setVoicesOn } from './voiceSettings';
+import { clipUrl } from './voicePacks';
 import { HI_CLIPS, onVoiceStop, playVoiceClip, stopAllVoices, playGuide, playGuides } from './guideVoice';
 
 // The guide-line API lives in guideVoice.ts; these names are kept for the screens that already use them.
@@ -98,11 +99,12 @@ onVoiceStop(() => { speakToken++; TextToSpeech.stop().catch(() => {}); });
 /** Stops whatever an animal is saying right now (clip, phone speech, speech bubble). */
 export const stopBotVoice = stopAllVoices;
 
-/** The Arena line to use: the Hindi clip + text when Hindi is chosen and that clip exists, else English. */
-function botClip(animal: BotAnimal, event: ReactionEvent, index: number): { url: string | null; text: string } {
+/** The Arena line to use: the Hindi clip + text when Hindi is chosen and that clip exists, else English.
+ *  Hindi clips come from the downloaded voice pack; not downloaded = Hindi text with no voice (packOnly). */
+function botClip(animal: BotAnimal, event: ReactionEvent, index: number): { url: string | null; text: string; packOnly?: boolean } {
   const hi = HINDI_BOT_LINES[animal]?.[event]?.[index];
   if (voiceLang() === 'hi' && hi && HI_CLIPS.has(`bots/${animal}/${event}-${index}`)) {
-    return { url: `/audio/hi/bots/${animal}/${event}-${index}.mp3`, text: hi };
+    return { url: clipUrl('hi', `bots/${animal}/${event}-${index}.mp3`), text: hi, packOnly: true };
   }
   const text = BOT_LINES[animal]?.[event]?.[index] || '';
   return { url: CLIPS.has(`${animal}/${event}-${index}`) ? `/audio/bots/${animal}/${event}-${index}.mp3` : null, text };
@@ -116,7 +118,8 @@ export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, inde
   if (!voicesOn()) return;
   stopBotVoice();
   const token = speakToken;
-  const { url, text } = botClip(animal, event, index);
+  const { url, text, packOnly } = botClip(animal, event, index);
+  if (packOnly && !url) return; // Hindi voices not downloaded: the bubble shows the Hindi text, no voice
   if (url) {
     if (await playVoiceClip(url)) return;
     if (token !== speakToken) return;
