@@ -93,6 +93,21 @@ function Road({ d, base, edge, dash, opacity = 1 }: { d: string; base: string; e
   );
 }
 
+/** The name under a node: lesson title; practices add the best score ("Check practice 6/8"). */
+function nodeLabelText(n: PathNode): string {
+  const p = n.state === 'locked' ? null : n.p;
+  return isPractice(n.lesson) && p && typeof p.bestScore === 'number' ? `${n.lesson.title} ${p.bestScore}/${p.total}` : n.lesson.title;
+}
+/** Where the name label sits under a node (below the stars / star pill when they show), and its rough width. */
+function nodeLabelBox(n: PathNode): { top: number; bottom: number; half: number } {
+  const p = n.state === 'locked' ? null : n.p;
+  const below = n.cy + n.size / 2;
+  const stars = !isPractice(n.lesson) && !!p?.finished && p.maxStars === 3;
+  const pill = !!p && p.maxStars > 3 && p.done > 0;
+  const top = below + (pill ? 30 : stars ? 22 : 8);
+  return { top, bottom: top + 22, half: nodeLabelText(n).length * 3.6 + 12 };
+}
+
 const stepLine = (p: LessonProgress, practice = false) => `${practice ? 'Puzzle' : 'Step'} ${Math.min(p.done + 1, p.total)} of ${p.total}`;
 
 function ariaFor(n: PathNode): string {
@@ -208,6 +223,7 @@ export default function LearnScreen() {
       const wide = isBunnyStep(n.lesson) ? Math.max(half, 44) : half;
       return [n.cx - wide - 6, n.cy - half - (n.state === 'current' || n.lesson.id === bubbleId ? 52 : 8), n.cx + wide + 6, n.cy + half + 34] as Rect;
     });
+    for (const n of allNodes) { const lb = nodeLabelBox(n); blocked.push([n.cx - lb.half, lb.top, n.cx + lb.half, lb.bottom]); }
     for (const s of sections) if (s.cert) blocked.push([s.cert.cx - 70, s.cert.cy - 50, s.cert.cx + 70, s.cert.cy + 80]);
     for (const s of sections) {
       const seen = new Set<string>();
@@ -641,11 +657,7 @@ function LessonNode({ n, pop, onTap }: { n: PathNode; pop: boolean; onTap: () =>
           </span>
         )}
       </button>
-      {/* Practice label, with the best score once played ("Practice 6/8") */}
-      {practice && (
-        <NodeLabel cx={n.cx} top={below + 8} gold={!!p?.finished}
-          text={p && typeof p.bestScore === 'number' ? `Practice ${p.bestScore}/${p.total}` : 'Practice'} />
-      )}
+
       {/* Stars under a finished node (Chess Basics: x / max) */}
       {!practice && p?.finished && p.maxStars === 3 && (
         <div className="absolute z-[3] flex gap-0.5 pointer-events-none" style={{ left: n.cx, top: below + 2, transform: 'translateX(-50%)' }}>
@@ -661,16 +673,18 @@ function LessonNode({ n, pop, onTap }: { n: PathNode; pop: boolean; onTap: () =>
           <Star className="w-3 h-3 fill-current" /> {p.stars} / {p.maxStars}
         </div>
       )}
-      {isBunny && <NodeLabel cx={n.cx} top={below + 10} text={n.lesson.id === BUNNY_GAME_ID ? 'Final test' : 'First game'} />}
+      {/* Every node shows its name (practices add the best score, e.g. "Check practice 6/8") */}
+      <NodeLabel cx={n.cx} top={nodeLabelBox(n).top} gold={!!p?.finished} dim={locked || n.state === 'soon'} text={nodeLabelText(n)} />
     </>
   );
 }
 
-function NodeLabel({ cx, top, text, gold }: { cx: number; top: number; text: string; gold?: boolean }) {
+/** A solid dark pill (never see-through), so it stays readable on top of the gold road. */
+function NodeLabel({ cx, top, text, gold, dim }: { cx: number; top: number; text: string; gold?: boolean; dim?: boolean }) {
   return (
     <div
-      className={`absolute z-[3] pointer-events-none whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-extrabold border ${
-        gold ? 'bg-amber-400/15 border-amber-400/50 text-amber-300' : 'bg-slate-900 border-slate-700 text-slate-300'}`}
+      className={`absolute z-[3] pointer-events-none whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-extrabold border shadow-[0_2px_6px_rgba(0,0,0,0.6)] ${
+        gold ? 'bg-slate-950 border-amber-400/70 text-amber-300' : dim ? 'bg-slate-950 border-slate-700 text-slate-500' : 'bg-slate-950 border-slate-600 text-slate-200'}`}
       style={{ left: cx, top, transform: 'translateX(-50%)' }}
     >
       {text}
@@ -680,8 +694,7 @@ function NodeLabel({ cx, top, text, gold }: { cx: number; top: number; text: str
 
 function NodePopover({ n, p, W, current, onGo }: { n: PathNode; p: LessonProgress; W: number; current: boolean; onGo: () => void }) {
   const practice = isPractice(n.lesson);
-  const hasBelow = (p.finished && p.maxStars > 0) || (p.maxStars > 3 && p.done > 0) || isBunnyStep(n.lesson) || practice;
-  const top = n.cy + n.size / 2 + (hasBelow ? 36 : 18);
+  const top = nodeLabelBox(n).bottom + 12; // under the node's name label
   const arrowX = Math.max(20, Math.min(W - 2 * SIDE - 40, n.cx - SIDE - 10));
   const label = p.finished ? (practice ? 'PLAY AGAIN' : 'PRACTICE AGAIN') : p.done > 0 ? 'CONTINUE' : 'START';
   const bg = current ? '#16a34a' : '#1e293b';
