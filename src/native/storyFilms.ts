@@ -262,6 +262,32 @@ export const STORY_FILMS: Record<string, StoryFilm> = {
       ],
     },
   },
+  // Level 5: Mate in one (Lion), "The Lion's One Jump".
+  'mate-in-one': {
+    lessonId: 'mate-in-one', film: 'mate', covers: ['m1-01'],
+    lines: {
+      en: [
+        "Long ago, a Lion cub played tag with his friends.",
+        "He ran and ran, but they always slipped away.",
+        "The old Lion King laughed: \"A smart player doesn't run around. He waits for the one jump that catches them!\"",
+        "In chess, a checkmate in a single move is called mate in one.",
+        "Before you jump, ask three things:",
+        "Which checks can I give?",
+        "Can the King run away?",
+        "Can anyone block me or capture my piece?",
+      ],
+      hi: [
+        "बहुत समय पहले, एक नन्हा शेर अपने दोस्तों के साथ पकड़म-पकड़ाई खेल रहा था।",
+        "वो भागता रहा, भागता रहा, पर दोस्त हर बार फिसलकर निकल जाते।",
+        "बूढ़े शेर राजा ने हँसकर कहा, \"समझदार खिलाड़ी इधर-उधर नहीं भागता। वो बस उस एक छलांग का इंतज़ार करता है, जो सबको पकड़ ले!\"",
+        "Chess में, एक ही चाल में दिया गया checkmate, mate in one कहलाता है।",
+        "छलांग लगाने से पहले तीन बातें पूछिए:",
+        "मैं कौन-कौन से check दे सकता हूँ?",
+        "क्या King भाग सकता है?",
+        "क्या कोई बीच में आकर रोक सकता है, या मेरा piece capture कर सकता है?",
+      ],
+    },
+  },
 };
 
 /** Film time for a voice time: each line's stretch of voice is mapped onto that line's scene. */

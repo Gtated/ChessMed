@@ -85,8 +85,8 @@ const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 const sideToMove = (fen: string): 'white' | 'black' => (fen.split(' ')[1] === 'b' ? 'black' : 'white');
 const isMoveStep = (s: LessonStep) => s.type === 'try' || s.type === 'real' || s.type === 'boss';
 /** Lessons where every board (also learn and quiz steps) is seen from the side to move. Check and Checkmate keep
- *  their approved look (learn / quiz boards from White's side). */
-const BOARD_FOLLOWS_SIDE_TO_MOVE = new Set(['cpr', 'hanging', 'saving-pieces']);
+ *  their approved look (learn / quiz boards from White's side). Mate in one: its Black-to-move quiz (m1-04). */
+const BOARD_FOLLOWS_SIDE_TO_MOVE = new Set(['cpr', 'hanging', 'saving-pieces', 'mate-in-one']);
 const TEACHER_EMOJI: Record<BotAnimal, string> = { bunny: '🐰', fox: '🦊', bear: '🐻', eagle: '🦅', lion: '🦁' };
 /** Hindi animal names for the "Listen to ..." hint. */
 const ANIMAL_NAME_HI: Record<BotAnimal, string> = { bunny: 'खरगोश', fox: 'लोमड़ी', bear: 'भालू', eagle: 'बाज़', lion: 'शेर' };

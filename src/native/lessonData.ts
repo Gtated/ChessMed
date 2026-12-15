@@ -9,6 +9,7 @@
  */
 import type { BotAnimal } from './animalVoices';
 import { NEW_LESSONS } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
+import { MATE1_LESSON } from './lessonMateInOne.ts'; // .ts: the voice script imports these files with plain Node
 import { STREAK_LINES } from './streakLines.ts';
 
 export type StepType = 'learn' | 'try' | 'quiz' | 'real' | 'boss';
@@ -473,6 +474,8 @@ export const LESSONS: Record<string, Lesson> = {
   },
   // Levels 3-5 (Dec 2026): Value, Castling, Castling rules, Promotion, Stalemate, Types of draws (lessonsL3to5.ts).
   ...NEW_LESSONS(BEAR_LINES, FOX_LINES),
+  // Level 5: Mate in one (Lion, uses LESSON_LINES; lessonMateInOne.ts).
+  ...MATE1_LESSON,
 };
 
 /** Lines Lion says in every lesson (feedback). One is picked at random where there are several. */

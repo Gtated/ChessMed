@@ -151,9 +151,8 @@ export const COURSE: CourseLevel[] = [
       practiceItem('stalemate-practice'),
       { id: 'draws', title: 'Types of draws', teacher: 'fox', description: 'when nobody wins', route: '/learn/draws', progress: 'lesson' },
       practiceItem('draws-practice'),
-      // Not built yet: while it is coming soon, the Level 5 certificate can't be earned (levelFinished).
-      { id: 'mate-in-one', title: 'Mate in one', teacher: 'lion', description: 'win in a single move', route: null, comingSoon: true },
-      { id: 'mate-in-one-practice', title: 'Mate in one practice', teacher: 'lion', description: 'practice puzzles', route: null, practice: true, comingSoon: true },
+      { id: 'mate-in-one', title: 'Mate in one', teacher: 'lion', description: 'win in a single move', route: '/learn/mate-in-one', progress: 'lesson' },
+      practiceItem('mate-in-one-practice'),
     ],
     certificate: { title: 'Level 5 Certificate', hint: 'Finish all 3 lessons' },
   },
@@ -162,7 +161,9 @@ export const COURSE: CourseLevel[] = [
     title: 'Level 6',
     comingSoon: true,
     lessons: [],
-    topics: ['Chess notation', 'Two-Rook ladder', 'Mate in two', 'Queen checkmate', 'Opening principles'],
+    // New plan (Dec 2026). The old topics (Chess notation, Two-Rook ladder, Mate in two, Queen checkmate,
+    // Opening principles) are on hold.
+    topics: ['Fork', 'Pin', 'Skewer'],
   },
 ];
 
