@@ -11,6 +11,9 @@
     <link rel="manifest" href="/manifest.json" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,700;0,800;1,900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <title>ChessMed Academy | Elite Online Chess Coaching & Training</title>
     <meta name="description" content="Master chess with ChessMed Academy. We offer premium online chess coaching, professional training, daily interactive quizzes, tactical puzzles, and global tournament preparation for all skill levels." />
     <meta name="keywords" content="chess coaching, online chess academy, learn chess, chess grandmaster training, chess tactics, daily chess quiz, chess tournament prep, ChessMed" />
@@ -23,6 +26,11 @@
     <meta property="og:title" content="ChessMed Academy | Elite Online Chess Coaching & Training" />
     <meta property="og:description" content="Unlock your chess potential. Learn structured strategy, participate in daily tactical chess challenges, compete in automated arenas, and elevate your rating with expert coaches." />
     <meta property="og:image" content="https://chessmed.com/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="ChessMed Academy: online chess classes for kids and adults" />
+    <meta property="og:site_name" content="ChessMed Academy" />
+    <meta property="og:locale" content="en_IN" />
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
@@ -51,26 +59,29 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "EducationalOrganization",
-        "name": "ChessMed Academy",
-        "url": "https://chessmed.com",
-        "logo": "https://chessmed.com/favicon.svg",
-        "description": "Premium online chess academy offering expert chess coaching, daily master tactical challenges, global tournament training, and a gamified learning platform.",
-        "sameAs": [
-          "https://twitter.com/chessmed",
-          "https://facebook.com/chessmed"
-        ],
-        "offers": {
-          "@type": "AggregateOffer",
-          "priceCurrency": "USD",
-          "lowPrice": "0",
-          "category": "Education"
-        },
-        "aggregateRating": {
-          "@type": "AggregateRating",
-          "ratingValue": "4.9",
-          "reviewCount": "195"
-        }
+        "@graph": [
+          {
+            "@type": "EducationalOrganization",
+            "@id": "https://chessmed.com/#organization",
+            "name": "ChessMed Academy",
+            "alternateName": "ChessMed",
+            "url": "https://chessmed.com/",
+            "logo": "https://chessmed.com/pwa-512x512.png",
+            "image": "https://chessmed.com/og-image.jpg",
+            "description": "Online chess academy for kids and adults: live 1-on-1 coaching (25 or 50 minute sessions) with FIDE-certified coaches, daily puzzles, quizzes and online tournaments.",
+            "email": "hello@chessmed.com",
+            "areaServed": "Worldwide",
+            "knowsAbout": ["Chess", "Chess coaching", "Chess openings", "Chess tactics", "Chess tournaments"]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://chessmed.com/#website",
+            "url": "https://chessmed.com/",
+            "name": "ChessMed Academy",
+            "publisher": { "@id": "https://chessmed.com/#organization" },
+            "inLanguage": "en"
+          }
+        ]
       }
     </script>
   </head>

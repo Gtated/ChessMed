@@ -77,7 +77,7 @@ export function ProgramsPreview() {
 const steps = [
   { title: 'Free Trial', desc: 'Book a complimentary 1-on-1 session with a senior coach.' },
   { title: 'Assessment', desc: 'Our experts evaluate your current skill level and potential.' },
-  { title: 'Placement', desc: 'Get placed in the perfect batch matched to your skill and age.' },
+  { title: 'Placement', desc: 'Get matched with the right coach and a plan for your skill and age.' },
   { title: 'Growth', desc: 'Weekly classes with periodic assessments and performance tracking.' },
 ];
 

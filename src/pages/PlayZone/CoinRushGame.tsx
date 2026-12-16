@@ -677,22 +677,7 @@ export default function CoinRushGame() {
       synth.playGameOverSound();
       setIsGameRunning(false);
 
-      // Deduct entry fee (-100 XP) on complete defeat
-      if (user && userProfile) {
-        const cachedPoints = userProfile.points || 0;
-        const newPoints = Math.max(0, cachedPoints - 100);
-        addActivityLog({
-          userId: user.uid,
-          type: 'coin_rush_defeat',
-          title: `Coin Rush: Defeated in Level ${activeLevel.number} ❌`,
-          description: `Depleted all hearts in "${activeLevel.name}". Entry fee (-100 XP) lost.`,
-          points: -100,
-          timestamp: new Date()
-        }).catch(() => {});
-
-        updateUserProfile(user.uid, { points: newPoints }).catch(() => {});
-        if (refreshProfile) refreshProfile();
-      }
+          // Coin Rush is free to play: no XP is taken when all hearts are lost.
     } else {
       spawnFloatingText(activeLevel.startR, activeLevel.startC, "-1 Heart! ❤️", "text-red-500");
       alert(`⚠️ Oops! ${reason}\nRespawned back at base. You have ${nextLives} lives left.`);
@@ -866,16 +851,16 @@ export default function CoinRushGame() {
               </h2>
               <div className="flex flex-wrap items-center gap-3 mt-3 text-[10px] font-black uppercase tracking-wider">
                 <span className="text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-md border border-amber-500/20">
-                  🎟️ Entry Fee: 25 XP
+                  🎟️ Free to play
                 </span>
                 <span className="text-green-400 bg-green-500/10 px-2.5 py-1 rounded-md border border-green-500/20">
                   🏆 Victory: +{activeLevel.xpReward} XP
                 </span>
                 <span className="text-slate-400">
-                  Wrong / Defeat: -25 XP (Entry Fee Lost)
+                  Defeat: no XP lost
                 </span>
               </div>
-              {userProfile && userProfile.points < 25 && (
+              {false && userProfile && userProfile.points < 25 && (
                 <div className="mt-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
                   <div className="text-rose-300 font-medium">
                     <strong className="text-rose-400 font-black uppercase">Low XP Warning:</strong> You have {userProfile.points} XP (Need 25 XP). Play our Free Academy game to earn XP back!
@@ -1064,16 +1049,17 @@ export default function CoinRushGame() {
                   </p>
                   <div className="mb-4">
                     <span className="px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold text-xs">
-                      🎟️ Entry Fee: 100 XP
+                      🎟️ Free to play
                     </span>
                   </div>
                   <button 
                     onClick={() => {
-                      setShowFeeModal(true);
+                      synth.playJumpSound();
+                    setIsGameRunning(true); // free to play: no XP entry
                     }}
                     className="px-6 py-3 rounded-xl bg-green-500 hover:bg-green-600 text-slate-950 text-xs font-black uppercase tracking-widest cursor-pointer shadow-lg shadow-green-500/20 flex items-center gap-2"
                   >
-                    🚀 Start Level Challenge (100 XP)
+                    🚀 Start Level Challenge
                   </button>
                 </div>
               )}

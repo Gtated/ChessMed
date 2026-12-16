@@ -1,9 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,700;0,800;1,900&family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui;
   --font-display: "Space Grotesk", sans-serif;
+  --font-game: "Archivo", "Inter", ui-sans-serif, system-ui;
   
   --color-brand-primary: #0F172A;
   --color-brand-secondary: #0F172ACC; /* bg-brand-primary/80 */
@@ -28,7 +29,7 @@
 
 @layer base {
   html, body {
-    @apply bg-brand-primary text-slate-200 font-sans antialiased;
+    @apply bg-[#0b1220] text-[#e2e8f0] font-sans antialiased;
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
@@ -62,6 +63,216 @@
 }
 
 @layer components {
+  .font-game {
+    font-family: "Archivo", "Inter", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 900;
+    font-style: italic;
+  }
+
+  /* Game UI tactile buttons */
+  .game-btn {
+    font-family: "Archivo", "Inter", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 900;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    border-radius: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 90ms ease, box-shadow 90ms ease, background-color 150ms ease;
+  }
+
+  .game-btn-green {
+    background-color: #22c55e;
+    color: #0b1220;
+    box-shadow: 0 5px 0 #15803d;
+  }
+  .game-btn-green:hover {
+    background-color: #2fd06b;
+  }
+  .game-btn-green:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #15803d;
+  }
+
+  .game-btn-gold {
+    background-color: #fbbf24;
+    color: #0b1220;
+    box-shadow: 0 5px 0 #b45309;
+  }
+  .game-btn-gold:hover {
+    background-color: #fcd34d;
+  }
+  .game-btn-gold:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #b45309;
+  }
+
+  .game-btn-purple {
+    background-color: #a78bfa;
+    color: #0b1220;
+    box-shadow: 0 5px 0 #6d28d9;
+  }
+  .game-btn-purple:hover {
+    background-color: #b79eff;
+  }
+  .game-btn-purple:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #6d28d9;
+  }
+
+  .game-btn-dark {
+    background-color: #162238;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    box-shadow: 0 5px 0 #070c16;
+  }
+  .game-btn-dark:hover {
+    background-color: #1e2d48;
+  }
+  .game-btn-dark:active {
+    transform: translateY(3px);
+    box-shadow: 0 2px 0 #070c16;
+  }
+
+  .game-btn-white {
+    background-color: #ffffff;
+    color: #0b1220;
+    box-shadow: 0 4px 0 #94a3b8;
+  }
+  .game-btn-white:hover {
+    background-color: #f1f5f9;
+  }
+  .game-btn-white:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #94a3b8;
+  }
+
+  /* Game Cards */
+  .game-card {
+    background-color: #111a2e;
+    border: 1px solid #1e293b;
+    border-radius: 22px;
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .game-card:hover {
+    transform: translateY(-4px);
+  }
+
+  /* Playzone playful game cards, drift, bounce, wiggle & CSS sparkles */
+  @keyframes playzone-piece-drift {
+    0%, 100% {
+      transform: translateY(0px) rotate(var(--drift-rot, 0deg));
+    }
+    50% {
+      transform: translateY(-14px) rotate(calc(var(--drift-rot, 0deg) + 6deg));
+    }
+  }
+
+  @keyframes playzone-featured-bounce {
+    0%, 72%, 100% {
+      transform: translateY(0px);
+    }
+    82% {
+      transform: translateY(-9px);
+    }
+    90% {
+      transform: translateY(0px);
+    }
+    95% {
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes playzone-icon-wiggle {
+    0% {
+      transform: rotate(0deg);
+    }
+    30% {
+      transform: rotate(-10deg);
+    }
+    65% {
+      transform: rotate(10deg);
+    }
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+
+  @keyframes playzone-sparkle-pop {
+    0% {
+      opacity: 0;
+      transform: translate(0px, 0px) scale(0.3) rotate(0deg);
+    }
+    35% {
+      opacity: 1;
+      transform: translate(var(--sx, 14px), var(--sy, -14px)) scale(1.1) rotate(35deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(calc(var(--sx, 14px) * 1.45), calc(var(--sy, -14px) * 1.45)) scale(0.4) rotate(75deg);
+    }
+  }
+
+  .playzone-drift-piece {
+    animation-name: playzone-piece-drift;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+
+  .playzone-featured-card {
+    border-radius: 24px;
+    border: 3px solid #0b1220;
+    box-shadow: 0 8px 0 var(--card-shadow, #15803d);
+    transition: transform 200ms ease, box-shadow 200ms ease;
+  }
+  .playzone-featured-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 0 var(--card-shadow, #15803d);
+  }
+
+  .playzone-featured-icon {
+    animation: playzone-featured-bounce 3s ease-in-out infinite;
+  }
+
+  .playzone-fun-card {
+    border-radius: 22px;
+    border: 3px solid #0b1220;
+    box-shadow: 0 5px 0 var(--card-shadow, #15803d);
+    transform: rotate(var(--card-tilt-mobile, 1deg));
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+  }
+
+  @media (min-width: 640px) {
+    .playzone-fun-card {
+      transform: rotate(var(--card-tilt, 1.5deg));
+    }
+  }
+
+  .playzone-fun-card:hover {
+    transform: rotate(0deg) translateY(-6px) scale(1.04);
+    box-shadow: 0 8px 0 var(--card-shadow, #15803d);
+    z-index: 10;
+  }
+
+  .playzone-fun-card:hover .playzone-wiggle-icon {
+    animation: playzone-icon-wiggle 0.4s ease-in-out both;
+  }
+
+  .playzone-sparkle {
+    position: absolute;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .playzone-fun-card:hover .playzone-sparkle {
+    animation: playzone-sparkle-pop 0.55s ease-out forwards;
+  }
+
   .glass-card {
     @apply bg-slate-800/40 backdrop-blur-md border border-slate-700 rounded-3xl;
   }
@@ -92,6 +303,31 @@
     @apply w-full bg-slate-900/50 border border-slate-700 rounded-2xl pl-12 pr-5 py-4 text-white 
            focus:bg-slate-900 focus:border-brand-accent focus:ring-1 focus:ring-brand-accent/20 
            outline-none transition-all placeholder:text-slate-600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playzone-drift-piece,
+  .playzone-featured-icon,
+  .playzone-fun-card:hover .playzone-wiggle-icon,
+  .playzone-fun-card:hover .playzone-sparkle {
+    animation: none !important;
+  }
+  .playzone-sparkle {
+    display: none !important;
+  }
+  .game-card:hover,
+  .playzone-featured-card:hover,
+  .playzone-fun-card,
+  .playzone-fun-card:hover,
+  .game-btn:active {
+    transform: none !important;
+  }
+  .game-card,
+  .playzone-featured-card,
+  .playzone-fun-card,
+  .game-btn {
+    transition: none !important;
   }
 }
 

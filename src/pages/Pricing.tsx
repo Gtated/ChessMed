@@ -42,7 +42,7 @@ const pricingPlans = [
       "Endgame Mastery Techniques",
       "Detailed Performance Roadmap",
       "Post-Session Study Material",
-      "Priority Batch Access"
+      "Priority Slot Booking"
     ],
     cta: "Enroll now",
     icon: Zap,
@@ -94,15 +94,15 @@ export default function Pricing() {
     };
     detectCurrency();
 
-    // Auto-detect and apply coupon from URL query param (e.g. from Dusshera promotional banner)
+    // Auto-detect and apply coupon from URL query param (e.g. from the Christmas promotional banner)
     try {
       const searchParams = new URLSearchParams(window.location.search);
       const urlCoupon = searchParams.get('coupon');
       if (urlCoupon) {
         const cleaned = urlCoupon.toUpperCase().trim();
         setCouponCode(cleaned);
-        if (cleaned === 'DUSSHERA' || cleaned === 'DUSSEHRA') {
-          setDiscount(0.2); // 20% Festive Discount
+        if (cleaned === 'XMAS20') {
+          setDiscount(0.2); // 20% Christmas Discount
           setIsCouponApplied(true);
         } else if (cleaned === 'CAMP20' || cleaned === 'MASTER20') {
           setDiscount(0.2);
@@ -129,10 +129,10 @@ export default function Pricing() {
       return;
     }
     const code = raw.toUpperCase();
-    if (code === 'DUSSHERA' || code === 'DUSSEHRA') {
+    if (code === 'XMAS20') {
       setDiscount(0.2);
       setIsCouponApplied(true);
-      setCouponCode('DUSSHERA');
+      setCouponCode('XMAS20');
     } else if (code === 'CHESS10') {
       setDiscount(0.1);
       setIsCouponApplied(true);
@@ -143,7 +143,7 @@ export default function Pricing() {
       setDiscount(0.3);
       setIsCouponApplied(true);
     } else {
-      setCouponError("Invalid coupon code! Please try 'DUSSHERA' or 'COACH30'.");
+      setCouponError("Invalid coupon code! Please try 'XMAS20'.");
     }
   };
 
@@ -427,7 +427,7 @@ export default function Pricing() {
              <div className="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-slate-500 group-hover:bg-brand-accent group-hover:text-white transition-all">
                 <Clock className="w-5 h-5" />
              </div>
-             <span className="text-[10px] uppercase font-black tracking-widest text-slate-500 group-hover:text-slate-300 transition-colors">Flexible Batch Shifts</span>
+             <span className="text-[10px] uppercase font-black tracking-widest text-slate-500 group-hover:text-slate-300 transition-colors">Flexible Class Timings</span>
            </div>
         </div>
       </div>

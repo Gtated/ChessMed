@@ -659,8 +659,8 @@ async function startServer() {
     res.json({ status: "ok" });
   });
 
-  // CORS for the Android app (Capacitor WebView origin). Only these exact origins are allowed; requests from the
-  // website itself (same-origin) and every other origin are completely unaffected.
+  // CORS for the Android app (Capacitor WebView origin). Only these exact origins are allowed;
+  // website requests (same-origin) and all other origins are unaffected.
   const APP_ORIGINS = new Set(["https://localhost", "capacitor://localhost"]);
   app.use("/api", (req, res, next) => {
     const origin = req.headers.origin;
@@ -676,7 +676,244 @@ async function startServer() {
   });
 
   // Global parse JSON for all other routes
-  app.use(express.json());
+  // Bigger body limit only for the admin message editor (it uploads one compressed image).
+  const jsonDefault = express.json();
+  const jsonLarge = express.json({ limit: "2mb" });
+  app.use((req, res, next) => (req.path === "/api/admin/app-messages" ? jsonLarge : jsonDefault)(req, res, next));
+
+  // ===== Account verification: email OTP + phone confirmation =====
+  const getVerifyAdmin = async () => {
+    const { getApps, initializeApp } = await import("firebase-admin/app");
+    const { getAuth } = await import("firebase-admin/auth");
+    const { getFirestore } = await import("firebase-admin/firestore");
+    const cfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "firebase-applet-config.json"), "utf-8"));
+    if (getApps().length === 0) initializeApp({ projectId: cfg.projectId });
+    return { adminAuth: getAuth(), adminDb: getFirestore(cfg.firestoreDatabaseId) };
+  };
+
+  const requireFirebaseUser = async (req: any) => {
+    const header = String(req.headers.authorization || "");
+    const idToken = header.startsWith("Bearer ") ? header.slice(7) : "";
+    if (!idToken) throw Object.assign(new Error("Not signed in"), { status: 401 });
+    const { adminAuth, adminDb } = await getVerifyAdmin();
+    let decoded: any;
+    try {
+      decoded = await adminAuth.verifyIdToken(idToken);
+    } catch {
+      throw Object.assign(new Error("Invalid session"), { status: 401 });
+    }
+    return { decoded, adminAuth, adminDb };
+  };
+
+  const hashOtp = (uid: string, code: string) =>
+    crypto.createHash("sha256").update(uid + ":" + code + ":chessmed_otp").digest("hex");
+
+  const verifyErrorResponse = (res: any, err: any, fallback: string) => {
+    console.error("Verification error:", err?.message || err);
+    if (err?.status === 401) return res.status(401).json({ error: "Please sign in again." });
+    return res.status(500).json({ error: fallback });
+  };
+
+  app.post("/api/verify/email/send", async (req, res) => {
+    try {
+      const { decoded, adminDb } = await requireFirebaseUser(req);
+      const email = decoded.email;
+      if (!email) return res.status(400).json({ error: "This account has no email address." });
+      if (decoded.email_verified) return res.json({ ok: true, alreadyVerified: true });
+
+      const ref = adminDb.collection("email_verification_codes").doc(decoded.uid);
+      const snap = await ref.get();
+      const prev: any = snap.exists ? snap.data() : null;
+      const now = Date.now();
+      if (prev?.lastSentAt && now - prev.lastSentAt < 60 * 1000) {
+        return res.status(429).json({ error: "Please wait a minute before requesting another code." });
+      }
+      const inWindow = prev?.windowStart && now - prev.windowStart < 60 * 60 * 1000;
+      const sentThisHour = inWindow ? prev.sendCount || 0 : 0;
+      if (sentThisHour >= 5) {
+        return res.status(429).json({ error: "Too many codes requested. Please try again in an hour." });
+      }
+
+      const code = String(crypto.randomInt(100000, 1000000));
+      await ref.set({
+        codeHash: hashOtp(decoded.uid, code),
+        expiresAt: now + 10 * 60 * 1000,
+        attempts: 0,
+        lastSentAt: now,
+        windowStart: inWindow ? prev.windowStart : now,
+        sendCount: sentThisHour + 1,
+      });
+
+      const transporter = await getEmailTransporter();
+      await transporter.sendMail({
+        from: getSenderFromAddress(),
+        replyTo: getSafeReplyToAddress(),
+        to: email,
+        subject: code + " is your ChessMed verification code",
+        text: "Your ChessMed verification code is " + code + ". It expires in 10 minutes. If you did not create a ChessMed account, you can ignore this email.",
+        html: '<div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px">'
+          + '<h2 style="margin:0 0 12px;color:#0f172a">Verify your ChessMed account</h2>'
+          + '<p style="color:#334155;margin:0">Enter this code to finish creating your account:</p>'
+          + '<p style="font-size:32px;font-weight:800;letter-spacing:8px;color:#059669;margin:20px 0">' + code + '</p>'
+          + '<p style="color:#64748b;font-size:13px;margin:0">The code expires in 10 minutes. If you did not create a ChessMed account, you can ignore this email.</p>'
+          + '</div>',
+      });
+      res.json({ ok: true });
+    } catch (err: any) {
+      verifyErrorResponse(res, err, "Could not send the code. Please try again.");
+    }
+  });
+
+  app.post("/api/verify/email/check", async (req, res) => {
+    try {
+      const { decoded, adminAuth, adminDb } = await requireFirebaseUser(req);
+      const code = String(req.body?.code || "").trim();
+      const ref = adminDb.collection("email_verification_codes").doc(decoded.uid);
+      const snap = await ref.get();
+      if (!snap.exists) return res.status(400).json({ error: "Please request a new code." });
+      const data: any = snap.data();
+      if (Date.now() > data.expiresAt) return res.status(400).json({ error: "This code has expired. Please request a new one." });
+      if ((data.attempts || 0) >= 5) return res.status(429).json({ error: "Too many wrong attempts. Please request a new code." });
+      if (hashOtp(decoded.uid, code) !== data.codeHash) {
+        await ref.update({ attempts: (data.attempts || 0) + 1 });
+        return res.status(400).json({ error: "That code is not correct. Please check and try again." });
+      }
+      await adminAuth.updateUser(decoded.uid, { emailVerified: true });
+      await ref.delete();
+      await adminDb.collection("play_users").doc(decoded.uid).set({ emailVerified: true }, { merge: true });
+      res.json({ ok: true });
+    } catch (err: any) {
+      verifyErrorResponse(res, err, "Could not verify the code. Please try again.");
+    }
+  });
+
+  // Removes the temporary phone-only login used for the SMS check (never a real account)
+  const removeTempPhoneUser = async (adminAuth: any, phoneUid: string, accountUid: string) => {
+    if (!phoneUid || phoneUid === accountUid) return;
+    try {
+      const temp = await adminAuth.getUser(phoneUid);
+      const phoneOnly = !temp.email && temp.providerData.every((p: any) => p.providerId === "phone");
+      if (phoneOnly) await adminAuth.deleteUser(phoneUid);
+    } catch (cleanupErr: any) {
+      console.warn("Temp phone user cleanup skipped:", cleanupErr?.message);
+    }
+  };
+
+  // Firebase test number for Google Play reviewers (fixed code, no real SMS). It may be shared by many test accounts.
+  const REVIEW_TEST_NUMBERS = new Set(["+16505553434"]);
+
+  const PHONE_TAKEN_MESSAGE = "This phone number is already linked to another ChessMed account. Please use a different number.";
+
+  app.post("/api/verify/phone/confirm", async (req, res) => {
+    try {
+      const { decoded, adminAuth, adminDb } = await requireFirebaseUser(req);
+      const phoneIdToken = String(req.body?.phoneIdToken || "");
+      if (!phoneIdToken) return res.status(400).json({ error: "Phone verification failed. Please try again." });
+      let phoneDecoded: any;
+      try {
+        phoneDecoded = await adminAuth.verifyIdToken(phoneIdToken);
+      } catch {
+        return res.status(400).json({ error: "Phone verification failed. Please try again." });
+      }
+      const phone = phoneDecoded.phone_number;
+      if (!phone) return res.status(400).json({ error: "Phone verification failed. Please try again." });
+      if (phoneDecoded.auth_time && Date.now() / 1000 - phoneDecoded.auth_time > 15 * 60) {
+        await removeTempPhoneUser(adminAuth, phoneDecoded.uid, decoded.uid);
+        return res.status(400).json({ error: "Phone verification expired. Please verify again." });
+      }
+
+      // One phone number per account: also catches accounts verified before this rule existed
+      const isReviewTestNumber = REVIEW_TEST_NUMBERS.has(phone);
+      const earlier = isReviewTestNumber ? null : await adminDb.collection("private_user_contacts").where("phone", "==", phone).limit(5).get();
+      if (earlier && earlier.docs.some((d: any) => d.id !== decoded.uid)) {
+        await removeTempPhoneUser(adminAuth, phoneDecoded.uid, decoded.uid);
+        return res.status(409).json({ error: PHONE_TAKEN_MESSAGE });
+      }
+
+      // Private registry of verified numbers (doc id = number). The transaction stops two accounts claiming it at once.
+      const numberRef = adminDb.collection("verified_phone_numbers").doc(phone);
+      const contactRef = adminDb.collection("private_user_contacts").doc(decoded.uid);
+      let taken = false;
+      if (!isReviewTestNumber) await adminDb.runTransaction(async (tx: any) => {
+        const numberSnap = await tx.get(numberRef);
+        const contactSnap = await tx.get(contactRef);
+        if (numberSnap.exists && numberSnap.data()?.uid !== decoded.uid) {
+          taken = true;
+          return;
+        }
+        // If this account had a different verified number before, release it
+        const previous = contactSnap.exists ? contactSnap.data()?.phone : null;
+        if (previous && previous !== phone) {
+          const prevRef = adminDb.collection("verified_phone_numbers").doc(previous);
+          const prevSnap = await tx.get(prevRef);
+          if (prevSnap.exists && prevSnap.data()?.uid === decoded.uid) tx.delete(prevRef);
+        }
+        tx.set(numberRef, { uid: decoded.uid, verifiedAt: new Date().toISOString() });
+      });
+      if (taken) {
+        await removeTempPhoneUser(adminAuth, phoneDecoded.uid, decoded.uid);
+        return res.status(409).json({ error: PHONE_TAKEN_MESSAGE });
+      }
+
+      const account = await adminAuth.getUser(decoded.uid);
+      await adminAuth.setCustomUserClaims(decoded.uid, { ...(account.customClaims || {}), phoneVerified: true });
+      const verifiedAt = new Date().toISOString();
+      // play_users is publicly readable (leaderboards), so the number itself is kept in a private collection
+      await contactRef.set(
+        { phone, phoneVerifiedAt: verifiedAt, email: account.email || "", updatedAt: verifiedAt },
+        { merge: true }
+      );
+      await adminDb.collection("play_users").doc(decoded.uid).set({ phoneVerified: true }, { merge: true });
+
+      await removeTempPhoneUser(adminAuth, phoneDecoded.uid, decoded.uid);
+      res.json({ ok: true });
+    } catch (err: any) {
+      verifyErrorResponse(res, err, "Could not confirm your phone number. Please try again.");
+    }
+  });
+  // ===== End account verification =====
+
+  // ===== Account deletion (required by Google Play) =====
+  app.post("/api/account/delete", async (req, res) => {
+    try {
+      const { decoded, adminAuth, adminDb } = await requireFirebaseUser(req);
+      const uid = decoded.uid;
+
+      // Personal game data linked to this user
+      for (const col of ["play_activities", "play_attempts", "play_guess_logs"]) {
+        let snap = await adminDb.collection(col).where("userId", "==", uid).limit(400).get();
+        while (!snap.empty) {
+          const batch = adminDb.batch();
+          snap.docs.forEach((d: any) => batch.delete(d.ref));
+          await batch.commit();
+          snap = await adminDb.collection(col).where("userId", "==", uid).limit(400).get();
+        }
+      }
+
+      // Refer & Earn data: own code and the record of a code this account used
+      const ownCodes = await adminDb.collection("play_referral_codes").where("uid", "==", uid).get();
+      for (const d of ownCodes.docs) await d.ref.delete();
+      await adminDb.collection("play_referrals").doc(uid).delete();
+
+      // Free this account's verified phone number so it can be used again
+      const ownedNumbers = await adminDb.collection("verified_phone_numbers").where("uid", "==", uid).get();
+      for (const d of ownedNumbers.docs) await d.ref.delete();
+
+      // Profile, private contact details and pending codes
+      await adminDb.collection("play_users").doc(uid).delete();
+      await adminDb.collection("private_user_contacts").doc(uid).delete();
+      await adminDb.collection("email_verification_codes").doc(uid).delete();
+
+      // The login itself
+      await adminAuth.deleteUser(uid);
+
+      console.log("Account deleted:", uid);
+      res.json({ ok: true });
+    } catch (err: any) {
+      verifyErrorResponse(res, err, "Could not delete the account. Please contact hello@chessmed.com.");
+    }
+  });
+  // ===== End account deletion =====
 
   // ---------------------------------------------------------------------------------------------------------------
   // Refer & Earn (badges only, no XP). A referral counts ONLY here on the server, and only after the friend has
@@ -821,6 +1058,387 @@ async function startServer() {
     } catch (e) { referralError(res, e); }
   });
 
+  // ===== XP Titles: virtual titles earned with XP (no real-world prizes). Keep in sync with src/components/TitleBadge.tsx =====
+  // ---------------------------------------------------------------------------
+// Daily Champion: the #1 XP earner of each IST day gets the virtual "daily_champion" badge.
+// Runs lazily (on incoming requests, at most every 5 minutes) and on a timer. The
+// daily_champions/{YYYY-MM-DD} doc makes sure each day is awarded only once.
+// ---------------------------------------------------------------------------
+const istDateStr = (offsetDays = 0) =>
+  new Date(Date.now() + 5.5 * 3600 * 1000 + offsetDays * 86400 * 1000).toISOString().slice(0, 10);
+let lastChampionCheck = 0;
+let championRunning = false;
+const FAKE_ID_PREFIXES = ["mock_", "seed_", "dummy_", "fake_", "legend", "reg_player-", "lead_player-"];
+
+async function awardDailyChampion(): Promise<void> {
+  if (championRunning) return;
+  championRunning = true;
+  try {
+    const day = istDateStr(-1); // the IST day that just ended
+    const { db, auth, FieldValue } = await referralAdmin();
+    const guardRef = db.collection("daily_champions").doc(day);
+    if ((await guardRef.get()).exists) return;
+
+    // Players whose last XP day is "yesterday" still hold yesterday's dailyXpEarned.
+    const snap = await db.collection("play_users").where("lastXpDate", "==", day).get();
+    const candidates = snap.docs
+      .map(d => ({ id: d.id, xp: Number(d.get("dailyXpEarned")) || 0 }))
+      .filter(c => c.xp > 0 && !FAKE_ID_PREFIXES.some(p => c.id.toLowerCase().startsWith(p)))
+      .sort((a, b) => b.xp - a.xp);
+
+    let winner: { id: string; xp: number } | null = null;
+    for (const c of candidates) {
+      try {
+        const u = await auth.getUser(c.id);
+        if (u.disabled || u.providerData.length === 0) continue; // guests / anonymous accounts
+        winner = c;
+        break;
+      } catch { /* not a real signed-up player (e.g. a mock legend) */ }
+    }
+    // On a tie for first place we can't tell who got there first, so nobody gets the badge.
+    const tie = !!winner && candidates.some(c => c.id !== winner!.id && c.xp === winner!.xp);
+
+    try {
+      await guardRef.create({
+        uid: winner && !tie ? winner.id : null,
+        xp: winner ? winner.xp : 0,
+        tie,
+        awardedAt: FieldValue.serverTimestamp(),
+      });
+    } catch { return; } // another instance already handled this day
+
+    if (winner && !tie) {
+      await db.collection("play_users").doc(winner.id).update({
+        badges: FieldValue.arrayUnion("daily_champion"),
+        dailyChampionCount: FieldValue.increment(1),
+        lastDailyChampionDate: day,
+      });
+      console.log("[daily-champion]", day, winner.id, winner.xp);
+    }
+  } catch (e: any) {
+    console.error("[daily-champion] failed:", e?.message || e);
+  } finally {
+    championRunning = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Push notifications (Android app only). The app saves each player's device token on
+// play_users/{uid}.fcmToken. Players get at most one reminder a day (play_users.lastPushDate, IST),
+// and never at night: champion news goes out 8:00-11:00 IST, reminders 18:30-21:30 IST.
+// Each job runs once per day, guarded by a push_jobs/{job}-{YYYY-MM-DD} doc.
+// ---------------------------------------------------------------------------
+const istMinutes = () => {
+  const d = new Date(Date.now() + 5.5 * 3600 * 1000);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+};
+
+async function sendPushToUser(uid: string, token: string, title: string, body: string, route: string): Promise<boolean> {
+  if (typeof token !== "string" || token.length < 20) return false; // no device token saved for this player
+  try {
+    const { db, FieldValue } = await referralAdmin(); // also makes sure the Admin app is initialised
+    const { getMessaging } = await import("firebase-admin/messaging");
+    await getMessaging().send({
+      token,
+      notification: { title, body },
+      data: { route },
+      android: { priority: "high", notification: { channelId: "default" } },
+    });
+    await db.collection("play_users").doc(uid).update({ lastPushDate: istDateStr(0) }).catch(() => {});
+    return true;
+  } catch (e: any) {
+    const code = e?.errorInfo?.code || e?.code || "";
+    if (/registration-token-not-registered|invalid-registration-token/.test(code)) {
+      // The app was uninstalled or the token expired: forget it so we stop trying.
+      try {
+        const { db, FieldValue } = await referralAdmin();
+        await db.collection("play_users").doc(uid).update({ fcmToken: FieldValue.delete() });
+      } catch {}
+    }
+    console.warn("[push] failed", uid, code || e?.message);
+    return false;
+  }
+}
+
+/** Claims today's run of a job. Returns false if it already ran (on this or another server instance). */
+async function claimPushJob(job: string): Promise<boolean> {
+  const { db, FieldValue } = await referralAdmin();
+  try {
+    await db.collection("push_jobs").doc(job + "-" + istDateStr(0)).create({ startedAt: FieldValue.serverTimestamp() });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Morning: tell yesterday's Daily Champion they won. */
+async function sendChampionPush(): Promise<void> {
+  const mins = istMinutes();
+  if (mins < 8 * 60 || mins > 11 * 60) return;
+  const { db } = await referralAdmin();
+  const champ = await db.collection("daily_champions").doc(istDateStr(-1)).get();
+  if (!champ.exists || !champ.get("uid") || champ.get("notified")) return;
+  if (!(await claimPushJob("champion"))) return;
+  const uid = String(champ.get("uid"));
+  const user = await db.collection("play_users").doc(uid).get();
+  const token = user.get("fcmToken");
+  if (token) {
+    await sendPushToUser(uid, token, "🏆 You're the Daily Champion!",
+      "You earned the most XP yesterday. Your Daily Champion badge is on your profile.", "/me");
+  }
+  await champ.ref.update({ notified: true }).catch(() => {});
+}
+
+/** Evening: one friendly reminder for players who haven't played today (streak, close-to-title, or a daily nudge). */
+async function sendEveningReminders(): Promise<void> {
+  const mins = istMinutes();
+  if (mins < 18 * 60 + 30 || mins > 21 * 60 + 30) return;
+  if (!(await claimPushJob("evening"))) return;
+  const { db } = await referralAdmin();
+  const today = istDateStr(0);
+  const yesterday = istDateStr(-1);
+  const isSunday = new Date(Date.now() + 5.5 * 3600 * 1000).getUTCDay() === 0;
+  const daysSince = (d: any) => {
+    if (typeof d !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return 9999;
+    return Math.round((Date.parse(today) - Date.parse(d)) / 86400000);
+  };
+  const NUDGES = [
+    { title: "🧩 Today's puzzle is waiting!", body: "Solve one puzzle and earn XP today.", route: "/play-zone/puzzles" },
+    { title: "♞ Ready for a quick game?", body: "Play a friendly animal bot and earn XP.", route: "/play" },
+    { title: "⭐ Climb the leaderboard!", body: "A few minutes of chess today can move you up the ranks.", route: "/play-zone/leaderboard" },
+  ];
+  const nudge = NUDGES[Number(today.slice(-2)) % NUDGES.length];
+
+  // Only players whose app saved a real device token (field may be missing or empty on most accounts).
+  const snap = await db.collection("play_users").where("fcmToken", "!=", "").get();
+  let withToken = 0, sent = 0, skipped = 0;
+  for (const d of snap.docs) {
+    const token = d.get("fcmToken");
+    if (typeof token !== "string" || token.length < 20) continue;
+    withToken++;
+    const id = d.id.toLowerCase();
+    if (FAKE_ID_PREFIXES.some(p => id.startsWith(p))) continue;
+    const lastXpDate = d.get("lastXpDate");
+    if (d.get("lastPushDate") === today || lastXpDate === today) { skipped++; continue; } // max one a day; already played
+    const streak = Number(d.get("streak")) || 0;
+
+    // 1) Active streak that ends tonight if they don't play
+    if (lastXpDate === yesterday && streak >= 2) {
+      if (await sendPushToUser(d.id, token, "🔥 Keep your " + streak + "-day streak!",
+        "Solve one puzzle today to keep your streak going.", "/play-zone/puzzles")) sent++;
+      continue;
+    }
+
+    // 2) Close to the next title (within 15% of its XP), once per title
+    const owned: string[] = Array.isArray(d.get("ownedTitles")) ? d.get("ownedTitles") : [];
+    const xp = Number(d.get("points")) || 0;
+    const next = Object.entries(XP_TITLES).sort((x, y) => x[1].rank - y[1].rank).find(([tid]) => !owned.includes(tid));
+    if (next) {
+      const [tid, t] = next;
+      const gap = t.cost - xp;
+      if (gap > 0 && gap <= t.cost * 0.15 && d.get("titleNudgeFor") !== tid) {
+        if (await sendPushToUser(d.id, token, "⭐ " + gap.toLocaleString("en-IN") + " XP to " + t.label + "!",
+          "You're close to the " + t.name + " title. Play a game to get there.", "/rewards")) {
+          sent++;
+          await d.ref.update({ titleNudgeFor: tid }).catch(() => {});
+        }
+        continue;
+      }
+    }
+
+    // 3) Daily nudge: players active in the last 14 days get one each evening;
+    //    quieter players only on Sundays, so we never spam.
+    if (daysSince(lastXpDate) <= 14 || isSunday) {
+      if (await sendPushToUser(d.id, token, nudge.title, nudge.body, nudge.route)) sent++;
+    }
+  }
+  console.log("[push] evening reminders sent:", sent, "players with app notifications:", withToken, "already played/notified today:", skipped);
+}
+
+let dailyJobsRunning = false;
+async function runDailyJobs(): Promise<void> {
+  if (dailyJobsRunning) return;
+  dailyJobsRunning = true;
+  try {
+    await awardDailyChampion();
+    await sendChampionPush();
+    await sendEveningReminders();
+  } catch (e: any) {
+    console.error("[daily-jobs] failed:", e?.message || e);
+  } finally {
+    dailyJobsRunning = false;
+  }
+}
+
+app.use((_req, _res, next) => {
+  if (Date.now() - lastChampionCheck > 5 * 60 * 1000) {
+    lastChampionCheck = Date.now();
+    runDailyJobs();
+  }
+  next();
+});
+setInterval(() => { lastChampionCheck = Date.now(); runDailyJobs(); }, 10 * 60 * 1000);
+
+// ---------------------------------------------------------------------------
+// In-app messages (promotions / announcements) for the app and the website.
+// Stored in Firestore "app_messages" by the server only (Admin SDK), managed from the
+// admin panel, shown by <AppMessagePopup />. Public read goes through GET /api/app-messages.
+// ---------------------------------------------------------------------------
+const APP_MESSAGE_ADMINS = ["ganeshtated431@gmail.com"];
+const requireMessageAdmin = async (req: express.Request) => {
+  const m = /^Bearer (.+)$/.exec(req.headers.authorization || "");
+  if (!m) throw Object.assign(new Error("Please sign in."), { status: 401 });
+  const admin = await referralAdmin();
+  const decoded: any = await admin.auth.verifyIdToken(m[1]).catch(() => null);
+  if (!decoded) throw Object.assign(new Error("Please sign in again."), { status: 401 });
+  const email = String(decoded.email || "").toLowerCase();
+  if (!APP_MESSAGE_ADMINS.includes(email) || decoded.email_verified === false) {
+    throw Object.assign(new Error("Only the ChessMed admin can manage messages."), { status: 403 });
+  }
+  return admin;
+};
+const cleanText = (v: any, max: number) => String(v ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, max);
+const isDay = (v: any) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const todayIst = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+const toPublicMessage = (id: string, d: any) => ({
+  id,
+  title: d.title || "",
+  body: d.body || "",
+  image: d.image || "",
+  buttonText: d.buttonText || "",
+  buttonLink: d.buttonLink || "",
+});
+
+app.get("/api/app-messages", async (req, res) => {
+  try {
+    const platform = req.query.platform === "app" ? "app" : "web";
+    const { db } = await referralAdmin();
+    const snap = await db.collection("app_messages").where("active", "==", true).get();
+    const day = todayIst();
+    const list = snap.docs
+      .map(d => ({ id: d.id, data: d.data() as any }))
+      .filter(({ data }) => Array.isArray(data.platforms) && data.platforms.includes(platform)
+        && isDay(data.startAt) && isDay(data.endAt) && data.startAt <= day && day <= data.endAt)
+      .sort((a, b) => (Number(b.data.priority) || 0) - (Number(a.data.priority) || 0)
+        || String(b.data.updatedAt || "").localeCompare(String(a.data.updatedAt || "")))
+      .slice(0, 5)
+      .map(({ id, data }) => toPublicMessage(id, data));
+    res.set("Cache-Control", "public, max-age=60");
+    res.json({ messages: list });
+  } catch (e: any) {
+    console.error("[app-messages]", e?.message || e);
+    res.json({ messages: [] });
+  }
+});
+
+app.get("/api/admin/app-messages", async (req, res) => {
+  try {
+    const { db } = await requireMessageAdmin(req);
+    const snap = await db.collection("app_messages").get();
+    const messages = snap.docs
+      .map(d => ({ id: d.id, ...(d.data() as any) }))
+      .sort((a: any, b: any) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+    res.set("Cache-Control", "no-store");
+    res.json({ messages });
+  } catch (e: any) {
+    res.status(e?.status || 500).json({ error: e?.status ? e.message : "Something went wrong." });
+  }
+});
+
+app.post("/api/admin/app-messages", async (req, res) => {
+  try {
+    const { db } = await requireMessageAdmin(req);
+    const b = req.body || {};
+    const image = String(b.image || "");
+    if (image && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image) && !/^https:\/\/[^\s"'<>]+$/.test(image)) {
+      return res.status(400).json({ error: "The image must be an uploaded picture or an https:// link." });
+    }
+    if (image.length > 900000) return res.status(400).json({ error: "The image is too large. Please use a smaller one." });
+    const buttonLink = cleanText(b.buttonLink, 300);
+    if (buttonLink && !/^\/[A-Za-z0-9\-._~/?#=&%]*$/.test(buttonLink) && !/^https:\/\/[^\s"'<>]+$/.test(buttonLink)) {
+      return res.status(400).json({ error: "The button link must start with / (a ChessMed page) or https://" });
+    }
+    const platforms = (Array.isArray(b.platforms) ? b.platforms : []).filter((p: any) => p === "app" || p === "web");
+    if (!platforms.length) return res.status(400).json({ error: "Choose where it shows: App, Website or both." });
+    if (!isDay(b.startAt) || !isDay(b.endAt) || b.endAt < b.startAt) return res.status(400).json({ error: "Please choose valid start and end dates." });
+    const title = cleanText(b.title, 80);
+    if (!title && !image) return res.status(400).json({ error: "Add a title or an image." });
+    const record = {
+      title,
+      body: cleanText(b.body, 300),
+      image,
+      buttonText: cleanText(b.buttonText, 30),
+      buttonLink,
+      startAt: b.startAt,
+      endAt: b.endAt,
+      platforms,
+      active: b.active !== false,
+      priority: Math.max(-10, Math.min(10, Number(b.priority) || 0)),
+      updatedAt: new Date().toISOString(),
+    };
+    const id = typeof b.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(b.id) ? b.id : "";
+    if (id) {
+      await db.collection("app_messages").doc(id).set(record, { merge: true });
+      return res.json({ ok: true, id });
+    }
+    const ref = await db.collection("app_messages").add({ ...record, createdAt: record.updatedAt });
+    res.json({ ok: true, id: ref.id });
+  } catch (e: any) {
+    console.error("[app-messages] save", e?.message || e);
+    res.status(e?.status || 500).json({ error: e?.status ? e.message : "Something went wrong." });
+  }
+});
+
+app.delete("/api/admin/app-messages/:id", async (req, res) => {
+  try {
+    const { db } = await requireMessageAdmin(req);
+    const id = String(req.params.id || "");
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) return res.status(400).json({ error: "Invalid message." });
+    await db.collection("app_messages").doc(id).delete();
+    res.json({ ok: true });
+  } catch (e: any) {
+    res.status(e?.status || 500).json({ error: e?.status ? e.message : "Something went wrong." });
+  }
+});
+
+const XP_TITLES: Record<string, { label: string; name: string; cost: number; rank: number }> = {
+    cm: { label: "CM", name: "Cookie Master", cost: 5000, rank: 1 },
+    fm: { label: "FM", name: "Fun Master", cost: 15000, rank: 2 },
+    im: { label: "IM", name: "International Master", cost: 25000, rank: 3 },
+    gm: { label: "GM", name: "Grandmaster", cost: 50000, rank: 4 },
+    sgm: { label: "Super GM", name: "Super Grandmaster", cost: 100000, rank: 5 },
+  };
+
+  /** Uses the player's XP to earn a title. Only the server writes title / ownedTitles. */
+  app.post("/api/titles/claim", async (req, res) => {
+    try {
+      const { uid, db } = await requireUser(req);
+      const id = String(req.body?.title || "").trim().toLowerCase();
+      const def = XP_TITLES[id];
+      if (!def) return res.status(400).json({ error: "That title doesn't exist." });
+      const ref = db.collection("play_users").doc(uid);
+      const fail = (msg: string) => { throw Object.assign(new Error(msg), { status: 400 }); };
+      const result = await db.runTransaction(async (t) => {
+        const snap = await t.get(ref);
+        if (!snap.exists) fail("Play once first so your profile is set up, then try again.");
+        const owned: string[] = Array.isArray(snap.get("ownedTitles")) ? snap.get("ownedTitles") : [];
+        if (owned.includes(id)) fail("You've already earned the " + def.name + " title.");
+        const xp = Number(snap.get("points") || 0);
+        if (xp < def.cost) fail("You need " + def.cost.toLocaleString("en-IN") + " XP to earn " + def.name + ". Keep playing!");
+        const newOwned = [...owned, id];
+        const best = newOwned.reduce((a, b) => ((XP_TITLES[b]?.rank || 0) > (XP_TITLES[a]?.rank || 0) ? b : a), newOwned[0]);
+        const newXp = xp - def.cost;
+        t.update(ref, { points: newXp, ownedTitles: newOwned, title: best });
+        t.create(db.collection("play_activities").doc(), {
+          userId: uid, type: "title_earned", title: def.name + " title earned",
+          description: "Used " + def.cost.toLocaleString("en-IN") + " XP to earn " + def.label + ".", points: 0, timestamp: new Date(),
+        });
+        return { title: best, xp: newXp, ownedTitles: newOwned };
+      });
+      res.json({ ok: true, ...result });
+    } catch (e) { referralError(res, e); }
+  });
+  // ===== End XP Titles =====
 
   // API Route: Create Lichess Tournament (Automated Arena)
   app.post("/api/lichess/create-tournament", async (req, res) => {
@@ -1104,6 +1722,9 @@ async function startServer() {
   });
 
   // (XP top-up orders were removed: XP can no longer be bought. It is only earned by playing.)
+  app.post("/api/create-xp-order", (_req, res) => {
+    res.status(410).json({ error: "Buying XP is no longer available. Earn XP by playing puzzles and games!" });
+  });
 
   // API Route: Create Razorpay Order for 15-Minute Puzzle Tournament Entry (₹99)
   app.post("/api/create-puzzle-tournament-order", async (req, res) => {
@@ -1154,6 +1775,9 @@ async function startServer() {
 
   // API Route: Check and trigger XP milestone emails (25K Gold Medal & 50K Trophy)
   app.post("/api/check-milestone-email", async (req, res) => {
+  // Physical-prize milestone emails are switched off (24 Nov 2026): XP now earns virtual titles only.
+  // Kept as a no-op so older app versions and cached pages get a harmless answer.
+  return res.json({ success: true, sent: false, disabled: true });
     try {
       const { 
         userId, 
@@ -2090,6 +2714,8 @@ async function startServer() {
 
   // API Route: Record New Prize Redemption Order (only for the signed-in player themself)
   app.post("/api/shop/redeem", async (req, res) => {
+    // Physical prize redemption is switched off: XP is now used for virtual titles (/api/titles/claim)
+    return res.status(410).json({ error: "Prize redemption has ended. Use your XP to earn titles instead!" });
     try {
       const me = await shopCaller(req);
       const orderData = req.body;
@@ -2776,7 +3402,7 @@ async function startServer() {
                 <div style="background: #ecfdf5; border: 2px solid #10b981; border-radius: 12px; padding: 20px; margin-bottom: 14px;">
                   <div style="color: #047857; font-size: 11px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase;">🎟️ Ranks #2 to #5 Daily</div>
                   <h3 style="color: #065f46; font-size: 18px; margin: 4px 0 6px 0; font-weight: 900;">Flat 30% OFF Course Discount Coupon</h3>
-                  <p style="color: #065f46; font-size: 13px; margin: 0;">Finish in the top 5 to unlock coupon code <strong>CHESSMED30</strong> for flat 30% off all ChessMed personal coaching & group batches!</p>
+                  <p style="color: #065f46; font-size: 13px; margin: 0;">Finish in the top 5 to unlock coupon code <strong>CHESSMED30</strong> for flat 30% off all ChessMed 1-on-1 coaching!</p>
                 </div>
               </div>
 
@@ -2932,9 +3558,123 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath, { dotfiles: "allow" }));
+    // Never serve archives or source files from the public folder (they once held a copy of the source code).
+    app.use((req, res, next) => {
+      if (/\.(zip|rar|7z|tar|gz|env|map|keystore|jks|pem)$/i.test(req.path) || /chessmed-(source|code)/i.test(req.path)) {
+        return res.status(404).send("Not found");
+      }
+      next();
+    });
+    app.use(express.static(distPath, { dotfiles: "allow", index: false }));
+    // ---- SEO: per-page <head> tags, a crawler-visible summary, and real 404s (production only) ----
+    const SITE = "https://chessmed.com";
+    type PageMeta = { title: string; description: string; h1?: string; noindex?: boolean; canonical?: string };
+    const PAGE_META: Record<string, PageMeta> = {
+      "/": { title: "ChessMed Academy | Elite Online Chess Coaching For Kids & Adults", description: "Learn chess with FIDE certified masters. Structured 1-on-1 online chess classes, daily tactical quizzes, weekly Sunday rapid tournaments, and personalized training.", h1: "Online Chess Coaching for Kids & Adults" },
+      "/about": { title: "About ChessMed Academy | FIDE Certified Online Chess Coaching", description: "Learn about ChessMed Academy's 10+ years of chess excellence, global FIDE grandmasters & coaches, and proven methodology for developing junior champions.", h1: "About ChessMed Academy" },
+      "/foundation": { title: "Beginner Chess Classes for Kids Ages 5-8 | Foundation Program | ChessMed", description: "Introduce your young child to chess with ChessMed's Foundation program. 1-on-1 gamified chess lessons fostering focus, cognitive reasoning, and pattern recognition.", h1: "Beginner Chess Classes for Kids Ages 5-8" },
+      "/online-chess-classes-for-kids": { title: "Online Chess Classes for Kids | 1-on-1 Live Coaching | ChessMed Academy", description: "Live 1-on-1 online chess classes for kids from age 5. Beginner to advanced, flexible timings around school, from ₹3,200/month. Book a free 30-minute trial class.", h1: "Online Chess Classes for Kids" },
+      "/privacy-policy": { title: "Privacy Policy | ChessMed Academy", description: "How ChessMed Academy collects, uses and protects personal information, including children's data, on chessmed.com and the ChessMed app.", h1: "Privacy Policy" },
+      "/delete-account": { title: "Delete Your Account | ChessMed Academy", description: "How to delete your ChessMed account and the data linked to it, from the website or the ChessMed app.", h1: "Delete Your ChessMed Account" },
+      "/rewards-rules": { title: "XP Rewards Rules | ChessMed Academy", description: "How ChessMed XP is earned and used to earn virtual titles like CM, FM, IM, GM and Super GM. XP cannot be bought.", h1: "XP Rewards Rules" },
+      "/pricing": { title: "Chess Coaching Fees & Plans | 1-on-1 Packages | ChessMed Academy", description: "Affordable and transparent online chess coaching fee plans for kids and adults. 1-on-1 personalized sessions, tactical assessments, and grandmaster curriculum.", h1: "Chess Coaching Fees & Plans" },
+      "/book-free-trial": { title: "Book a Free 1-on-1 Chess Demo Class | ChessMed Academy", description: "Book a free 30-minute 1-on-1 chess trial session for your child with our FIDE-rated coaches. Professional skill level assessment and customized learning roadmap.", h1: "Book a Free Chess Trial Class" },
+      "/free-trial": { title: "Book a Free 1-on-1 Chess Demo Class | ChessMed Academy", description: "Book a free 30-minute 1-on-1 chess trial session for your child with our FIDE-rated coaches. Professional skill level assessment and customized learning roadmap.", h1: "Book a Free Chess Trial Class", canonical: "/book-free-trial" },
+      "/student-achievements": { title: "Student Achievements & FIDE Ratings | Hall of Fame | ChessMed", description: "Discover the milestones and tournament victories of ChessMed Academy students. Over 450+ tournament wins, +320 avg ELO gain, and international podium finishes.", h1: "Student Achievements" },
+      "/faq": { title: "Frequently Asked Questions (FAQ) | ChessMed Academy", description: "Find answers to common questions about online chess classes for kids, 1-on-1 coaching, free trial sessions, age recommendations, and platform tools.", h1: "Frequently Asked Questions" },
+      "/contact": { title: "Contact ChessMed Academy | Support & Coach Inquiries", description: "Contact ChessMed Academy support for enrollment inquiries, tournament assistance, and curriculum advice. Available via WhatsApp, Email, and Phone.", h1: "Contact ChessMed Academy" },
+      "/blog": { title: "Chess Strategy, Openings & Training Blog | ChessMed Academy", description: "Read expert articles on chess opening preparation, tournament psychology, tactical calculation, and cognitive benefits of chess for children.", h1: "ChessMed Blog" },
+      "/tournament-registration": { title: "Online Chess Tournament Registration | ChessMed Academy", description: "Register for ChessMed Academy's online chess tournaments for kids and adults, with trophies, medals and certificates for top finishers.", h1: "Online Chess Tournament Registration" },
+      "/play-zone": { title: "Chess Play Zone | Daily Tactical Quiz, Trivia & Global Leaderboard", description: "Test your chess tactics with daily puzzles, chess player guessing games, interactive trivia, and climb the international ChessMed global leaderboard.", h1: "Chess Play Zone" },
+      "/play-zone/puzzles": { title: "Tactical Chess Puzzles | ChessMed", description: "Solve tactical chess puzzles with interactive hints, resets, and unlimited practice.", h1: "Tactical Chess Puzzles" },
+      "/play-zone/storm": { title: "Puzzle Storm - Fast-Paced Chess Tactical Sprint | ChessMed", description: "Solve as many tactical chess puzzles as you can in 3 minutes! Beat your high score, build combos, and climb the ChessMed Arena leaderboards.", h1: "Puzzle Storm" },
+      "/storm": { title: "Puzzle Storm - Fast-Paced Chess Tactical Sprint | ChessMed", description: "Solve as many tactical chess puzzles as you can in 3 minutes! Beat your high score, build combos, and climb the ChessMed Arena leaderboards.", h1: "Puzzle Storm", canonical: "/play-zone/storm" },
+      "/play-zone/quiz": { title: "Daily Tactical Chess Quiz | Earn XP & Medals | ChessMed", description: "Challenge yourself with today's daily chess quiz. Solve interactive openings, history, and tactics questions to earn XP and level up your chess ranking.", h1: "Daily Chess Quiz" },
+      "/play-zone/leaderboard": { title: "ChessMed XP Leaderboards | Global & Daily Challenge", description: "Check your live XP rankings on ChessMed. Compete in Global and Daily Challenge leaderboards to rank among all registered chess players and win real physical medals.", h1: "ChessMed Leaderboards" },
+    };
+    // Keep in sync with src/data/blogArticles.ts
+    const BLOG_META: Record<string, PageMeta> = {
+      "best-age-to-start-chess": { title: "What Is the Best Age for a Child to Start Chess? | ChessMed Academy", description: "The best age for kids to start chess, signs of readiness, ideal lesson length for 4 to 10 year olds, and simple ways parents can help a child enjoy learning chess.", h1: "What Is the Best Age for a Child to Start Chess?" },
+      "how-to-get-fide-rating-india": { title: "How to Get Your First FIDE Rating in India (Step-by-Step) | ChessMed Academy", description: "How to get a FIDE rating in India: AICF registration, FIDE ID, choosing rated tournaments, the 5-game rule, the 1400 rating floor and tips for your first rated event.", h1: "How to Get Your First FIDE Rating in India" },
+      "online-vs-offline-chess-classes-for-kids": { title: "Online vs Offline Chess Classes for Kids: Which Is Better? | ChessMed Academy", description: "Online vs offline chess classes for children compared: 1-on-1 attention, cost, travel, coach choice, screen time and how to combine both for the best results.", h1: "Online vs Offline Chess Classes for Kids" },
+      "effective-openings-2026": { title: "The 5 Most Effective Chess Openings for Beginners | ChessMed Academy", description: "The best chess openings for beginners and kids: Italian Game, Scotch, Queen's Gambit, London System and Caro-Kann, with key ideas and common traps to avoid.", h1: "The 5 Most Effective Chess Openings for Beginners" },
+      "chess-cognitive-focus": { title: "Does Chess Improve Focus in Children Aged 5-10? What the Research Says | ChessMed Academy", description: "An honest look at chess and children's concentration: what studies show about chess and academic skills, and the practical habits chess builds in kids aged 5-10.", h1: "Does Chess Improve Focus in Children Aged 5-10?" },
+      "tournament-prep-secrets": { title: "How to Prepare for Your First FIDE-Rated Chess Tournament | ChessMed Academy", description: "A practical guide to your first FIDE-rated chess tournament: registration, scoresheets, touch-move, clock use, phones, food, sleep and handling nerves.", h1: "How to Prepare for Your First FIDE-Rated Chess Tournament" },
+      "psychology-of-patience": { title: "Wait or Strike? The Psychology of Patience in Chess | ChessMed Academy", description: "How patience wins chess games: quiet moves, prophylaxis, a simple blunder-check routine and managing emotions and time during a game.", h1: "Wait or Strike? The Psychology of Patience in Chess" },
+    };
+    // Every route in src/App.tsx. Unknown paths get a real 404 status.
+    const KNOWN_PATHS = new Set([
+      "/", "/about", "/programs", "/personal-coaching", "/group-classes", "/school-programs", "/tournament-training",
+      "/student-achievements", "/testimonials", "/pricing", "/blog", "/contact", "/book-free-trial", "/free-trial", "/faq",
+      "/careers", "/tournament-registration", "/tournament-admin", "/admin", "/tournament/admin", "/certificates", "/foundation",
+      "/puzzle-tournament", "/learn", "/learn/basics", "/play-zone", "/play-zone/basics", "/play-zone/puzzles", "/play-zone/tactics",
+      "/online-chess-classes-for-kids",
+      "/privacy-policy",
+      "/delete-account",
+      "/rewards-rules",
+      "/play-zone/puzzle-tournament", "/play-zone/storm", "/storm", "/play-zone/quiz", "/play-zone/trivia", "/play-zone/guess-player",
+      "/play-zone/coin-rush", "/play-zone/leaderboard", "/play-zone/verify", "/play-zone/admin", "/shop", "/rewards", "/play/shop",
+      "/play-zone/shop", "/play", "/play-zone/arena",
+    ]);
+    const DYNAMIC_PATHS = [/^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/];
+    const NOINDEX_PATHS = [/^\/(tournament-)?admin$/, /^\/tournament\/admin$/, /^\/play-zone\/admin$/, /^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/];
+
+    const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    let indexHtmlCache: string | null = null;
+    const getIndexHtml = () => (indexHtmlCache ??= fs.readFileSync(path.join(distPath, "index.html"), "utf8"));
+
+    const renderHtml = (urlPath: string, meta: PageMeta | undefined, noindex: boolean) => {
+      let html = getIndexHtml();
+      const canonical = SITE + (meta?.canonical ?? urlPath);
+      const setMeta = (attr: string, key: string, value: string) => {
+        const re = new RegExp(`(<meta\\s+${attr}="${key}"\\s+content=")[^"]*(")`, "i");
+        html = html.replace(re, `$1${escapeHtml(value)}$2`);
+      };
+      html = html.replace(/(<link\s+rel="canonical"\s+href=")[^"]*(")/i, `$1${canonical}$2`);
+      setMeta("property", "og:url", canonical);
+      setMeta("property", "twitter:url", canonical);
+      if (meta) {
+        html = html.replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(meta.title)}</title>`);
+        setMeta("name", "description", meta.description);
+        setMeta("property", "og:title", meta.title);
+        setMeta("property", "og:description", meta.description);
+        setMeta("property", "twitter:title", meta.title);
+        setMeta("property", "twitter:description", meta.description);
+        if (meta.h1) {
+          // Plain summary for crawlers; React replaces it as soon as the app loads.
+          html = html.replace(
+            /<div id="root"><\/div>/,
+            `<div id="root"><div style="max-width:760px;margin:0 auto;padding:140px 20px;color:#94a3b8;font-family:system-ui,sans-serif"><h1 style="color:#fff">${escapeHtml(meta.h1)}</h1><p>${escapeHtml(meta.description)}</p></div></div>`
+          );
+        }
+      }
+      if (noindex) {
+        if (/<meta\s+name="robots"/i.test(html)) setMeta("name", "robots", "noindex, nofollow");
+        else html = html.replace("</head>", '<meta name="robots" content="noindex, nofollow" /></head>');
+      }
+      return html;
+    };
+
     app.get("*", (req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+      const urlPath = req.path.replace(/\/+$/, "") || "/";
+      let status = 200;
+      let meta: PageMeta | undefined;
+      if (urlPath.startsWith("/blog/")) {
+        meta = BLOG_META[urlPath.slice("/blog/".length)];
+        if (!meta) status = 404;
+      } else if (PAGE_META[urlPath]) {
+        meta = PAGE_META[urlPath];
+      } else if (!KNOWN_PATHS.has(urlPath) && !DYNAMIC_PATHS.some((r) => r.test(urlPath))) {
+        status = 404;
+      }
+      if (status === 404) meta = { title: "Page not found | ChessMed Academy", description: "This page does not exist." };
+      const noindex = status === 404 || NOINDEX_PATHS.some((r) => r.test(urlPath));
+      try {
+        res.status(status).type("html").send(renderHtml(urlPath, meta, noindex));
+      } catch (err) {
+        console.error("[SEO RENDER ERROR]", err);
+        res.sendFile(path.join(distPath, "index.html"));
+      }
     });
   }
 

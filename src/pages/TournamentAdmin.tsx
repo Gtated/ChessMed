@@ -13,6 +13,7 @@ import EmailBroadcastCenter from '../components/admin/EmailBroadcastCenter';
 import PuzzleTournamentAdminSection from '../components/admin/PuzzleTournamentAdminSection';
 import ShopOrdersAdminSection from '../components/admin/ShopOrdersAdminSection';
 import AnalyticsDashboardSection from '../components/admin/AnalyticsDashboardSection';
+import AppMessagesAdminSection from '../components/admin/AppMessagesAdminSection';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { 
   getInitialTournaments, 
@@ -87,7 +88,7 @@ const isNewEntry = (createdAt: any): boolean => {
 };
 
 export default function TournamentAdmin() {
-  const [activeTab, setActiveTab] = useState<'tournament' | 'puzzle_tournament' | 'leads' | 'email' | 'shop_orders' | 'analytics'>('tournament');
+  const [activeTab, setActiveTab] = useState<'tournament' | 'puzzle_tournament' | 'leads' | 'email' | 'shop_orders' | 'analytics' | 'app_messages'>('tournament');
   const [user, setUser] = useState<any>(null);
   const [quotaNotice, setQuotaNotice] = useState<string | null>(null);
 
@@ -1052,12 +1053,23 @@ export default function TournamentAdmin() {
                 <BarChart3 className="w-3.5 h-3.5" />
                 <span>Traffic & Analytics 📊</span>
               </button>
+
+              <button 
+                onClick={() => { setActiveTab('app_messages'); setSearchQuery(''); }}
+                className={'px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all cursor-pointer flex items-center gap-2 ' + (
+                  activeTab === 'app_messages'
+                    ? 'bg-amber-400 text-slate-950 font-black shadow-lg shadow-amber-400/25'
+                    : 'bg-amber-400/10 text-amber-300 hover:text-white border border-amber-400/20'
+                )}
+              >
+                <span>In-App Messages 📣</span>
+              </button>
             </div>
           </div>
           
           {/* Quick Action Tools */}
           <div className="flex gap-2.5 flex-wrap items-center">
-            {activeTab !== 'email' && activeTab !== 'shop_orders' && activeTab !== 'analytics' && (
+            {activeTab !== 'email' && activeTab !== 'shop_orders' && activeTab !== 'analytics' && activeTab !== 'app_messages' && (
               <>
                 <button 
                   onClick={handleRefresh}
@@ -1135,6 +1147,8 @@ export default function TournamentAdmin() {
           <ShopOrdersAdminSection />
         ) : activeTab === 'analytics' ? (
           <AnalyticsDashboardSection />
+        ) : activeTab === 'app_messages' ? (
+          <AppMessagesAdminSection />
         ) : (
           <>
             {/* Purge Notice Banner */}

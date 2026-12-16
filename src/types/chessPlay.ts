@@ -111,6 +111,14 @@ export interface BadgeDefinition {
 
 export const CHESS_BADGES: BadgeDefinition[] = [
   {
+    id: 'daily_champion',
+    title: 'Daily Champion',
+    description: 'Earned the most XP of everyone in a day!',
+    icon: 'Trophy',
+    rarity: 'legendary',
+    color: 'from-amber-400 to-yellow-600',
+  },
+  {
     id: 'first_win',
     title: 'First Step',
     description: 'Answered your first Daily Quiz correctly!',

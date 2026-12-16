@@ -52,6 +52,7 @@ import { Download, Edit3, ShieldCheck, Phone, MapPin, Save, Loader2 } from 'luci
 import { PWAInstallButton } from '../../components/PWAInstallButton';
 import { publicOrigin } from '../../lib/devicePlatform';
 import { cleanPhone, phoneError as checkPhone, phoneMaxLen, storedPhone } from '../../lib/phone';
+import { XP_TITLES, TitleBadge } from '../../components/TitleBadge';
 import GameEntryConfirmationModal, { GAME_XP_FEES, GameEntryFeeConfig } from '../../components/GameEntryConfirmationModal';
 
 export default function PlayZoneHome() {
@@ -145,7 +146,7 @@ export default function PlayZoneHome() {
   // Highlight prizes modal on first enter
   useEffect(() => {
     const hasSeen = localStorage.getItem('chessmed_seen_prizes');
-    if (!hasSeen) {
+    if (false && !hasSeen) { // prize tiers popup retired (XP titles now)
       setPrizesModalOpen(true);
       localStorage.setItem('chessmed_seen_prizes', 'true');
     }
@@ -154,7 +155,7 @@ export default function PlayZoneHome() {
   // Automatically check/trigger milestone emails when points change or load
   const checkedMilestonesRef = useRef<boolean>(false);
   useEffect(() => {
-    if (user && userProfile && userProfile.points >= 25000 && !checkedMilestonesRef.current) {
+    if (false && user && userProfile && userProfile.points >= 25000 && !checkedMilestonesRef.current) {
       if ((userProfile.points >= 50000 && !userProfile.notified50k) || (userProfile.points >= 25000 && userProfile.points < 50000 && !userProfile.notified25k)) {
         checkedMilestonesRef.current = true;
         checkXpMilestones(user.uid);
@@ -268,8 +269,8 @@ export default function PlayZoneHome() {
       await updateUserProfile(user.uid, { 
         fullName: fullNameInput.trim(),
         phone: phoneInput.trim(),
-        countryCode: countryCodeInput.trim(),
-        shippingAddress: shippingAddressInput.trim()
+        countryCode: countryCodeInput.trim()
+        // shippingAddress is no longer collected (no physical prizes); saved ones are kept
       });
       setUpdatingSuccess(true);
       setTimeout(() => setUpdatingSuccess(false), 3000);
@@ -286,11 +287,12 @@ export default function PlayZoneHome() {
     ? leaderboardPreview.findIndex(p => p.uid === user?.uid) + 1 
     : '-';
 
-  // 25K Physical Prize Milestone Progress
+  // Progress towards the next XP title (no physical prizes)
   const currentPoints = userProfile?.points || 0;
-  const nextMilestone = Math.max(25000, Math.ceil((currentPoints + 1) / 25000) * 25000);
-  const prevMilestone = nextMilestone - 25000;
-  const prizeProgressPct = Math.min(100, Math.max(8, Math.round(((currentPoints - prevMilestone) / 25000) * 100)));
+  const nextTitleDef = XP_TITLES.find(t => !(userProfile?.ownedTitles || []).includes(t.id)) || XP_TITLES[XP_TITLES.length - 1];
+  const nextMilestone = nextTitleDef.cost;
+  const prevMilestone = 0;
+  const prizeProgressPct = Math.min(100, Math.max(8, Math.round((currentPoints / nextMilestone) * 100)));
 
   return (
     <div className="min-h-screen bg-slate-950 text-white pt-3 md:pt-10 pb-28 relative overflow-hidden">
@@ -327,7 +329,7 @@ export default function PlayZoneHome() {
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-sm font-black text-white truncate leading-tight">
-                    {userProfile?.fullName?.split(' ')[0] || userProfile?.username || 'Player'}
+                    <TitleBadge title={userProfile?.title} />{userProfile?.fullName?.split(' ')[0] || userProfile?.username || 'Player'}
                   </h4>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-md bg-orange-500/15 border border-orange-500/30 text-[9px] font-black text-orange-400">
@@ -358,9 +360,9 @@ export default function PlayZoneHome() {
                 <>
                   <button
                     type="button"
-                    onClick={() => setPrizesModalOpen(true)}
+                    onClick={() => navigate('/rewards')}
                     className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-gradient-to-r from-amber-500/15 via-yellow-500/10 to-amber-500/15 border border-amber-500/40 text-amber-300 shadow-sm active:scale-95 transition-all"
-                    title="View 25K Prize Tiers"
+                    title="See XP Titles"
                   >
                     <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400 shrink-0" />
                     <span className="text-xs font-black tracking-tight">{currentPoints.toLocaleString()}</span>
@@ -394,7 +396,7 @@ export default function PlayZoneHome() {
         {/* MOBILE COMPACT PRIZE PROGRESS CARD (Mobile Only)         */}
         {/* ======================================================== */}
         <div 
-          onClick={() => setPrizesModalOpen(true)}
+          onClick={() => navigate('/rewards')}
           className="md:hidden mb-4 p-3 rounded-2xl bg-gradient-to-r from-slate-900/95 via-amber-950/20 to-slate-900/95 border border-amber-500/30 flex items-center justify-between gap-3 shadow-lg shadow-black/30 active:scale-[0.99] transition-transform cursor-pointer"
         >
           <div className="flex items-center gap-2.5 min-w-0">
@@ -403,7 +405,7 @@ export default function PlayZoneHome() {
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[10px] font-black uppercase text-amber-400">
-                <span>Physical Prize Goal</span>
+                <span>Next Title: {nextTitleDef.name}</span>
                 <span className="text-[9px] text-slate-400 font-mono font-bold">({currentPoints.toLocaleString()} / {nextMilestone.toLocaleString()} XP)</span>
               </div>
               <div className="w-40 sm:w-52 bg-slate-950 h-2 rounded-full overflow-hidden border border-slate-800 mt-1">
@@ -415,7 +417,7 @@ export default function PlayZoneHome() {
             </div>
           </div>
           <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 bg-amber-500/10 px-2 py-1 rounded-lg border border-amber-500/20 shrink-0">
-            Prizes &rarr;
+            Titles &rarr;
           </span>
         </div>
 
@@ -499,7 +501,7 @@ export default function PlayZoneHome() {
             )}
           </div>
 
-          {/* Physical Prizes Promo Banner */}
+          {/* XP Titles Promo Banner */}
           <div className="mb-8 p-5 rounded-3xl border border-amber-500/30 bg-gradient-to-r from-slate-900 via-amber-950/10 to-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 relative overflow-hidden group">
             <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 w-64 h-64 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
             <div className="flex items-center gap-4">
@@ -512,23 +514,23 @@ export default function PlayZoneHome() {
                     🎁 3,000 Starter XP
                   </span>
                   <span className="text-[10px] font-black uppercase text-green-400 bg-green-500/15 px-2.5 py-0.5 rounded-full border border-green-500/30">
-                    🏆 Prizes Every 25,000 XP
+                    👑 Earn XP Titles
                   </span>
                 </div>
                 <h4 className="text-lg font-display font-black text-white uppercase italic tracking-tight flex items-center gap-2 mt-1">
-                  Win Exclusive Physical Trophies & Medals!
+                  Earn titles like CM, FM, IM, GM and Super GM!
                 </h4>
                 <p className="text-slate-400 text-xs font-semibold leading-relaxed max-w-lg mt-0.5">
-                  Every user starts with 3,000 XP. Pay entry fees to play arena games, win more XP for victories, and unlock continuous physical prize tiers after each 25,000 XP! (Prizes decided by Admin).
+                  Every user starts with 3,000 XP. Solve puzzles, win games and keep your streak to earn more, then use your XP to earn a title that shows before your name everywhere on ChessMed.
                 </p>
               </div>
             </div>
             <button 
               type="button"
-              onClick={() => setPrizesModalOpen(true)}
+              onClick={() => navigate('/rewards')}
               className="w-full sm:w-auto bg-amber-500 hover:bg-amber-405 text-slate-950 font-black text-xs uppercase tracking-widest px-6 py-3 rounded-xl shadow-lg shadow-amber-500/20 transition-all hover:scale-105 active:scale-95 cursor-pointer flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              🏆 View 25K Prize Tiers
+              👑 See XP Titles
             </button>
           </div>
         </div>
@@ -667,7 +669,7 @@ export default function PlayZoneHome() {
                             #{idx + 1}
                           </span>
                           <img src={player.photoURL} alt={player.username} className="w-8 h-8 rounded-lg bg-slate-800 object-cover" />
-                          <span className="text-sm font-black text-slate-200">{player.username}</span>
+                          <span className="text-sm font-black text-slate-200"><TitleBadge title={player.title} />{player.username}</span>
                         </div>
                         <div className="flex items-center gap-1">
                           <span className="text-xs font-black text-green-400">{player.points}</span>
@@ -698,7 +700,7 @@ export default function PlayZoneHome() {
                 />
                 <div>
                   <h3 className="text-2xl font-display font-black uppercase text-white tracking-tight">
-                    {userProfile?.fullName || userProfile?.username || 'Chess Competitor'}
+                    <TitleBadge title={userProfile?.title} />{userProfile?.fullName || userProfile?.username || 'Chess Competitor'}
                   </h3>
                   <div className="flex flex-wrap justify-center sm:justify-start items-center gap-2 mt-1">
                     <span className="text-[10px] bg-slate-950 px-2.5 py-1 rounded-full font-black text-slate-400 uppercase tracking-widest border border-slate-900">
@@ -778,13 +780,13 @@ export default function PlayZoneHome() {
 
               {/* Stat 02: XP Points */}
               <div 
-                onClick={() => setPrizesModalOpen(true)}
+                onClick={() => navigate('/rewards')}
                 className="glass-card p-6 border-slate-800 rounded-2xl bg-gradient-to-tr from-slate-900 via-slate-900 to-green-950/10 flex flex-col justify-between cursor-pointer hover:border-amber-500/30 hover:scale-[1.02] transition-all group"
               >
                 <div className="flex items-center justify-between w-full">
                   <div>
                     <div className="text-xs font-black text-slate-500 uppercase tracking-widest flex items-center gap-1">
-                      Total XP <span className="text-[10px] text-amber-400 font-bold group-hover:underline">(25K Prizes)</span>
+                      Total XP <span className="text-[10px] text-amber-400 font-bold group-hover:underline">(Titles)</span>
                     </div>
                     <div className="text-4xl font-display font-black text-white italic mt-1 flex items-baseline gap-1">
                       {userProfile?.points || 0}
@@ -800,14 +802,14 @@ export default function PlayZoneHome() {
                 <div className="mt-4">
                   {(() => {
                     const currentPts = userProfile?.points || 0;
-                    const nextTarget = Math.max(25000, Math.ceil((currentPts + 1) / 25000) * 25000);
-                    const prevMilestone = nextTarget - 25000;
-                    const progressPct = Math.min(100, Math.max(0, ((currentPts - prevMilestone) / 25000) * 100));
+                    const nextTarget = (XP_TITLES.find(t => !(userProfile?.ownedTitles || []).includes(t.id)) || XP_TITLES[XP_TITLES.length - 1]).cost;
+                    const prevMilestone = 0;
+                    const progressPct = Math.min(100, Math.max(0, (currentPts / nextTarget) * 100));
 
                     return (
                       <>
                         <div className="text-slate-400 text-[10px] font-semibold flex justify-between">
-                          <span>Next Prize Goal ({nextTarget / 1000}k)</span>
+                          <span>Next Title ({nextTarget / 1000}k XP)</span>
                           <span className="text-amber-400 font-bold">{currentPts} / {nextTarget} XP</span>
                         </div>
                         <div className="w-full bg-slate-950 h-1.5 rounded-full mt-1.5 overflow-hidden border border-slate-900">
@@ -927,7 +929,7 @@ export default function PlayZoneHome() {
                 }`}
               >
                 <MapPin className="w-3.5 h-3.5" />
-                <span>Dispatch Info</span>
+                <span>My Profile</span>
               </button>
             </div>
 
@@ -1022,7 +1024,7 @@ export default function PlayZoneHome() {
                   </div>
                   <h3 className="text-xl font-display font-black text-white italic uppercase mb-2">ChessMed Puzzle Arena</h3>
                   <p className="text-slate-400 text-xs font-medium leading-relaxed max-w-md">
-                    Solve tactical positions to gain XP, climb the leaderboard, and unlock real cash & course prizes. Beware: incorrect moves deduct -10 XP!
+                    Solve tactical positions to gain XP, climb the leaderboard, and earn XP titles. Beware: incorrect moves deduct -10 XP!
                   </p>
                   <div className="flex items-center gap-3 mt-5 text-[9px] font-black text-slate-500 uppercase tracking-widest">
                     <span className="text-amber-400 font-bold">200 XP Fee</span>
@@ -1429,7 +1431,7 @@ export default function PlayZoneHome() {
                               ? 'border-amber-400/50 bg-gradient-to-tr ' + badge.color + ' text-white shadow-md' 
                               : 'bg-slate-850 border-slate-800 text-slate-500'
                           }`}>
-                            <Award className="w-5 h-5" />
+                            {badge.icon === 'Trophy' ? <Trophy className="w-5 h-5" /> : <Award className="w-5 h-5" />}
                           </div>
                           <h4 className="font-black text-xs text-white uppercase tracking-tight truncate">{badge.title}</h4>
                           <span className="inline-block text-[9px] text-amber-400/90 font-black tracking-widest uppercase my-1">
@@ -1514,10 +1516,10 @@ export default function PlayZoneHome() {
                 <div className="glass-card p-6 sm:p-8 border-slate-800 rounded-3xl bg-slate-900/20 space-y-6">
               <div>
                 <h3 className="font-display font-black uppercase italic text-xl flex items-center gap-2 text-amber-400">
-                  <Trophy className="w-5 h-5 animate-bounce text-amber-400" /> Reward Dispatch Address & Profile
+                  <Trophy className="w-5 h-5 animate-bounce text-amber-400" /> My Profile
                 </h3>
                 <p className="text-slate-400 text-xs font-semibold mt-1">
-                  Ensure your formal name, contact phone number, and physical shipping address are kept up-to-date. This makes it effortless for our team to package and dispatch physical medals or trophies to your exact location!
+                  Keep your name and contact number up to date so our coaches can reach you about classes and tournaments.
                 </p>
               </div>
 
@@ -1562,19 +1564,6 @@ export default function PlayZoneHome() {
                       className="flex-1 rounded-xl border border-slate-850 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-purple-500"
                     />
                   </div>
-                </div>
-
-                {/* Shipping Location Address */}
-                <div className="md:col-span-4 space-y-1.5">
-                  <label className="block text-[10px] font-black uppercase text-slate-500 tracking-wider font-semibold">Physical Dispatch Address</label>
-                  <input 
-                    type="text"
-                    required
-                    placeholder="e.g. Flat/House, Layout, Landmark, City, Pincode"
-                    value={shippingAddressInput}
-                    onChange={(e) => setShippingAddressInput(e.target.value)}
-                    className="w-full rounded-xl border border-slate-850 bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white focus:outline-none focus:border-purple-500"
-                  />
                 </div>
 
                 {/* Submit button */}

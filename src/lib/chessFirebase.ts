@@ -11,7 +11,8 @@ import {
   orderBy, 
   limit, 
   serverTimestamp,
-  Timestamp
+  Timestamp,
+  arrayUnion
 } from 'firebase/firestore';
 import { db, auth, handleFirestoreError, OperationType, authedFetch } from './firebase';
 import { 
@@ -295,6 +296,10 @@ export async function getOrCreateUserProfile(user: {
 
 // Update User Profile Fields Safely
 export async function updateUserProfile(userId: string, updates: Partial<UserProfile>): Promise<void> {
+  // XP titles are written only by the server, so never send them from the browser
+  updates = { ...updates };
+  delete (updates as any).title;
+  delete (updates as any).ownedTitles;
   const userRef = doc(db, 'play_users', userId);
   
   // Optimistically cache locally
@@ -306,14 +311,21 @@ export async function updateUserProfile(userId: string, updates: Partial<UserPro
 
   try {
     try {
-      await updateDoc(userRef, {
-        ...updates,
-      });
+      // Badges are only ever added, never removed: arrayUnion keeps badges the server gave
+      // (e.g. daily_champion) even when this browser's copy of the profile is out of date.
+      const toWrite: any = { ...updates };
+      if (Array.isArray(toWrite.badges)) {
+        if (toWrite.badges.length) toWrite.badges = arrayUnion(...toWrite.badges);
+        else delete toWrite.badges;
+      }
+      await updateDoc(userRef, toWrite);
     } catch (updateErr: any) {
       const errStr = updateErr instanceof Error ? updateErr.message : String(updateErr);
       if (errStr.includes('No document to update') || errStr.includes('not-found') || errStr.includes('NOT_FOUND')) {
         // Document does not exist in Firestore yet! Create or merge it with cached profile
-        const fullProfile = { ...(cached || {}), ...updates, uid: userId };
+        const fullProfile: any = { ...(cached || {}), ...updates, uid: userId };
+        delete fullProfile.title;
+        delete fullProfile.ownedTitles;
         await setDoc(userRef, fullProfile, { merge: true });
       } else {
         throw updateErr;
@@ -1602,7 +1614,7 @@ function getStudentDedupeKey(p: UserProfile): string {
 // Helper to merge all registered users for global and daily rankings strictly by XP
 export function mergeWithMockLegends(
   realUsers: UserProfile[],
-  metric: 'daily' | 'global',
+  metric: 'daily' | 'global' | 'streak',
   limitCount?: number
 ): UserProfile[] {
   const todayStr = getIstTodayStr();
@@ -1708,6 +1720,16 @@ export function mergeWithMockLegends(
     // NEVER inject yesterday's seed points or fake contenders
     const winners = dailyContenders.slice(0, limitCount || 5);
     return winners;
+  } else if (metric === 'streak') {
+    // Streaks: only ACTIVE streaks (played today or yesterday IST), longest first; ties broken by XP
+    let yesterdayStr = '';
+    try {
+      yesterdayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' })
+        .format(new Date(Date.now() - 24 * 60 * 60 * 1000));
+    } catch { /* ignore */ }
+    const streakers = all.filter(p => (p.streak || 0) > 0 && (p.lastXpDate === todayStr || p.lastXpDate === yesterdayStr));
+    streakers.sort((a, b) => ((b.streak || 0) - (a.streak || 0)) || ((b.points || 0) - (a.points || 0)));
+    return limitCount && limitCount > 0 ? streakers.slice(0, limitCount) : streakers;
   } else {
     // Global: ranked strictly by all-time XP points
     all.sort((a, b) => (b.points || 0) - (a.points || 0));
@@ -1719,6 +1741,23 @@ export function mergeWithMockLegends(
 }
 
 // Global and Daily XP leaderboard queries
+/** Players ranked by their current (active) daily streak. */
+export async function getStreakLeaderboard(limitCount?: number): Promise<UserProfile[]> {
+  const cacheKey = `v15_leaderboard_real_users_streak_${getIstTodayStr()}_${limitCount || 'all'}`;
+  const cached = getCachedData<UserProfile[]>(cacheKey, 5 * 60 * 1000);
+  if (cached) return cached;
+  try {
+    const snap = await getDocs(query(collection(db, 'play_users'), limit(1000)));
+    const realUsers = snap.docs.map(doc => doc.data() as UserProfile);
+    const res = mergeWithMockLegends(realUsers, 'streak', limitCount);
+    setCachedData(cacheKey, res);
+    return res;
+  } catch (error) {
+    const stale = getAnyStaleCachedData<UserProfile[]>(cacheKey);
+    return stale || [];
+  }
+}
+
 export async function getGlobalRatingLeaderboard(limitCount?: number): Promise<UserProfile[]> {
   const cacheKey = `v15_leaderboard_real_users_rating_global_${limitCount || 'all'}`;
   const cached = getCachedData<UserProfile[]>(cacheKey);

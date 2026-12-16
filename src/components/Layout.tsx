@@ -14,14 +14,16 @@ export default function Layout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const isHome = pathname === '/';
-  const isPlayZone = pathname.startsWith('/play-zone') || pathname.startsWith('/play') || pathname === '/shop' || pathname === '/rewards';
+  const isPlayZone =
+    pathname.startsWith('/play-zone') ||
+    pathname.startsWith('/play') ||
+    pathname === '/shop' ||
+    pathname === '/rewards';
 
-  // Initialize native status bar & splash screen
   useEffect(() => {
     initNativeAppPlugins();
   }, []);
 
-  // When launched from mobile app icon (Capacitor or standalone PWA), open straight to Play Zone
   useEffect(() => {
     if (isHome && isStandaloneApp()) {
       navigate('/play-zone', { replace: true });
@@ -33,14 +35,14 @@ export default function Layout() {
   }, [pathname]);
 
   return (
-    <div className={`flex flex-col min-h-screen ${isPlayZone ? 'bg-slate-950 pb-16 md:pb-0' : ''}`}>
+    <div
+      className={`flex flex-col min-h-screen overflow-x-clip ${
+        isPlayZone ? 'bg-slate-950 pb-16 md:pb-0' : 'bg-[#0b1220] text-[#e2e8f0]'
+      }`}
+    >
       {!isPlayZone && isHome && <PromotionBanner />}
-      {!isPlayZone && (
-        <div className={isHome ? 'relative' : ''}>
-          <Navbar bannerActive={isHome} />
-        </div>
-      )}
-      <main className={`flex-grow ${!isPlayZone && isHome ? 'pt-[52px]' : ''}`}>
+      {!isPlayZone && <Navbar bannerActive={isHome} />}
+      <main className="flex-grow">
         <AnimatePresence>
           <motion.div
             key={pathname}
@@ -62,4 +64,3 @@ export default function Layout() {
     </div>
   );
 }
-

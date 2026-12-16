@@ -13,7 +13,7 @@ export interface SEOProps {
 }
 
 const DEFAULT_TITLE = 'ChessMed Academy | Elite Online Chess Coaching & Grandmaster Training';
-const DEFAULT_DESCRIPTION = 'Master chess with ChessMed Academy. FIDE-certified coaches, interactive 1-on-1 and group classes for kids and adults, weekly tournaments with cash prizes, daily puzzles, and personalized curriculum.';
+const DEFAULT_DESCRIPTION = 'Master chess with ChessMed Academy. FIDE-certified coaches, interactive 1-on-1 classes for kids and adults, weekly tournaments with cash prizes, daily puzzles, and personalized curriculum.';
 const DEFAULT_KEYWORDS = 'online chess coaching, best chess classes for kids, learn chess online, chess grandmaster training, FIDE rated chess coaches, online chess tournaments, chess classes India, chess coaching USA';
 const BASE_URL = 'https://chessmed.com';
 const DEFAULT_OG_IMAGE = 'https://chessmed.com/og-image.jpg';

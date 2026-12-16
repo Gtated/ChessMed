@@ -2,47 +2,12 @@ import { motion } from 'motion/react';
 import { Calendar, User, ArrowRight, Search, Tag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SEO from '../components/SEO';
+import { BLOG_ARTICLES } from '../data/blogArticles';
 
 const categories = ["All", "Strategy", "Parenting", "Tournaments", "Beginners", "Psychology"];
 
-const posts = [
-  {
-    title: "The 5 Most Effective Openings for Beginners in 2026",
-    excerpt: "Master these foundational patterns to secure an advantage from move one. We break down the theory and the traps.",
-    author: "GM Mikhail Volkov",
-    date: "May 12, 2026",
-    category: "Strategy",
-    image: "https://images.unsplash.com/photo-1529699211952-734e80c4d42b?auto=format&fit=crop&q=80&w=600",
-    slug: "effective-openings-2026"
-  },
-  {
-    title: "How Chess Improves Cognitive Focus in Children Aged 5-10",
-    excerpt: "New clinical studies show a direct correlation between chess training and executive function. Why it matters for school performance.",
-    author: "Dr. Elena Chen",
-    date: "May 8, 2026",
-    category: "Parenting",
-    image: "https://images.unsplash.com/photo-1586165368502-1bad197a6461?auto=format&fit=crop&q=80&w=600",
-    slug: "chess-cognitive-focus"
-  },
-  {
-    title: "Preparation Secrets for Your First FIDE Rated Tournament",
-    excerpt: "Beyond the board: What to eat, how to sleep, and how to handle the psychological pressure of a clock.",
-    author: "IM Sarah Jenkins",
-    date: "May 5, 2026",
-    category: "Tournaments",
-    image: "https://images.unsplash.com/photo-1611195974226-a6a9be9dd763?auto=format&fit=crop&q=80&w=600",
-    slug: "tournament-prep-secrets"
-  },
-  {
-    title: "Wait or Strike? The Psychology of Patience on the Board",
-    excerpt: "Analyzing the 'Quiet Move' strategy and why emotional discipline is more important than tactical precision.",
-    author: "Coach David Miller",
-    date: "May 2, 2026",
-    category: "Psychology",
-    image: "https://images.unsplash.com/photo-1511874227301-4965152a466c?auto=format&fit=crop&q=80&w=600",
-    slug: "psychology-of-patience"
-  }
-];
+// Articles live in src/data/blogArticles.ts (also used by the article pages)
+const posts = BLOG_ARTICLES;
 
 export default function Blog() {
   return (

@@ -6,8 +6,10 @@ import SEO from '../../components/SEO';
 import { 
   getGlobalRatingLeaderboard, 
   getDailyXpLeaderboard,
+  getStreakLeaderboard,
   getIstTodayStr
 } from '../../lib/chessFirebase';
+import { TitleBadge } from '../../components/TitleBadge';
 import { UserProfile } from '../../types/chessPlay';
 import { 
   ArrowLeft, 
@@ -29,8 +31,10 @@ import {
 
 export default function LeaderboardSection() {
   const { user } = usePlayAuth();
+  // Only the admin may see players' contact details on the leaderboard
+  const isAdmin = (user?.email?.toLowerCase() === 'ganeshtated431@gmail.com');
   const [boardPlayers, setBoardPlayers] = useState<UserProfile[]>([]);
-  const [activeTab, setActiveTab] = useState<'global' | 'daily'>('global');
+  const [activeTab, setActiveTab] = useState<'global' | 'daily' | 'streak'>('global');
   const [loading, setLoading] = useState(true);
   const [timeLeft, setTimeLeft] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -38,11 +42,11 @@ export default function LeaderboardSection() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   
   // Cache to avoid refetching on rapid tab switches
-  const tabCacheRef = useRef<Partial<Record<'global' | 'daily', UserProfile[]>>>({});
+  const tabCacheRef = useRef<Partial<Record<'global' | 'daily' | 'streak', UserProfile[]>>>({});
   const lastDateKeyRef = useRef<string>(getIstTodayStr());
 
   const handleCopyWinner = (player: UserProfile, rank: number) => {
-    const prize = rank === 1 ? 'Real Physical Medal' : '30% OFF Course Coupon';
+    const prize = rank === 1 ? 'Daily Champion badge' : 'Top 5 finish';
     const text = `Winner: ${player.fullName || player.username}\nRank: #${rank}\nPrize: ${prize}\nEmail: ${player.email || 'N/A'}\nPhone: ${player.phone ? `${player.countryCode || ''}${player.phone}` : 'N/A'}\nAddress: ${player.shippingAddress || 'N/A'}\nToday's XP: ${player.dailyXpEarned || 0} XP`;
     navigator.clipboard.writeText(text);
     setCopiedId(player.uid);
@@ -110,6 +114,8 @@ export default function LeaderboardSection() {
         let list: UserProfile[] = [];
         if (activeTab === 'daily') {
           list = await getDailyXpLeaderboard();
+        } else if (activeTab === 'streak') {
+          list = await getStreakLeaderboard();
         } else {
           list = await getGlobalRatingLeaderboard();
         }
@@ -131,12 +137,16 @@ export default function LeaderboardSection() {
     if (activeTab === 'daily') {
       return player.dailyXpEarned || 0;
     }
+    if (activeTab === 'streak') {
+      return player.streak || 0;
+    }
     // Global
     return player.points || 0;
   };
 
   const getMetricLabel = () => {
     if (activeTab === 'daily') return "Today's XP";
+    if (activeTab === 'streak') return 'Current Streak';
     return "Total XP";
   };
 
@@ -171,8 +181,8 @@ export default function LeaderboardSection() {
     <div className="min-h-screen bg-slate-950 text-white pt-24 pb-24 relative overflow-hidden">
       <SEO
         title="ChessMed XP Leaderboards | Global & Daily Challenge"
-        description="Check your live XP rankings on ChessMed. Compete in Global and Daily Challenge leaderboards to rank among all registered chess players and win real physical medals."
-        keywords="chess leaderboard, global chess rank, daily challenge xp, chess prizes, win medals, registered users xp"
+        description="Check your live XP rankings on ChessMed. Compete in Global and Daily Challenge leaderboards to rank among all registered chess players and earn the Daily Champion badge."
+        keywords="chess leaderboard, global chess rank, daily challenge xp, chess titles, daily champion, registered users xp"
         canonical="/play-zone/leaderboard"
       />
 
@@ -205,7 +215,7 @@ export default function LeaderboardSection() {
 
         {/* 2 Simple Categories: Global Leaderboard & Daily Challenge */}
         <div className="flex justify-center mb-8">
-          <div className="grid grid-cols-2 bg-slate-900 border border-slate-800 p-1.5 rounded-2xl max-w-md w-full shadow-xl">
+          <div className="grid grid-cols-3 bg-slate-900 border border-slate-800 p-1.5 rounded-2xl max-w-lg w-full shadow-xl">
             <button
               onClick={() => setActiveTab('global')}
               className={`py-3 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
@@ -228,6 +238,18 @@ export default function LeaderboardSection() {
             >
               <Zap className="w-4 h-4 shrink-0" />
               <span className="truncate">Daily Challenge</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('streak')}
+              className={`py-3 px-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                activeTab === 'streak'
+                  ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white font-black shadow-lg shadow-orange-500/20 scale-[1.02]'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Flame className="w-4 h-4 shrink-0" />
+              <span className="truncate">Streaks</span>
             </button>
           </div>
         </div>
@@ -253,10 +275,10 @@ export default function LeaderboardSection() {
                     </span>
                   </div>
                   <h3 className="text-xl md:text-2xl font-display font-black text-white uppercase italic tracking-tight">
-                    Daily Challenge: Rank #1 Wins Real Physical Medal!
+                    Daily Challenge: Become the Daily Champion!
                   </h3>
                   <p className="text-slate-350 text-xs font-medium max-w-xl leading-relaxed">
-                    Earn XP today by playing animal bots, solving tactical puzzles, and completing quizzes. Rank #1 at midnight wins a real engraved medal shipped to their door, and ranks 2 to 5 receive a flat 30% course discount coupon!
+                    Earn the most XP today by playing animal bots, solving tactical puzzles, and completing quizzes. #1 earns the Daily Champion badge.
                   </p>
                 </div>
 
@@ -264,16 +286,16 @@ export default function LeaderboardSection() {
                 <div className="flex items-center gap-3 shrink-0">
                   <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-center min-w-[120px]">
                     <div className="text-2xl mb-1">🥇</div>
-                    <div className="text-[10px] font-black uppercase text-amber-400 tracking-wider">Rank #1 Prize</div>
-                    <div className="text-xs font-black text-white uppercase mt-0.5">Real Medal</div>
-                    <div className="text-[9px] text-slate-400 font-semibold">Shipped to Door</div>
+                    <div className="text-[10px] font-black uppercase text-amber-400 tracking-wider">Rank #1</div>
+                    <div className="text-xs font-black text-white uppercase mt-0.5">Champion badge</div>
+                    <div className="text-[9px] text-slate-400 font-semibold">Shown on your profile</div>
                   </div>
 
                   <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center min-w-[130px]">
-                    <div className="text-2xl mb-1">🎟️</div>
-                    <div className="text-[10px] font-black uppercase text-emerald-400 tracking-wider">Ranks #2 - #5</div>
-                    <div className="text-xs font-black text-white uppercase mt-0.5">Flat 30% OFF</div>
-                    <div className="text-[9px] text-emerald-300 font-mono font-bold">Code: CHESSMED30</div>
+                    <div className="text-2xl mb-1">🔥</div>
+                    <div className="text-[10px] font-black uppercase text-emerald-400 tracking-wider">Every day</div>
+                    <div className="text-xs font-black text-white uppercase mt-0.5">New race</div>
+                    <div className="text-[9px] text-emerald-300 font-mono font-bold">Resets at midnight IST</div>
                   </div>
                 </div>
               </div>
@@ -285,7 +307,7 @@ export default function LeaderboardSection() {
                     You are currently <strong>Rank #{currentUserRank}</strong> with <strong>{currentUserObj?.dailyXpEarned || 0} XP</strong> today!
                   </span>
                   <span className="text-[10px] font-mono text-slate-400 font-bold uppercase">
-                    {currentUserRank === 1 ? '🥇 Leading for the Real Medal!' : currentUserRank <= 5 ? '🎟️ Qualified for 30% Coupon!' : 'Play games to break into top 5!'}
+                    {currentUserRank === 1 ? '🥇 On track for the Champion badge!' : currentUserRank <= 5 ? '🔥 So close! Keep earning XP!' : 'Play games to climb the board!'}
                   </span>
                 </div>
               )}
@@ -385,7 +407,7 @@ export default function LeaderboardSection() {
                 </p>
                 <div className="mt-5 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 font-bold max-w-md mx-auto flex items-center justify-center gap-2">
                   <Medal className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>The first player to solve tactical puzzles or complete quizzes today will immediately hold <strong>Rank #1</strong> for the Real Physical Medal!</span>
+                  <span>The first player to solve tactical puzzles or complete quizzes today will immediately hold <strong>Rank #1</strong> and race for the Daily Champion badge!</span>
                 </div>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <Link
@@ -426,7 +448,7 @@ export default function LeaderboardSection() {
                     if (activeTab === 'daily') {
                       prizeTag = (
                         <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2.5 py-1 rounded-full shadow-md mt-2">
-                          <Medal className="w-3.5 h-3.5" /> Real Medal Winner
+                          <Medal className="w-3.5 h-3.5" /> Champion badge
                         </span>
                       );
                     }
@@ -435,22 +457,14 @@ export default function LeaderboardSection() {
                     badgeColor = 'bg-slate-300 text-slate-950';
                     shadowColor = 'shadow-slate-500/5';
                     if (activeTab === 'daily') {
-                      prizeTag = (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 px-2.5 py-1 rounded-full mt-2">
-                          <Tag className="w-3 h-3" /> Flat 30% OFF Coupon
-                        </span>
-                      );
+                      prizeTag = null; // Daily Champion badge goes to #1 only
                     }
                   } else {
                     podiumStyle = 'border-amber-900/40 bg-gradient-to-tr from-slate-900 via-slate-900 to-amber-900/10';
                     badgeColor = 'bg-amber-700 text-white';
                     shadowColor = 'shadow-amber-700/5';
                     if (activeTab === 'daily') {
-                      prizeTag = (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 px-2.5 py-1 rounded-full mt-2">
-                          <Tag className="w-3 h-3" /> Flat 30% OFF Coupon
-                        </span>
-                      );
+                      prizeTag = null; // Daily Champion badge goes to #1 only
                     }
                   }
 
@@ -479,20 +493,20 @@ export default function LeaderboardSection() {
                         />
                         <div>
                           <div className="flex items-center justify-center gap-1.5">
-                            <h3 className="font-display font-black uppercase text-base text-white max-w-[180px] truncate">{player.fullName || player.username}</h3>
+                            <h3 className="font-display font-black uppercase text-base text-white max-w-[180px] truncate"><TitleBadge title={player.title} />{player.fullName || player.username}</h3>
                             {isCurrentUser && (
                               <span className="text-[9px] font-black uppercase bg-green-500/20 text-green-300 border border-green-500/40 px-1.5 py-0.5 rounded-full">
                                 You
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-slate-400 font-semibold">{player.email ? player.email : player.username}</p>
+                          <p className="text-[11px] text-slate-400 font-semibold">{isAdmin && player.email ? player.email : `@${player.username}`}</p>
                         </div>
                         {prizeTag}
-                        {activeTab === 'daily' && player.email && (
+                        {isAdmin && activeTab === 'daily' && player.email && (
                           <div className="mt-3 flex items-center justify-center gap-2">
                             <a
-                              href={`mailto:${player.email}?subject=${encodeURIComponent(`Congratulations on winning ChessMed Daily Challenge (${rank === 1 ? 'Real Medal' : '30% OFF Coupon'})`)}&body=${encodeURIComponent(`Hello ${player.fullName || player.username},\n\nCongratulations on winning Rank #${rank} in today's ChessMed Daily Challenge! Your prize is: ${rank === 1 ? 'Real Physical Medal' : '30% Course Coupon'}.\n\nPlease reply with your shipping address or phone number so we can process your reward.\n\nBest regards,\nChessMed Academy Team`)}`}
+                              href={`mailto:${player.email}?subject=${encodeURIComponent(`Congratulations on winning ChessMed Daily Challenge (${rank === 1 ? 'Daily Champion' : 'Top 5'})`)}&body=${encodeURIComponent(`Hello ${player.fullName || player.username},\n\nCongratulations on winning Rank #${rank} in today's ChessMed Daily Challenge! ${rank === 1 ? 'You are today\'s Daily Champion! The badge is now on your profile.' : 'Great job finishing in the top 5!'}\n\nKeep playing and see you on the leaderboard tomorrow.\n\nBest regards,\nChessMed Academy Team`)}`}
                               className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-[10px] font-black uppercase tracking-wider text-brand-accent border border-slate-700 transition-colors shadow-sm"
                             >
                               <Mail className="w-3 h-3" /> Contact
@@ -522,7 +536,7 @@ export default function LeaderboardSection() {
                         <div>
                           <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest block">{getMetricLabel()}</span>
                           <span className="text-xl font-display font-black text-green-400">
-                            {getPlayerXp(player).toLocaleString()} <span className="text-xs text-green-500 font-bold">XP</span>
+                            {getPlayerXp(player).toLocaleString()}{activeTab === 'streak' ? ' 🔥' : ''} <span className="text-xs text-green-500 font-bold">{activeTab === 'streak' ? 'days' : 'XP'}</span>
                           </span>
                         </div>
                         <div>
@@ -546,7 +560,7 @@ export default function LeaderboardSection() {
                     <Users className="w-4 h-4 text-amber-500" />
                     <span>
                       {activeTab === 'daily'
-                        ? `Daily Prize Winners (Ranks #4 & #5)`
+                        ? `Daily Top Players (Ranks #4 & #5)`
                         : (searchQuery.trim() 
                             ? `Matching Results (${processedList.length})` 
                             : `Standings Rank #4 to #${processedList.length}`)}
@@ -587,15 +601,15 @@ export default function LeaderboardSection() {
                           />
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="font-bold text-slate-200 text-sm">{player.fullName || player.username}</h4>
+                              <h4 className="font-bold text-slate-200 text-sm"><TitleBadge title={player.title} />{player.fullName || player.username}</h4>
                               {isMedalWinner && (
                                 <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full font-bold">
-                                  <Medal className="w-2.5 h-2.5" /> Real Medal
+                                  <Medal className="w-2.5 h-2.5" /> Champion badge
                                 </span>
                               )}
-                              {isCouponWinner && !isMedalWinner && (
+                              {false && isCouponWinner && !isMedalWinner && (
                                 <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-bold">
-                                  <Tag className="w-2.5 h-2.5" /> 30% OFF Coupon
+                                  <Tag className="w-2.5 h-2.5" /> Top 5
                                 </span>
                               )}
                               {isCurrentUser && (
@@ -611,7 +625,7 @@ export default function LeaderboardSection() {
                               </span>
                               <span>•</span>
                               <span>{player.gamesPlayed || 0} games played</span>
-                              {activeTab === 'daily' && player.email && (
+                              {isAdmin && activeTab === 'daily' && player.email && (
                                 <>
                                   <span>•</span>
                                   <span className="lowercase text-slate-400 font-mono">{player.email}</span>
@@ -622,10 +636,10 @@ export default function LeaderboardSection() {
                         </div>
 
                         <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
-                          {activeTab === 'daily' && player.email && (
+                          {isAdmin && activeTab === 'daily' && player.email && (
                             <div className="flex items-center gap-1.5">
                               <a
-                                href={`mailto:${player.email}?subject=${encodeURIComponent(`Congratulations on winning ChessMed Daily Challenge (Rank #${rank})!`)}&body=${encodeURIComponent(`Hello ${player.fullName || player.username},\n\nCongratulations on winning Rank #${rank} in today's ChessMed Daily Challenge! Your prize: 30% Course Coupon.\n\nPlease reply to claim your coupon code.\n\nBest regards,\nChessMed Academy Team`)}`}
+                                href={`mailto:${player.email}?subject=${encodeURIComponent(`Congratulations on winning ChessMed Daily Challenge (Rank #${rank})!`)}&body=${encodeURIComponent(`Hello ${player.fullName || player.username},\n\nCongratulations on winning Rank #${rank} in today's ChessMed Daily Challenge! Great job finishing near the top!\n\nKeep playing and see you on the leaderboard tomorrow.\n\nBest regards,\nChessMed Academy Team`)}`}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-black uppercase text-brand-accent border border-slate-700 transition-colors"
                               >
                                 <Mail className="w-3 h-3" /> Contact
@@ -651,7 +665,7 @@ export default function LeaderboardSection() {
                               {getPlayerXp(player).toLocaleString()}
                             </span>
                             <span className="text-[10px] font-black text-slate-500 uppercase">
-                              XP
+                              {activeTab === 'streak' ? 'Days 🔥' : 'XP'}
                             </span>
                           </div>
                         </div>

@@ -15,13 +15,13 @@ const faqs = [
     category: "General"
   },
   {
-    question: "Are classes one-on-one or in groups?",
-    answer: "We offer both. Our Elite program is strictly 1-on-1 for rapid growth, while our Group Path features batches of 4-6 students for a collaborative and social learning environment.",
+    question: "Are classes one-on-one?",
+    answer: "Yes. All our classes are 1-on-1, so the coach adapts every lesson to your child's pace, personality and level.",
     category: "Programs"
   },
   {
     question: "How long is each session?",
-    answer: "Standard sessions are 60 minutes long. For younger beginners (ages 5-6), we sometimes recommend 45-minute sessions to maintain peak focus.",
+    answer: "Sessions are either 25 minutes (Focus) or 50 minutes (Mastery), with 8 sessions a month. Shorter sessions often suit younger beginners.",
     category: "Programs"
   },
   {
