@@ -1,9 +1,9 @@
 {
-  "version": "1.2.5-live.9",
-  "url": "https://chessmed-app-updates.web.app/bundles/1.2.5-live.9.zip",
-  "checksum": "ca8804a0cc6353205fd3fd4fc819acdfe0206ed4525fdbbf9092e3b78520e8ff",
-  "minNativeVersionCode": 125,
-  "notes": "Certificates: Download to phone storage",
-  "commit": "ab77a1f+uncommitted",
-  "publishedAt": "2026-12-04T11:09:03.428Z"
+  "version": "1.2.6-live.5",
+  "url": "https://chessmed-app-updates.web.app/bundles/1.2.6-live.5.zip",
+  "checksum": "591e38cdc8745cea6313af623b6cd56266109613b32db671540c4904dcd77e94",
+  "minNativeVersionCode": 126,
+  "notes": "Daily streak celebration (tap the flame, freeze ice, 7/14/21/28 milestones, Lion voice EN+HI); lesson stars pop at once with XP; screen kept on in lessons",
+  "commit": "26da7a4+uncommitted",
+  "publishedAt": "2026-12-10T19:19:52.468Z"
 }

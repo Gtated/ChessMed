@@ -5,6 +5,7 @@ import { haptics } from '../../lib/haptics';
 import { Toast } from '../ui';
 import { VoicePackBanner } from '../VoicePackUI';
 import AnimalFace from '../AnimalFace';
+import ChessDoodles from '../ChessDoodles';
 import AnimalBuddy, { type BuddyAttire, type BuddyPose } from '../AnimalBuddy';
 import { BottomSheet } from '../gameUi';
 import { registerBackInterceptor } from '../backButton';
@@ -425,7 +426,9 @@ export default function LearnScreen() {
   );
 
   return (
-    <div className="pb-8" onClick={onRootClick}>
+    <div className="relative pb-8" onClick={onRootClick}>
+      {/* Faint chess doodles behind the whole path (first child: every later child is positioned, so it paints above). */}
+      <ChessDoodles />
       {/* Top row + level banner stay at the top while scrolling (covering the status-bar area too). */}
       <div
         ref={headerRef}

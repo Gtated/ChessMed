@@ -10,6 +10,7 @@
 import type { BotAnimal } from './animalVoices';
 import { NEW_LESSONS } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
 import { MATE1_LESSON } from './lessonMateInOne.ts'; // .ts: the voice script imports these files with plain Node
+import { L67_LESSONS } from './lessonsL6to7.ts'; // .ts: the voice script imports these files with plain Node
 import { STREAK_LINES } from './streakLines.ts';
 
 export type StepType = 'learn' | 'try' | 'quiz' | 'real' | 'boss';
@@ -51,6 +52,11 @@ export interface LessonStep {
   lichessId?: string;
   /** learn: several moves (SAN) the app plays one by one after `say` (~0.8 s apart), e.g. a repetition. */
   demoLine?: string[];
+  /**
+   * Moves (SAN) the app plays one by one (~0.8 s apart) to show what the tactic wins: after the child's correct move
+   * (try / real / boss / practice puzzles; the child only finds the first move), or after `demo` on a learn step.
+   */
+  after?: string[];
   /** learn: a small animation over the board (LessonScreen StepOverlay). */
   overlay?: 'repetition' | 'fiftyMoves' | 'handshake';
   /** practice only: the Hindi bubble text of this puzzle (button questions differ per board). */
@@ -476,6 +482,8 @@ export const LESSONS: Record<string, Lesson> = {
   ...NEW_LESSONS(BEAR_LINES, FOX_LINES),
   // Level 5: Mate in one (Lion, uses LESSON_LINES; lessonMateInOne.ts).
   ...MATE1_LESSON,
+  // Levels 6-7 (Dec 2026): Fork, Pin, Skewer, Discovered attack, Discovered check, Double check (lessonsL6to7.ts).
+  ...L67_LESSONS(BEAR_LINES, FOX_LINES),
 };
 
 /** Lines Lion says in every lesson (feedback). One is picked at random where there are several. */

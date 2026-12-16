@@ -73,7 +73,7 @@ const basicsLesson = (topic: string, title: string, description: string): Course
  * (titleCertificates.ts levelCertId) and /me/certificates?level=<id>. Never rename an id, or earned
  * certificates are lost. Screens must show `title` / `certificate.title`, never the id.
  * That is why (Dec 2026) the old "Level 1" kept its id 'level-1' when it became Level 2, the new pieces level
- * got the id 'level-pieces', and the old coming-soon level kept 'level-2' while it is shown as Level 3 (level-3/4/5 = Levels 4/5/6).
+ * got the id 'level-pieces', and the old coming-soon level kept 'level-2' while it is shown as Level 3 (level-3/4/5/6/7 = Levels 4/5/6/7/8).
  * Lesson ids are storage keys too ('cm_lesson_progress'), so they never change either.
  */
 export const COURSE: CourseLevel[] = [
@@ -159,11 +159,40 @@ export const COURSE: CourseLevel[] = [
   {
     id: 'level-5', // shown as Level 6
     title: 'Level 6',
+    name: 'Double attacks',
+    inOrder: true,
+    lessons: [
+      { id: 'fork', title: 'Fork', teacher: 'fox', description: 'one piece attacks two', route: '/learn/fork', progress: 'lesson' },
+      practiceItem('fork-practice'),
+      { id: 'pin', title: 'Pin', teacher: 'bear', description: "a piece that can't move away", route: '/learn/pin', progress: 'lesson' },
+      practiceItem('pin-practice'),
+      { id: 'skewer', title: 'Skewer', teacher: 'lion', description: 'attack the big piece, win the one behind', route: '/learn/skewer', progress: 'lesson' },
+      practiceItem('skewer-practice'),
+    ],
+    certificate: { title: 'Level 6 Certificate', hint: 'Finish all 3 lessons' },
+  },
+  {
+    id: 'level-6', // shown as Level 7
+    title: 'Level 7',
+    name: 'Hidden attacks',
+    inOrder: true,
+    lessons: [
+      { id: 'discovered-attack', title: 'Discovered attack', teacher: 'fox', description: 'move one, attack with another', route: '/learn/discovered-attack', progress: 'lesson' },
+      practiceItem('discovered-attack-practice'),
+      { id: 'discovered-check', title: 'Discovered check', teacher: 'bear', description: 'uncover a check', route: '/learn/discovered-check', progress: 'lesson' },
+      practiceItem('discovered-check-practice'),
+      { id: 'double-check', title: 'Double check', teacher: 'lion', description: 'two checks at once', route: '/learn/double-check', progress: 'lesson' },
+      practiceItem('double-check-practice'),
+    ],
+    certificate: { title: 'Level 7 Certificate', hint: 'Finish all 3 lessons' },
+  },
+  {
+    id: 'level-7', // shown as Level 8
+    title: 'Level 8',
     comingSoon: true,
     lessons: [],
-    // New plan (Dec 2026). The old topics (Chess notation, Two-Rook ladder, Mate in two, Queen checkmate,
-    // Opening principles) are on hold.
-    topics: ['Fork', 'Pin', 'Skewer'],
+    // The topics that were on hold since the Dec 2026 plan (Levels 6-7 became tactics).
+    topics: ['Chess notation', 'Two-Rook ladder', 'Mate in two', 'Queen checkmate', 'Opening principles'],
   },
 ];
 

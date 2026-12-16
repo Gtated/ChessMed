@@ -20,6 +20,7 @@ import type { BotAnimal } from './animalVoices';
 import type { LessonStep } from './lessonData';
 import { NEW_HINDI_PRACTICE_LINES, NEW_PRACTICES } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
 import { MATE1_HINDI_PRACTICE_LINES, MATE1_PRACTICE } from './lessonMateInOne.ts'; // .ts: the voice script imports these files with plain Node
+import { L67_HINDI_PRACTICE_LINES, L67_PRACTICES } from './lessonsL6to7.ts'; // .ts: the voice script imports these files with plain Node
 
 export interface PracticeLines {
   intro: { id: string; text: string };
@@ -144,6 +145,8 @@ export const PRACTICES: Record<string, Practice> = {
   ...NEW_PRACTICES,
   // Level 5: Mate in one (lessonMateInOne.ts)
   ...MATE1_PRACTICE,
+  // Levels 6-7 (lessonsL6to7.ts)
+  ...L67_PRACTICES,
 };
 
 /** Hindi versions of the practice lines (same ids). Natural Hindi, chess words in English, polite "aap". */
@@ -170,6 +173,7 @@ export const HINDI_PRACTICE_LINES: Record<string, string> = {
   'save-p-retry': 'बस थोड़ा सा और, चालाक दोस्त! आगे बढ़ने के लिए कम से कम आधे सही करने हैं। चलिए, एक बार और!',
   ...NEW_HINDI_PRACTICE_LINES,
   ...MATE1_HINDI_PRACTICE_LINES,
+  ...L67_HINDI_PRACTICE_LINES,
 };
 
 /** The practice that comes right after a lesson, if any. */

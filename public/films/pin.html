@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Professor Bear's Pinned Drawing</title>
+<style>body{margin:0;background:#0b1220;overflow:hidden}text{font-family:"Baloo 2",system-ui,-apple-system,"Noto Sans Devanagari",sans-serif}#play{display:none}.film{position:fixed;inset:0;background:#0b1220}.film svg{width:100%;height:100%}</style>
+</head>
+<body>
+<div class="film">
+    <svg id="sv" viewBox="0 0 360 440" role="img" aria-label="Animated story: Professor Bear pins a drawing so the wind cannot blow it away; then a Bishop pins a Knight to its King">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e3a8a"/><stop offset=".6" stop-color="#7c3aed"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+        <linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#e0f2fe"/></linearGradient>
+        <radialGradient id="glow"><stop offset="0" stop-color="#fde68a" stop-opacity=".95"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="glowG"><stop offset="0" stop-color="#86efac" stop-opacity=".9"/><stop offset="1" stop-color="#86efac" stop-opacity="0"/></radialGradient>
+        <g id="eyes"><circle cx="-6" cy="0" r="4.2" fill="#fff"/><circle cx="6" cy="0" r="4.2" fill="#fff"/><circle class="pup" cx="-5.5" cy=".5" r="2.2" fill="#0f172a"/><circle class="pup" cx="6.5" cy=".5" r="2.2" fill="#0f172a"/></g>
+      </defs>
+      <g id="s1"><rect width="360" height="440" fill="#fef3c7"/><rect y="330" width="360" height="110" fill="#b45309"/>
+        <rect x="30" y="60" width="300" height="190" rx="8" fill="#14532d" stroke="#78350f" stroke-width="10"/>
+        <g id="paper" transform="translate(180 150)"><rect x="-60" y="-50" width="120" height="100" fill="#fff"/><circle cx="-20" cy="-10" r="18" fill="#fbbf24"/><path d="M-50 40 L-10 0 L20 30 L40 10 L58 40Z" fill="#22c55e"/></g>
+        <g id="pinHead" opacity="0" transform="translate(180 104)"><circle r="8" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/></g>
+        <g id="wind" opacity="0"><path d="M340 140 q-30 -10 -60 0 M340 170 q-40 -12 -80 0 M340 200 q-30 -10 -60 0" stroke="#e0f2fe" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+        <g transform="translate(70 380)"><g id="bearB" transform="scale(1.05)"><use href="#bear"/></g></g>
+      </g>
+      <g id="s2" opacity="0"><rect width="360" height="440" fill="#0b1220"/>
+        <g id="cam"><g id="board"></g><g id="kbk" transform="translate(200 82)"><use href="#kingBk"/></g><g transform="translate(200 362)"><use href="#kingW"/></g>
+          <g id="qbk" opacity="0" transform="translate(160 122)"><use href="#queenBk"/></g>
+          <g id="pop" opacity="0" transform="translate(160 122)"><use href="#burst"/></g>
+          <g id="kn" transform="translate(120 162)"><use href="#knightBk"/></g>
+          <g id="bb" transform="translate(240 362)"><use href="#bishopW"/></g>
+          <g id="pl" opacity="0"><line x1="80" y1="196" x2="200" y2="76" stroke="#fbbf24" stroke-width="6" stroke-linecap="round" stroke-dasharray="8 7"/></g>
+          <g id="lock" opacity="0" transform="translate(134 140)"><rect x="-9" y="-4" width="18" height="14" rx="3" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/><path d="M-5 -4 v-5 a5 5 0 0 1 10 0 v5" stroke="#0f172a" stroke-width="2.5" fill="none"/></g>
+        </g>
+      </g>
+      <g id="s9" opacity="0">
+        <rect width="360" height="440" fill="#0b1220"/>
+        <g id="card" transform="translate(180 215)">
+          <rect x="-140" y="-150" width="280" height="312" rx="28" fill="#fff"/>
+<g transform="translate(0 -76)"><rect x="-56" y="-42" width="112" height="84" rx="10" fill="#0b1220"/><g transform="translate(-22 4)"><use href="#knightBk"/></g><g transform="translate(26 -6)"><circle r="9" fill="#dc2626" stroke="#fff" stroke-width="2"/><path d="M0 8 v18" stroke="#e5e7eb" stroke-width="3"/></g></g>
+          <text id="defT" x="0" y="36" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="40" fill="#0f172a"></text>
+          <text id="defS" x="0" y="70" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="18" fill="#475569"></text>
+          <text id="defS2" x="0" y="94" text-anchor="middle" font-family="Baloo 2" font-weight="700" font-size="18" fill="#475569"></text>
+          <g id="play" transform="translate(0 128)"><rect x="-90" y="-22" width="180" height="44" rx="14" fill="#22c55e"/><text id="playT" y="8" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="20" fill="#052e16"></text></g>
+        </g>
+      </g>
+
+      <g id="covers">
+        <g id="cl"><rect width="180" height="440" fill="#1e3a8a"/><rect x="12" y="12" width="156" height="416" rx="10" fill="none" stroke="#fbbf24" stroke-width="3"/></g>
+        <g id="cr"><rect x="180" width="180" height="440" fill="#1e3a8a"/><rect x="192" y="12" width="156" height="416" rx="10" fill="none" stroke="#fbbf24" stroke-width="3"/></g>
+        <text id="coverT" x="180" y="205" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="30" fill="#fde68a">The Tale of</text>
+        <text id="coverT2" x="180" y="250" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="40" fill="#fbbf24">THE PIN</text>
+      </g>
+      <!-- piece symbols (drawn after use, resolved by id) -->
+      <defs>
+        <g id="kingW"><ellipse cx="0" cy="18" rx="19" ry="6" fill="#00000040"/><rect x="-17" y="10" width="34" height="8" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="5" width="28" height="6" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-11 5 L-8 -12 H8 L11 5Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-11" y="-16" width="22" height="5" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-9 -16 L-14 -29 Q0 -33 14 -29 L9 -16Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-2.5" y="-43" width="5" height="14" rx="1" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-7.5" y="-39" width="15" height="5" rx="1" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><g transform="translate(0 -3)"><use href="#eyes"/></g></g>
+        <g id="kingBk"><ellipse cx="0" cy="18" rx="19" ry="6" fill="#00000040"/><rect x="-17" y="10" width="34" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-14" y="5" width="28" height="6" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-11 5 L-8 -12 H8 L11 5Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-11" y="-16" width="22" height="5" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-9 -16 L-14 -29 Q0 -33 14 -29 L9 -16Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-2.5" y="-43" width="5" height="14" rx="1" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-7.5" y="-39" width="15" height="5" rx="1" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><g id="kEyes" transform="translate(0 -3)"><circle cx="-6" cy="0" r="4.2" fill="#fff"/><circle cx="6" cy="0" r="4.2" fill="#fff"/><circle id="kp1" cx="-7" cy=".5" r="2.2" fill="#0f172a"/><circle id="kp2" cx="5" cy=".5" r="2.2" fill="#0f172a"/></g></g>
+        <g id="rookW"><ellipse cx="0" cy="16" rx="16" ry="6" fill="#00000040"/><path d="M-13 14 L-10 -8 H10 L13 14Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><path d="M-13 -8 V-20 H-7 V-15 H-2 V-20 H2 V-15 H7 V-20 H13 V-8Z" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><line x1="10" y1="-20" x2="10" y2="-38" stroke="#78350f" stroke-width="2"/><path d="M10 -38 q10 3 16 0 v9 q-7 3 -16 0z" fill="#ef4444"/><circle cx="-5" cy="1" r="4" fill="#fff"/><circle cx="5" cy="1" r="4" fill="#fff"/><circle cx="-4" cy="1.5" r="2" fill="#0f172a"/><circle cx="6" cy="1.5" r="2" fill="#0f172a"/><g id="lids"><rect x="-10" y="-4" width="20" height="5" fill="#f8fafc"/></g></g>
+        <g id="pawnBk"><ellipse cx="0" cy="14" rx="13" ry="5" fill="#00000040"/><path d="M-11 12 Q-8 -2 -5 -4 H5 Q8 -2 11 12Z" fill="#334155" stroke="#0f172a" stroke-width="2"/><circle cx="0" cy="-10" r="9" fill="#334155" stroke="#0f172a" stroke-width="2"/><circle cx="-3.5" cy="-10" r="3" fill="#fff"/><circle cx="3.5" cy="-10" r="3" fill="#fff"/><circle cx="-3" cy="-10" r="1.5" fill="#0f172a"/><circle cx="4" cy="-10" r="1.5" fill="#0f172a"/><ellipse cx="0" cy="-3" rx="3" ry="2.4" fill="#0f172a"/></g>
+  
+<g id="queenBk"><ellipse cx="0" cy="18" rx="18" ry="6" fill="#00000040"/><rect x="-16" y="10" width="32" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-13" y="5" width="26" height="6" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-10 5 L-7 -12 H7 L10 5Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-10" y="-16" width="20" height="5" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-10 -16 L-15 -32 L-7 -24 L-4 -36 L0 -25 L4 -36 L7 -24 L15 -32 L10 -16Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><circle cx="-15" cy="-33" r="2.6" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><circle cx="-4" cy="-37" r="2.6" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><circle cx="4" cy="-37" r="2.6" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="-33" r="2.6" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><g id="qEyes" transform="translate(0 -3)"><circle cx="-6" cy="0" r="4.2" fill="#fff"/><circle cx="6" cy="0" r="4.2" fill="#fff"/><circle cx="-5" cy="1" r="2.2" fill="#0f172a"/><circle cx="7" cy="1" r="2.2" fill="#0f172a"/><path d="M-10 -4 L-2 -2.5 M10 -4 L2 -2.5" stroke="#f9a8d4" stroke-width="2" stroke-linecap="round"/></g></g><g id="knightW"><ellipse cx="0" cy="18" rx="18" ry="6" fill="#00000040"/><rect x="-16" y="10" width="32" height="8" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-12 10 C-13 0 -6 -6 -4 -12 C-9 -10 -15 -9 -18 -12 C-19 -19 -10 -29 0 -31 L4 -38 L7 -30 C15 -26 17 -10 12 10Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><g id="kwEye"><circle cx="-3" cy="-21" r="4.2" fill="#fff"/><circle cx="-4" cy="-20.5" r="2.2" fill="#0f172a"/></g></g><g id="knightBk"><ellipse cx="0" cy="18" rx="18" ry="6" fill="#00000040"/><rect x="-16" y="10" width="32" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-12 10 C-13 0 -6 -6 -4 -12 C-9 -10 -15 -9 -18 -12 C-19 -19 -10 -29 0 -31 L4 -38 L7 -30 C15 -26 17 -10 12 10Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><g id="kbEye"><circle cx="-3" cy="-21" r="4.2" fill="#fff"/><circle cx="-4" cy="-20.5" r="2.2" fill="#0f172a"/></g></g><g id="rookBk"><ellipse cx="0" cy="16" rx="16" ry="6" fill="#00000040"/><path d="M-13 14 L-10 -8 H10 L13 14Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-13 -8 V-20 H-7 V-15 H-2 V-20 H2 V-15 H7 V-20 H13 V-8Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><g transform="translate(0 2)"><circle cx="-5" cy="0" r="4" fill="#fff"/><circle cx="5" cy="0" r="4" fill="#fff"/><path d="M-10 -6 L-1 -3 M10 -6 L1 -3" stroke="#fca5a5" stroke-width="2"/><circle cx="-4" cy=".5" r="2" fill="#0f172a"/><circle cx="4" cy=".5" r="2" fill="#0f172a"/></g></g><g id="pawnW"><ellipse cx="0" cy="14" rx="13" ry="5" fill="#00000040"/><path d="M-11 12 Q-8 -2 -5 -4 H5 Q8 -2 11 12Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="-10" r="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><circle cx="-3.5" cy="-10" r="3" fill="#fff" stroke="#94a3b8"/><circle cx="3.5" cy="-10" r="3" fill="#fff" stroke="#94a3b8"/><circle cx="-3" cy="-10" r="1.5" fill="#0f172a"/><circle cx="4" cy="-10" r="1.5" fill="#0f172a"/><path d="M-3 -4 q3 2 6 0" stroke="#0f172a" stroke-width="1.5" fill="none"/></g><g id="bear">
+  <ellipse cx="0" cy="62" rx="34" ry="7" fill="#00000040"/>
+  <path d="M-30 60 Q-34 10 -20 0 H20 Q34 10 30 60Z" fill="#1f2937"/>
+  <path d="M-10 0 L0 26 L10 0Z" fill="#f8fafc"/><path d="M-3 4 L3 4 L5 22 L0 28 L-5 22Z" fill="#dc2626"/>
+  <g id="bearArmR"><rect x="22" y="4" width="13" height="36" rx="6.5" fill="#1f2937"/><circle cx="28.5" cy="42" r="7" fill="#92400e"/></g>
+  <g id="bearArmL"><rect x="-35" y="4" width="13" height="36" rx="6.5" fill="#1f2937"/><circle cx="-28.5" cy="42" r="7" fill="#92400e"/></g>
+  <circle cx="-20" cy="-36" r="9" fill="#92400e"/><circle cx="20" cy="-36" r="9" fill="#92400e"/><circle cx="-20" cy="-36" r="4.5" fill="#f59e0b"/><circle cx="20" cy="-36" r="4.5" fill="#f59e0b"/>
+  <circle cx="0" cy="-16" r="26" fill="#92400e"/>
+  <ellipse cx="0" cy="-5" rx="12" ry="9" fill="#fde68a"/><ellipse cx="0" cy="-10" rx="5" ry="3.5" fill="#1f1308"/>
+  <path d="M-5 -2 q5 4 10 0" stroke="#1f1308" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <g><rect x="-20" y="-27" width="16" height="10" rx="3" fill="#0f172a"/><rect x="4" y="-27" width="16" height="10" rx="3" fill="#0f172a"/><path d="M-4 -23 H4" stroke="#0f172a" stroke-width="2.5"/><path d="M-17 -25 l5 0" stroke="#64748b" stroke-width="1.5"/><path d="M7 -25 l5 0" stroke="#64748b" stroke-width="1.5"/></g>
+  <path d="M25 -18 q6 6 2 14 q-3 6 -8 7" stroke="#cbd5e1" stroke-width="1.6" fill="none"/>
+</g><g id="fox">
+  <ellipse cx="0" cy="62" rx="32" ry="7" fill="#00000040"/>
+  <g id="foxTail"><path d="M18 50 Q62 44 58 6 Q54 -10 44 -4 Q50 22 20 36Z" fill="#ea580c"/><path d="M58 6 Q54 -10 44 -4 Q49 6 50 12Z" fill="#fff7ed"/></g>
+  <path d="M-24 60 Q-28 14 -14 6 H14 Q28 14 24 60Z" fill="#f97316"/><path d="M-12 10 Q0 46 12 10Z" fill="#fff7ed"/>
+  <g id="foxArmR"><rect x="16" y="12" width="11" height="30" rx="5.5" fill="#ea580c"/><circle cx="21.5" cy="43" r="6" fill="#1f2937"/></g>
+  <path d="M-26 -22 L-22 -54 L-6 -36Z" fill="#f97316"/><path d="M26 -22 L22 -54 L6 -36Z" fill="#f97316"/>
+  <path d="M-22 -27 L-20 -46 L-11 -35Z" fill="#1f2937"/><path d="M22 -27 L20 -46 L11 -35Z" fill="#1f2937"/>
+  <path d="M-28 -22 Q0 -48 28 -22 Q24 2 0 10 Q-24 2 -28 -22Z" fill="#f97316"/>
+  <path d="M-24 -10 Q-12 -6 0 -6 Q12 -6 24 -10 Q14 6 0 10 Q-14 6 -24 -10Z" fill="#fff7ed"/>
+  <circle cx="0" cy="-3" r="3.6" fill="#1f2937"/>
+  <g id="foxEyeL"><ellipse cx="-10" cy="-18" rx="3.2" ry="4.2" fill="#1f2937"/></g>
+  <g id="foxEyeR"><ellipse cx="10" cy="-18" rx="3.2" ry="4.2" fill="#1f2937"/></g>
+  <path d="M-4 3 q4 3 8 0" stroke="#1f2937" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</g><g id="burst"><path d="M-78 -30 L-60 -48 L-30 -36 L0 -56 L26 -36 L58 -50 L70 -24 L86 -6 L64 10 L72 34 L38 26 L12 46 L-14 26 L-50 36 L-58 12 L-86 2 Z" fill="#fde047" stroke="#0f172a" stroke-width="3" stroke-linejoin="round"/></g><g id="puff" fill="#e2e8f0"><circle cx="-12" cy="0" r="12"/><circle cx="10" cy="-4" r="14"/><circle cx="2" cy="10" r="11"/><circle cx="-4" cy="-12" r="9"/></g><g id="bishopW"><ellipse cx="0" cy="18" rx="17" ry="6" fill="#00000040"/><rect x="-15" y="10" width="30" height="8" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-12" y="5" width="24" height="6" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-9 5 L-6 -10 H6 L9 5Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M0 -36 C-13 -26 -13 -15 -8 -10 H8 C13 -15 13 -26 0 -36Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="-38" r="3.2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M3 -30 L-4 -20" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/><g transform="translate(0 -2) scale(.85)"><use href="#eyes"/></g></g><g id="bishopBk"><ellipse cx="0" cy="18" rx="17" ry="6" fill="#00000040"/><rect x="-15" y="10" width="30" height="8" rx="3" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><rect x="-12" y="5" width="24" height="6" rx="2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M-9 5 L-6 -10 H6 L9 5Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M0 -36 C-13 -26 -13 -15 -8 -10 H8 C13 -15 13 -26 0 -36Z" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="-38" r="3.2" fill="#334155" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/><path d="M3 -30 L-4 -20" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/><g transform="translate(0 -2) scale(.85)"><use href="#eyes"/></g></g><g id="queenW"><ellipse cx="0" cy="18" rx="18" ry="6" fill="#00000040"/><rect x="-16" y="10" width="32" height="8" rx="3" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-13" y="5" width="26" height="6" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-10 5 L-7 -12 H7 L10 5Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><rect x="-10" y="-16" width="20" height="5" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><path d="M-10 -16 L-15 -32 L-7 -24 L-4 -36 L0 -25 L4 -36 L7 -24 L15 -32 L10 -16Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><circle cx="-15" cy="-33" r="2.6" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><circle cx="-4" cy="-37" r="2.6" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><circle cx="4" cy="-37" r="2.6" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><circle cx="15" cy="-33" r="2.6" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/><g id="qEyesW" transform="translate(0 -3)"><circle cx="-6" cy="0" r="4.2" fill="#fff"/><circle cx="6" cy="0" r="4.2" fill="#fff"/><circle cx="-5" cy="1" r="2.2" fill="#0f172a"/><circle cx="7" cy="1" r="2.2" fill="#0f172a"/><path d="M-10 -4 L-2 -2.5 M10 -4 L2 -2.5" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></g></g><g id="coin"><circle r="13" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/><circle r="8.5" fill="none" stroke="#fde68a" stroke-width="1.6"/></g><g id="spark"><path d="M0 -9 L2.5 -2.5 L9 0 L2.5 2.5 L0 9 L-2.5 2.5 L-9 0 L-2.5 -2.5Z" fill="#fde68a"/></g><g id="heart"><path d="M0 8 C-14 -2 -10 -14 0 -7 C10 -14 14 -2 0 8Z" fill="#f43f5e"/></g><g id="xMark"><path d="M-12 -12 L12 12 M12 -12 L-12 12" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/></g><g id="sweat"><path d="M0 -6 q4 7 0 10 q-4 -3 0 -10z" fill="#7dd3fc"/></g><g id="hand"><circle r="9" fill="#fde68a" stroke="#b45309" stroke-width="2"/></g>
+      </defs>
+    </svg>
+</div>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg',$=id=>document.getElementById(id);
+const mk=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent&&parent.appendChild(e);return e};
+const bdEl=$('board');if(bdEl){for(let r=0;r<8;r++)for(let f=0;f<8;f++)mk('rect',{x:20+f*40,y:60+r*40,width:40,height:40,fill:(r+f)%2?'#769656':'#eeeed2'},bdEl);
+mk('rect',{x:20,y:60,width:320,height:320,fill:'none',stroke:'#1e293b','stroke-width':4,rx:4},bdEl);}
+const sq=s=>[20+('abcdefgh'.indexOf(s[0]))*40+20,60+(8-+s[1])*40+22];
+const starField=(gid,n,seed)=>{const g=$(gid);if(!g)return;let x=seed;const rnd=()=>(x=(x*9301+49297)%233280)/233280;for(let i=0;i<n;i++)mk('circle',{cx:rnd()*360,cy:rnd()*220,r:.6+rnd()*1.6,fill:'#fff',opacity:.3+rnd()*.6},g)};
+/* ---- tiny seekable timeline: every frame is computed from the time, so it can sync to the narrator's voice ---- */
+const E={sineInOut:p=>-(Math.cos(Math.PI*p)-1)/2,sineOut:p=>Math.sin(p*Math.PI/2),p2InOut:p=>p<.5?2*p*p:1-(-2*p+2)**2/2,p2Out:p=>1-(1-p)**2,lin:p=>p,
+  back:(k=1.7)=>p=>1+(k+1)*(p-1)**3+k*(p-1)**2};
+const T=[];const tw=(ids,t,d,to,o={})=>[].concat(ids).forEach((id,i)=>T.push({id,t:t+(o.stagger||0)*i,d,to,from:o.from||{},ease:o.ease||E.sineInOut,rep:o.rep||0,yoyo:!!o.yoyo,imm:!!o.imm,ox:o.ox||0,oy:o.oy||0,attr:!!o.attr}));
+const base={};const st={};
+const ids=new Set();
+function reset(){for(const id of ids){const el=$(id);if(!(id in base))base[id]={tf:el.getAttribute('transform')||'',o:+(el.getAttribute('opacity')??1)};st[id]={x:0,y:0,s:1,sx:1,sy:1,r:0,o:base[id].o,ox:0,oy:0,a:{}}}}
+function render(){for(const id of ids){const el=$(id),v=st[id];el.setAttribute('transform',`${base[id].tf} translate(${v.x} ${v.y}) translate(${v.ox} ${v.oy}) rotate(${v.r}) scale(${v.sx*v.s} ${v.sy*v.s}) translate(${-v.ox} ${-v.oy})`);el.setAttribute('opacity',v.o);for(const k in v.a)el.setAttribute(k,v.a[k])}}
+function seek(time){reset();
+  for(const w of T){const v=st[w.id];const before=time<w.t;if(before&&!w.imm)continue;
+    if(w.ox||w.oy){v.ox=w.ox;v.oy=w.oy}
+    let p=before?0:(time-w.t)/w.d;const cycles=w.rep+1;let k=Math.min(Math.floor(p),cycles-1);let q=p>=cycles?1:p-k;if(p>=cycles){k=cycles-1;q=1}
+    if(w.yoyo&&k%2===1)q=1-q;const e=w.ease(Math.max(0,Math.min(1,q)));
+    for(const key in w.to){const isA=w.attr;const cur=isA?(v.a[key]??+($(w.id).getAttribute(key))):v[key];
+      const from=key in w.from?w.from[key]:(w['f_'+key]??=cur);const val=from+(w.to[key]-from)*e;if(isA)v.a[key]=val;else v[key]=val}}
+  render();
+  if(window.onTime)onTime(time);}
+
+const reg=()=>T.forEach(w=>ids.add(w.id));
+const LINES={"en": ["Professor Bear pinned his favourite drawing to the classroom wall.", "Now it couldn't fly away, no matter how hard the wind blew!", "In chess, a piece is pinned when it can't move away, because a more important piece stands right behind it.", "If it's pinned to its King, it must not move at all.", "If it's pinned to a Queen or a Rook, it can move, but then the big piece behind it is lost!"], "hi": ["Professor Bear ने अपनी पसंदीदा drawing को classroom की दीवार पर pin से लगा दिया।", "अब हवा कितनी भी तेज़ चले, वो उड़ नहीं सकती थी!", "Chess में एक piece pinned तब होता है, जब वो हट नहीं सकता, क्योंकि उसके ठीक पीछे उससे ज़्यादा ज़रूरी piece खड़ा है।", "अगर कोई piece अपने King से pinned है, तो वो बिल्कुल नहीं हिल सकता।", "और अगर वो Queen या Rook से pinned है, तो वो हिल तो सकता है, पर तब उसके पीछे वाला बड़ा piece चला जाएगा!"]};
+const CARD={"en": ["Pin", "The piece is stuck:", "a bigger one is behind!", "Let's play ▶"], "hi": ["Pin", "Piece फँसा हुआ है,", "पीछे बड़ा piece है!", "चलिए खेलें ▶"]};
+const STARTS=[0.0, 4.53, 9.88, 18.49, 23.84],TALKEND=32.61,END=38.41;let lang='en',cur=-1;
+const CARD_IDS=["defT", "defS", "defS2", "playT"];
+const setCard=()=>{const c=CARD[lang];CARD_IDS.forEach((id,i)=>{const e=$(id);if(e)e.textContent=c[i]})};setCard();
+tw(['coverT','coverT2'],.4,.4,{o:0});
+tw('cl',.6,1.2,{sx:0},{ox:0,oy:220,ease:E.p2InOut});tw('cr',.6,1.2,{sx:0},{ox:360,oy:220,ease:E.p2InOut});
+tw('pinHead',0.80,.4,{o:1,s:1},{from:{o:0,s:2},ease:E.back(2)});tw('bearB',0.40,.4,{r:-6},{from:{r:0},ox:0,oy:40,rep:3,yoyo:true});
+tw('wind',4.53,.4,{o:1},{from:{o:0}});tw('wind',4.53,.6,{x:-30},{from:{x:0},rep:5,yoyo:true});
+tw('paper',4.73,.25,{r:6},{from:{r:-6},ox:0,oy:-46,rep:9,yoyo:true});
+tw('s1',9.88,.5,{o:0});tw('s2',9.88,.5,{o:1});
+tw('bb',10.68,.9,{x:-160,y:-160},{from:{x:0,y:0},ease:E.p2InOut});tw('pl',11.88,.4,{o:1},{from:{o:0}});
+tw('kn',12.88,.3,{x:-6},{from:{x:6},rep:5,yoyo:true});tw('lock',18.49,.45,{o:1,s:1},{from:{o:0,s:0},ease:E.back(2.5)});
+tw('lock',23.84,.3,{o:0},{from:{o:1}});tw('kbk',23.84,.7,{x:80},{from:{x:0},ease:E.p2InOut});tw('qbk',24.14,.5,{o:1,s:1},{from:{o:0,s:.4},ease:E.back(2)});
+tw('kn',25.44,.6,{x:80,y:40},{from:{x:0,y:0},ease:E.back(1.4)});
+tw('bb',26.64,.6,{x:-80,y:-240},{from:{x:-160,y:-160},ease:E.p2In});tw('qbk',27.19,.2,{o:0},{from:{o:1}});
+tw('pop',27.19,.5,{o:1,s:1.3},{from:{o:0,s:.3},ease:E.p2Out});tw('pop',27.74,.4,{o:0},{from:{o:1}});tw('pl',26.44,.3,{o:0},{from:{o:1}});
+tw('s2',32.91,.5,{o:0});tw('s9',32.91,.5,{o:1});
+tw('card',33.11,.7,{y:0,s:1},{from:{y:120,s:.7},ease:E.back(1.8),imm:true});
+tw('play',35.309999999999995,.5,{s:1},{from:{s:0},ease:E.back(3),imm:true});
+tw('play',36.01,.5,{s:1.08},{from:{s:1},rep:3,yoyo:true});
+
+reg();
+/* ---- app API: the app owns the audio and the clock (see storyFilms.ts / the prompt) ---- */
+window.FILM={starts:STARTS,talkEnd:TALKEND,end:END};
+window.filmSeek=x=>seek(Math.max(0,Math.min(END,x)));
+window.filmSetLang=l=>{lang=l==='hi'?'hi':'en';setCard();document.documentElement.lang=lang};
+window.addEventListener('message',e=>{const d=e.data||{};if(d.type==='seek')filmSeek(d.t);if(d.type==='lang')filmSetLang(d.lang)});
+seek(0);
+try{parent.postMessage({type:'filmReady',film:window.FILM},'*')}catch(_){}
+}
+</script>
+</body>
+</html>

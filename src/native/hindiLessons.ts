@@ -7,6 +7,7 @@
  */
 import { NEW_HINDI_BUTTONS, NEW_HINDI_LESSON_LINES } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
 import { MATE1_HINDI_LESSON_LINES } from './lessonMateInOne.ts'; // .ts: the voice script imports these files with plain Node
+import { L67_HINDI_BUTTONS, L67_HINDI_LESSON_LINES } from './lessonsL6to7.ts'; // .ts: the voice script imports these files with plain Node
 import { HINDI_STREAK_LINES } from './streakLines.ts';
 
 export const HINDI_LESSON_LINES: Record<string, string> = {
@@ -133,12 +134,14 @@ export const HINDI_LESSON_LINES: Record<string, string> = {
   ...NEW_HINDI_LESSON_LINES,
   // Level 5: Mate in one (lessonMateInOne.ts)
   ...MATE1_HINDI_LESSON_LINES,
+  // Levels 6-7: tactics (lessonsL6to7.ts)
+  ...L67_HINDI_LESSON_LINES,
   // Daily streak celebration (streakLines.ts)
   ...HINDI_STREAK_LINES,
 };
 
 /** Hindi labels for quiz buttons (unknown labels stay English: chess moves like "Qxe1" need no entry). */
-export const HINDI_BUTTONS: Record<string, string> = { ...NEW_HINDI_BUTTONS };
+export const HINDI_BUTTONS: Record<string, string> = { ...L67_HINDI_BUTTONS, ...NEW_HINDI_BUTTONS };
 
 /** A quiz button's label in the voice language. */
 export const buttonLabel = (opt: string, hindi: boolean): string => (hindi && HINDI_BUTTONS[opt]) || opt;

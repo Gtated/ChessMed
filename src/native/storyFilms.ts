@@ -288,6 +288,117 @@ export const STORY_FILMS: Record<string, StoryFilm> = {
       ],
     },
   },
+  // Levels 6-7: tactics (Fox / Bear / Lion), one film per lesson.
+  'fork': {
+    lessonId: 'fork', film: 'fork', covers: ['frk-01'],
+    lines: {
+      en: [
+        "One day, clever Fox found two treats: apples on a tree and berries on a bush.",
+        "With one jump, he landed right between them.",
+        "The farmer could guard only one, so Fox got the other!",
+        "In chess, when one piece attacks two pieces at the same time, it's called a fork.",
+        "The Knight is the best forker of all.",
+      ],
+      hi: [
+        "एक दिन, चालाक Fox को दो चीज़ें दिखीं: पेड़ पर सेब और झाड़ी पर बेर।",
+        "एक ही छलांग में वो ठीक दोनों के बीच पहुँच गए।",
+        "किसान सिर्फ़ एक की रखवाली कर सकता था, तो दूसरी चीज़ Fox की हो गई!",
+        "Chess में जब एक piece एक साथ दो pieces पर हमला करता है, तो उसे fork कहते हैं।",
+        "और fork करने में सबसे माहिर है Knight।",
+      ],
+    },
+  },
+  'pin': {
+    lessonId: 'pin', film: 'pin', covers: ['pin-01'],
+    lines: {
+      en: [
+        "Professor Bear pinned his favourite drawing to the classroom wall.",
+        "Now it couldn't fly away, no matter how hard the wind blew!",
+        "In chess, a piece is pinned when it can't move away, because a more important piece stands right behind it.",
+        "If it's pinned to its King, it must not move at all.",
+        "If it's pinned to a Queen or a Rook, it can move, but then the big piece behind it is lost!",
+      ],
+      hi: [
+        "Professor Bear ने अपनी पसंदीदा drawing को classroom की दीवार पर pin से लगा दिया।",
+        "अब हवा कितनी भी तेज़ चले, वो उड़ नहीं सकती थी!",
+        "Chess में एक piece pinned तब होता है, जब वो हट नहीं सकता, क्योंकि उसके ठीक पीछे उससे ज़्यादा ज़रूरी piece खड़ा है।",
+        "अगर कोई piece अपने King से pinned है, तो वो बिल्कुल नहीं हिल सकता।",
+        "और अगर वो Queen या Rook से pinned है, तो वो हिल तो सकता है, पर तब उसके पीछे वाला बड़ा piece चला जाएगा!",
+      ],
+    },
+  },
+  'skewer': {
+    lessonId: 'skewer', film: 'skewer', covers: ['skw-01'],
+    lines: {
+      en: [
+        "The Lion King was guarding his treasure chest.",
+        "Suddenly an arrow flew straight at him!",
+        "He jumped aside, and the arrow flew on and hit the chest behind him.",
+        "In chess, this is called a skewer: you attack a big piece, it moves away, and you capture the piece behind it.",
+        "It's like a pin, but the bigger piece is in front.",
+      ],
+      hi: [
+        "शेर राजा अपने ख़ज़ाने के संदूक़ की रखवाली कर रहा था।",
+        "अचानक एक तीर सीधा उसकी तरफ़ आया!",
+        "वो उछलकर एक तरफ़ हो गया, और तीर आगे जाकर उसके पीछे रखे संदूक़ में जा लगा।",
+        "Chess में इसे skewer कहते हैं: आप एक बड़े piece पर हमला करते हैं, वो हट जाता है, और आप उसके पीछे वाला piece capture कर लेते हैं।",
+        "ये pin जैसा ही है, पर इसमें बड़ा piece आगे होता है।",
+      ],
+    },
+  },
+  'discovered-attack': {
+    lessonId: 'discovered-attack', film: 'discovered-attack', covers: ['dsa-01'],
+    lines: {
+      en: [
+        "Fox and Bear were playing hide-and-seek.",
+        "Fox stood right in front of Bear, so nobody could see him.",
+        "Then Fox jumped away, and surprise! There was Bear!",
+        "In chess, a discovered attack happens when one piece moves out of the way, and the piece behind it attacks.",
+        "Two attacks with just one move!",
+      ],
+      hi: [
+        "Fox और Bear छुपन-छुपाई खेल रहे थे।",
+        "Fox ठीक Bear के आगे खड़े थे, इसलिए Bear किसी को दिख नहीं रहे थे।",
+        "फिर Fox उछलकर हट गए, और अचानक, वहाँ Bear थे!",
+        "Chess में discovered attack तब होता है, जब एक piece रास्ते से हटता है, और उसके पीछे वाला piece हमला कर देता है।",
+        "एक ही चाल में दो हमले!",
+      ],
+    },
+  },
+  'discovered-check': {
+    lessonId: 'discovered-check', film: 'discovered-check', covers: ['dsc-01'],
+    lines: {
+      en: [
+        "In Professor Bear's class, a little Pawn stood in front of a big Bishop.",
+        "When the Pawn stepped forward, the Bishop could suddenly see the enemy King: check!",
+        "And the Pawn attacked the Queen at the same time.",
+        "When a piece moves away and the piece behind it gives check, it's called a discovered check.",
+      ],
+      hi: [
+        "Professor Bear की class में, एक छोटा Pawn एक बड़े Bishop के आगे खड़ा था।",
+        "जैसे ही Pawn आगे बढ़ा, Bishop को अचानक दुश्मन का King दिख गया: check!",
+        "और उसी समय Pawn ने Queen पर हमला कर दिया।",
+        "जब एक piece हटता है और उसके पीछे वाला piece check देता है, तो उसे discovered check कहते हैं।",
+      ],
+    },
+  },
+  'double-check': {
+    lessonId: 'double-check', film: 'double-check', covers: ['dbc-01'],
+    lines: {
+      en: [
+        "Two hunters came close to the Lion King: one from the left, one from the right.",
+        "He couldn't fight both at once, so he had to run!",
+        "In chess, a double check is when two pieces give check at the same time.",
+        "You can't block two checks, and you can't capture two pieces, so the King must move.",
+      ],
+      hi: [
+        "दो शिकारी शेर राजा के पास आ गए: एक बाईं तरफ़ से, एक दाईं तरफ़ से।",
+        "वो दोनों से एक साथ नहीं लड़ सकता था, इसलिए उसे भागना पड़ा!",
+        "Chess में double check तब होता है, जब दो pieces एक साथ check देते हैं।",
+        "दो checks को न रोका जा सकता है, न दो pieces को capture किया जा सकता है, इसलिए King को चलना ही पड़ता है।",
+      ],
+    },
+  },
 };
 
 /** Film time for a voice time: each line's stretch of voice is mapped onto that line's scene. */

@@ -125,7 +125,11 @@ function playSan(fen: string, san: string): { fen: string; from: string; to: str
 /** Position key for "the same position again" (pieces + side to move + castling rights). */
 const posKey = (fen: string) => fen.split(' ').slice(0, 3).join(' ');
 
-const DEMO_LINE_GAP = 800; // ms between the moves of a demoLine
+const DEMO_LINE_GAP = 800; // ms between the moves of a demoLine (and of an `after` line)
+
+/** A learn step's moves played one by one: its demoLine, or its demo followed by `after` (null = the plain single demo). */
+const demoMovesOf = (s: LessonStep): string[] | null =>
+  s.demoLine?.length ? s.demoLine : s.demo && s.after?.length ? [s.demo, ...s.after] : null;
 
 /**
  * The child's move from -> to (with a promotion piece when a Pawn reaches the last row). A King dropped on his own
@@ -322,7 +326,7 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
       const ok = await playLessonLine(step.id, teacher, step.say);
       if (my !== tokenRef.current || step.type !== 'learn') return;
       if (firstTime) { lineOver(ok, muted); return; }
-      if (step.demo || step.demoLine) later(playDemo, 500);
+      if (step.demo || demoMovesOf(step)) later(playDemo, 500);
     }, 450);
     return () => { timers.current.forEach((t) => window.clearTimeout(t)); timers.current = []; };
   }, [idx, showFilm]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -338,26 +342,38 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     setShowFilm(true);
   };
 
-  /** A learn step's demo move, or its demoLine one move at a time (once per visit to the step). */
+  /**
+   * Plays SAN moves one by one from `fen` (DEMO_LINE_GAP apart, the first at `firstAt` ms), each with the move tick and a
+   * green arrow over `base` shapes. An illegal move stops the line quietly (a console warning). Returns the time (ms)
+   * of the last move played (firstAt - DEMO_LINE_GAP when none was).
+   */
+  const playLine = (fen: string, sans: string[], base: BoardShape[], firstAt = 0, onPlayed?: (fen: string) => void): number => {
+    let at = firstAt - DEMO_LINE_GAP;
+    let f = fen;
+    for (const san of sans) {
+      const m = playSan(f, san);
+      if (!m) { console.warn(`[Learn] ${step.id}: "${san}" is not legal here, the line stops`); break; }
+      f = m.fen;
+      at += DEMO_LINE_GAP;
+      later(() => {
+        tone(330, 0.08);
+        setBoardFen(m.fen);
+        setShapes([...base, { orig: m.from, dest: m.to, brush: 'green' }]);
+        onPlayed?.(m.fen);
+      }, at);
+    }
+    return at;
+  };
+
+  /** A learn step's demo move, or its demoLine / demo + `after` one move at a time (once per visit to the step). */
   const playDemo = () => {
     if (step.type !== 'learn' || demoDoneRef.current) return;
-    if (step.demoLine?.length) {
+    const line = demoMovesOf(step);
+    if (line) {
       demoDoneRef.current = true;
       const start = posKey(step.fen);
-      let fen = step.fen;
       let seen = 1;
-      step.demoLine.forEach((san, i) => {
-        const m = playSan(fen, san);
-        if (!m) return;
-        fen = m.fen;
-        const again = posKey(m.fen) === start ? ++seen : 0;
-        later(() => {
-          tone(330, 0.08);
-          setBoardFen(m.fen);
-          setShapes([...hintShapes(step.hint2), { orig: m.from, dest: m.to, brush: 'green' }]);
-          if (again) setRepCount(again);
-        }, i * DEMO_LINE_GAP);
-      });
+      playLine(step.fen, line, hintShapes(step.hint2), 0, (f) => { if (posKey(f) === start) setRepCount(++seen); });
       return;
     }
     if (!step.demo) return;
@@ -381,8 +397,9 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
   const lineOver = (ok: boolean, muted: boolean) => {
     if (!listeningRef.current) return;
     const afterLine = () => {
-      if (step.type === 'learn' && step.demoLine?.length && !demoDoneRef.current) {
-        later(playDemo, 500); later(unlockNext, 500 + (step.demoLine.length - 1) * DEMO_LINE_GAP + 600);
+      const line = demoMovesOf(step);
+      if (step.type === 'learn' && line && !demoDoneRef.current) {
+        later(playDemo, 500); later(unlockNext, 500 + (line.length - 1) * DEMO_LINE_GAP + 600);
       } else if (step.type === 'learn' && step.demo && !demoDoneRef.current) { later(playDemo, 500); later(unlockNext, 1100); }
       else unlockNext();
     };
@@ -401,8 +418,9 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     savePractice(idx + 1, scoreRef.current);
   };
 
-  const correct = () => {
-    puzzleOver(true);
+  /** counted: the practice point was already saved (a correct move whose `after` line is still playing). */
+  const correct = (counted = false) => {
+    if (!counted) puzzleOver(true);
     setSolved(true); setBusy(false);
     stopAllVoices(); haptics.light();
     afterSfx('correct', () => say(pick(lines.correct)));
@@ -485,7 +503,18 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
     setBoardFen(fen); // Chessground already moved the Rook too when the King castled (its autoCastle)
     const answers = step.answers || [];
     if (!answers.includes(san)) { wrongMove(); return; }
-    if (!step.findAll) { correct(); return; }
+    if (!step.findAll) {
+      const after = step.after || [];
+      if (!after.length) { correct(); return; }
+      // The app answers with the `after` moves (board locked), so the child sees what the move wins; then the praise.
+      // The practice point is saved at once, so leaving during the line still counts it.
+      stopAllVoices(); haptics.light();
+      puzzleOver(true);
+      setBusy(true);
+      const last = playLine(fen, after, [], DEMO_LINE_GAP);
+      later(() => correct(true), Math.max(last, 0) + 600);
+      return;
+    }
     if (found.includes(san)) {
       setNote('Already found'); setBusy(true);
       later(() => { setNote(null); resetBoard(); }, 1000);
@@ -763,7 +792,8 @@ function LessonPlayer({ lesson, practice }: { lesson: Lesson; practice?: Practic
                   const right = opt === step.quiz!.correct;
                   const green = (quizPicked === opt) || (quizReveal && right);
                   const red = quizWrong === opt;
-                  const letter = options.length >= 3 ? OPTION_LETTER[opt] : undefined;
+                  // Letter badges only when every button has one (CPR); "Move the King / Block / Capture" stays plain.
+                  const letter = options.length >= 3 && options.every((o) => OPTION_LETTER[o]) ? OPTION_LETTER[opt] : undefined;
                   return (
                     <button key={opt} onClick={() => onQuizButton(opt)} disabled={solved && !green}
                       className={`native-press flex-1 ${letter ? 'min-w-0' : ''} rounded-2xl border-2 font-extrabold transition-colors ${

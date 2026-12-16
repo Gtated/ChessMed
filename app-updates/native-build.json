@@ -1,8 +1,8 @@
 {
   "versionCode": 129,
   "versionName": "1.2.9",
-  "commit": "cf646b4+uncommitted",
-  "builtAt": "2026-12-14T17:57:38.372Z",
+  "commit": "1474429+uncommitted",
+  "builtAt": "2026-12-15T16:55:28.311Z",
   "plugins": {
     "@capacitor-community/text-to-speech": "8.0.2",
     "@capacitor-firebase/authentication": "8.6.0",
