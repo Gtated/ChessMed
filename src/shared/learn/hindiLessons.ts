@@ -8,7 +8,7 @@
 import { NEW_HINDI_BUTTONS, NEW_HINDI_LESSON_LINES } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
 import { MATE1_HINDI_LESSON_LINES } from './lessonMateInOne.ts'; // .ts: the voice script imports these files with plain Node
 import { L67_HINDI_BUTTONS, L67_HINDI_LESSON_LINES } from './lessonsL6to7.ts'; // .ts: the voice script imports these files with plain Node
-import { HINDI_STREAK_LINES } from './streakLines.ts';
+import { HINDI_STREAK_LINES } from '../voice/streakLines.ts';
 
 export const HINDI_LESSON_LINES: Record<string, string> = {
   // ---- Check ----

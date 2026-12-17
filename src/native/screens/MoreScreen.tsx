@@ -8,15 +8,15 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { getUserCertificates } from '../../lib/certificateService';
 import { haptics, HAPTICS_OFF_KEY } from '../../lib/haptics';
 import { Avatar, ScreenHeader } from '../ui';
-import { ALL_BADGES, earnedBadgeIds } from '../badges';
-import { PlayerName, TitleBadge, nextTitle, ownedTitleIds } from '../titles';
-import { earnedLevelCertificates } from '../course';
+import { ALL_BADGES, earnedBadgeIds } from '../../shared/progress/badges';
+import { PlayerName, TitleBadge, nextTitle, ownedTitleIds } from '../../shared/progress/titles';
+import { earnedLevelCertificates } from '../../shared/learn/course';
 import { replayAppTour } from '../AppTour';
 import { openWidgetInvite, useWidgetPinned } from '../WidgetInvite';
-import { setVoicesOn, useVoicesOn, useSfxOn, setSfxOn } from '../voiceSettings';
+import { setVoicesOn, useVoicesOn, useSfxOn, setSfxOn } from '../../shared/voice/voiceSettings';
 import { VoiceLanguageList } from '../VoicePackUI';
-import { playSfx, stopSfx } from '../sfx';
-import { speakBotLine, stopBotVoice } from '../botVoice';
+import { playSfx, stopSfx } from '../../shared/voice/sfx';
+import { speakBotLine, stopBotVoice } from '../../shared/voice/botVoice';
 import { useReferralState } from './BadgesScreen';
 
 /**

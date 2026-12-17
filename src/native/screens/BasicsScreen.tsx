@@ -6,14 +6,14 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
 import { haptics } from '../../lib/haptics';
 import { GameHeader, BottomSheet, useLiveProfile } from '../gameUi';
-import { getVoiceLevel, guideHeard, guideText, speakGuide, stopBotVoice, useGuideSubtitle } from '../botVoice';
-import { GUIDE_LINE_BY_ID } from '../guideVoices';
-import { useVoicesOn } from '../voiceSettings';
-import AnimalFace from '../AnimalFace';
+import { getVoiceLevel, guideHeard, guideText, speakGuide, stopBotVoice, useGuideSubtitle } from '../../shared/voice/botVoice';
+import { GUIDE_LINE_BY_ID } from '../../shared/voice/guideVoices';
+import { useVoicesOn } from '../../shared/voice/voiceSettings';
+import AnimalFace from '../../shared/ui/AnimalFace';
 import { Chess } from 'chess.js';
 import '../arena.css';
-import { learnProgressChanged } from '../learnSync';
-import { useStreakCalm } from '../streakCelebrationQueue';
+import { learnProgressChanged } from '../../shared/learn/learnSync';
+import { useStreakCalm } from '../../shared/progress/streakCelebrationQueue';
 
 const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 

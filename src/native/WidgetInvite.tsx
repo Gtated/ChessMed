@@ -15,8 +15,8 @@ import { usePlayAuth } from '../context/PlayAuthContext';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
 import { isWidgetPinned, onWidgetPinned, requestPinWidget } from './streakWidget';
-import { voicePlaying } from './guideVoice';
-import AnimalFace from './AnimalFace';
+import { voicePlaying } from '../shared/voice/guideVoice';
+import AnimalFace from '../shared/ui/AnimalFace';
 
 const KEY = 'cm_widget_invite';
 const OPEN_EVENT = 'cm:widget-invite-open';

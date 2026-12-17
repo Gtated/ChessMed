@@ -13,9 +13,9 @@ import { Award } from 'lucide-react';
 import { usePlayAuth } from '../context/PlayAuthContext';
 import { haptics } from '../lib/haptics';
 import { BottomSheet } from './gameUi';
-import { TITLES, TitleDef, TitleId, PlayerName, ownedTitleIds } from './titles';
+import { TITLES, TitleDef, TitleId, PlayerName, ownedTitleIds } from '../shared/progress/titles';
 import { rememberTitleEarned } from './titleCertificates';
-import { isCalm, peekPending, streakShowing, subscribeStreakCelebration } from './streakCelebrationQueue';
+import { isCalm, peekPending, streakShowing, subscribeStreakCelebration } from '../shared/progress/streakCelebrationQueue';
 
 const seenKey = (uid: string) => `cm_title_seen_${uid}`;
 

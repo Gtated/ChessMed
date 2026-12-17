@@ -5,10 +5,10 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { haptics } from '../../lib/haptics';
 import { ScreenHeader, Skeleton } from '../ui';
 import { shareAchievement } from '../share';
-import { getReferralState, ReferralState } from '../referral';
-import { ALL_BADGES, AppBadge, BadgeEmblem, badgeEmoji, earnedBadgeIds } from '../badges';
+import { getReferralState, ReferralState } from '../../shared/progress/referral';
+import { ALL_BADGES, AppBadge, BadgeEmblem, badgeEmoji, earnedBadgeIds } from '../../shared/progress/badges';
 import { BottomSheet, SignInCard } from '../gameUi';
-import { topTitle } from '../titles';
+import { topTitle } from '../../shared/progress/titles';
 
 /** Hook: the referral counts (they unlock referral badges). Null for guests / signed out. */
 export function useReferralState(): ReferralState | null {

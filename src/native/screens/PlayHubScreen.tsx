@@ -1,5 +1,5 @@
 import React from 'react';
-import { useQuizDoneToday } from '../dailyQuiz';
+import { useQuizDoneToday } from '../../shared/progress/dailyQuiz';
 import { useNavigate } from 'react-router-dom';
 import { Play, Zap, Check } from 'lucide-react';
 import { haptics } from '../../lib/haptics';

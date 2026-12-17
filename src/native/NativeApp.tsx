@@ -4,6 +4,8 @@ import { PlayAuthProvider } from '../context/PlayAuthContext';
 import AnalyticsTracker from '../components/AnalyticsTracker';
 import NativeShell from './NativeShell';
 import VerifyAccountGate from '../components/VerifyAccountGate';
+import { ShellProvider } from '../shared/shell';
+import { appShell } from './appShell';
 import './native.css';
 
 // New app-first screens
@@ -50,6 +52,7 @@ const DeleteAccountInfoScreen = lazy(() => import('./screens/LegalScreens').then
  */
 export default function NativeApp() {
   return (
+    <ShellProvider shell={appShell}>
     <PlayAuthProvider>
       {/* Phone OTP check for new accounts (same component as the website). The wrapper only adds safe-area padding. */}
       <div className="native-verify-gate">
@@ -132,5 +135,6 @@ export default function NativeApp() {
         </Routes>
       </BrowserRouter>
     </PlayAuthProvider>
+    </ShellProvider>
   );
 }

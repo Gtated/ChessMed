@@ -6,8 +6,8 @@
  * the existing Firestore rules because points/XP don't change). Not signed in: kept on this phone only.
  */
 import { doc, updateDoc, arrayUnion } from 'firebase/firestore';
-import { db } from '../lib/firebase';
-import type { ChessAiLevel } from '../lib/chessEngineAi';
+import { db } from '../../lib/firebase';
+import type { ChessAiLevel } from '../../lib/chessEngineAi';
 
 export const BOT_BADGE_IDS: Record<ChessAiLevel, string> = {
   1: 'bot_bunny',

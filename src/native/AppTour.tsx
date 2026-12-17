@@ -12,12 +12,12 @@ import { useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
-import { TITLES, TitleBadge } from './titles';
-import { speakGuide, stopBotVoice, getVoiceLevel } from './botVoice';
-import { setVoiceLang, useVoicesOn, voiceLang, voiceLangChosen, voiceLanguage, type VoiceLang } from './voiceSettings';
+import { TITLES, TitleBadge } from '../shared/progress/titles';
+import { speakGuide, stopBotVoice, getVoiceLevel } from '../shared/voice/botVoice';
+import { setVoiceLang, useVoicesOn, voiceLang, voiceLangChosen, voiceLanguage, type VoiceLang } from '../shared/voice/voiceSettings';
 import { downloadPack } from './voicePacks';
 import { VoicePackProgress } from './VoicePackUI';
-import AnimalFace from './AnimalFace';
+import AnimalFace from '../shared/ui/AnimalFace';
 import AnimalMuteButton from './AnimalMuteButton';
 
 const DONE_KEY = 'cm_app_tour_v1';

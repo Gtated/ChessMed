@@ -1,6 +1,6 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { lockedMessageForUrl } from './course';
+import { lockedMessageForUrl } from '../shared/learn/course';
 
 /**
  * App-only route guard for Learn lessons: a lesson that is still locked (its level, course.ts levelUnlocked, or in

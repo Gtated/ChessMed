@@ -7,8 +7,8 @@
  */
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import type { UserProfile } from '../types/chessPlay';
-import { lastStreakActivity } from './streakRule';
-import type { FreezeFields } from './streakFreeze';
+import { lastStreakActivity } from '../shared/progress/streakRule';
+import type { FreezeFields } from '../shared/progress/streakFreeze';
 
 interface StreakWidgetPlugin {
   update(data: { streak: number; lastQuizMs: number; signedIn: boolean; frozenDays: string }): Promise<void>;

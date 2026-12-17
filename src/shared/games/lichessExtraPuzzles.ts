@@ -3,7 +3,7 @@
  * Puzzle Storm / Puzzles screens. Popular, low-rated (300-900), short puzzles, each also checked with the app
  * engine (see stormPuzzles.ts). Generated - do not edit by hand.
  */
-import type { ParsedLichessPuzzle } from "../services/lichessPuzzleService";
+import type { ParsedLichessPuzzle } from "../../services/lichessPuzzleService";
 
 export const LICHESS_EXTRA_PUZZLES: ParsedLichessPuzzle[] = [
   {"puzzleId":"sxHbB","rating":400,"plays":2169,"themes":["backRankMate","endgame","mate","mateIn2","queenRookEndgame","short"],"playerColor":"white","setupMoveSan":"Rxd8","setupMoveFrom":"c8","setupMoveTo":"d8","initialFen":"3r2k1/pp3ppp/7q/2pP4/8/P3R3/1P3PPP/4R1K1 w - - 0 33","fenBeforeSetup":"2rQ2k1/pp3ppp/7q/2pP4/8/P3R3/1P3PPP/4R1K1 b - - 0 32","solution":["e3e8","d8e8","e1e8"]},

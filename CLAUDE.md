@@ -15,6 +15,12 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
 6. Earlier edits were made by several tools (Claude chat, Gemini). Read the current file and `git diff` before editing.
 
 ## How the app is wired
+- Shared code (website-match Phase 1, 17 Dec 2026, branch `website-merge`): logic + data used by BOTH app and website
+  live in `src/shared/**` (`learn/` course, lessons, practices, films; `voice/` voice lines, players, clip lists;
+  `progress/` streaks, freezes, titles, badges, ranks, certificates art; `bot/` engine; `games/`; `ui/` AnimalFace,
+  StoryFilm...). `src/shared` never imports `src/native` or a Capacitor plugin: per-platform things go through
+  `src/shared/platform.ts` (app fills it in `src/native/appPlatform.ts`: voice packs, phone TTS, keep-awake) and
+  `src/shared/shell.tsx` (header / sheet / sign-in card; app: `src/native/appShell.tsx`). Website shell: Phase 2.
 - `src/main.tsx`: web renders `<App/>`; inside the Android app it lazy-loads `src/native/bootstrap.tsx` -> `NativeApp.tsx`.
 - `src/native/NativeApp.tsx`: the app's router (same URLs as the website, so existing screens keep working).
 - `src/native/tabs.ts` + `BottomNav.tsx` + `NativeShell.tsx`: bottom tabs, safe areas, back button (`backButton.ts`), push (`push.ts`).
@@ -22,8 +28,8 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
 - `src/components/ChessBoard.tsx`: Chessground board; Lichess-style skin in the app only (`src/native/board.css`).
 - `src/native/screens/*`: Home, Play hub, Ranks, Profile, Arena (app-first versions). `ArenaScreen` copies the logic of
   `src/pages/PlayZone/PlayChessGamePage.tsx` - if game logic is fixed in one, mirror it in the other.
-  Exception: the app's animal bots use their own engine `src/native/bot/engine.ts` (Web Worker, perft-tested)
-  and a ladder (Bunny open; beating one unlocks the next + badge `bot_bunny`...`bot_lion`, `src/native/botProgress.ts`).
+  Exception: the app's animal bots use their own engine `src/shared/bot/engine.ts` (Web Worker, perft-tested)
+  and a ladder (Bunny open; beating one unlocks the next + badge `bot_bunny`...`bot_lion`, `src/shared/progress/botProgress.ts`).
 - Home-screen streak widget (4x2 + 2x2): native `android/app/src/main/java/com/chessmed/twa/StreakWidget*.java` + `res/layout/widget_streak_*.xml`;
   the app feeds it via `src/native/streakWidget.ts` (called from NativeShell). Same 36h / IST streak rules as HomeScreen.
 - Native Google sign-in: `src/native/nativeAuth.ts` feeds `PlayAuthContext.loginWithGoogleCredential`.
@@ -43,7 +49,7 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
 - NO PHYSICAL PRIZES from 24 Nov 2026 (owner's decision): rewards are virtual only. XP Titles CM/FM/IM/GM/Super GM =
   5k/15k/25k/50k/100k XP. App (since 1.2.8): a title UNLOCKS when `points` reaches it - nothing is spent or claimed;
   titles claimed earlier (`title`/`ownedTitles`) are kept. One-time "You're now a CM!" popup: `src/native/TitleUnlock.tsx`.
-  App: `src/native/titles.tsx` (`<PlayerName>` shows the red badge before names everywhere). Every new user starts with 3,000 XP.
+  App: `src/shared/progress/titles.tsx` (`<PlayerName>` shows the red badge before names everywhere). Every new user starts with 3,000 XP.
   The server's `POST /api/titles/claim` (spends XP) is no longer called by the app; the owner will remove it later.
 - The website still has the old XP shop / 25k prize milestones until AI Studio applies `docs/website-xp-titles-for-AI-Studio.md`.
 - WEBSITE games charge XP entry fees (`GAME_XP_FEES` in `src/components/GameEntryConfirmationModal.tsx`).
@@ -51,7 +57,7 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
   (no fees, no minus XP for wrong moves/answers/timeouts/losses). Never add fees or XP losses back to the app.
 - Daily Challenge: top XP earner of the IST day gets the `daily_champion` badge (awarded by the server; no medal/coupon); resets at midnight IST.
 - Refer & Earn (app, `/api/referral/*` in server.ts) gives BADGES only, never XP (XP could be farmed into prizes).
-  Referral badges (1/3/5/10/25 friends + "Invited Player") are worked out in `src/native/badges.tsx` from the
+  Referral badges (1/3/5/10/25 friends + "Invited Player") are worked out in `src/shared/progress/badges.tsx` from the
   server's counts. Badge artwork (medal / shield / trophy) also lives there.
 - Core product idea: users return DAILY, build streaks, earn XP, and earn XP to unlock titles and badges.
 

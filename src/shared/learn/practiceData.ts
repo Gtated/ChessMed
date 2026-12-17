@@ -16,7 +16,7 @@
  * four lines in `lines` (intro / hint / pass / retry), ids "<x>-p-intro" etc., plus the teacher's usual feedback lines
  * (correct / hint2 / show). English public/audio/lessons/<id>.mp3, Hindi public/audio/hi/lessons/<id>.mp3.
  */
-import type { BotAnimal } from './animalVoices';
+import type { BotAnimal } from '../voice/animalVoices';
 import type { LessonStep } from './lessonData';
 import { NEW_HINDI_PRACTICE_LINES, NEW_PRACTICES } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
 import { MATE1_HINDI_PRACTICE_LINES, MATE1_PRACTICE } from './lessonMateInOne.ts'; // .ts: the voice script imports these files with plain Node

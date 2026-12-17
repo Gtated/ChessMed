@@ -10,9 +10,9 @@
  * Only public fields are kept (no email, phone or address), so nothing private is cached or shown.
  */
 import { collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
-import { db } from '../lib/firebase';
-import { getIstTodayStr } from '../lib/chessFirebase';
-import type { UserProfile } from '../types/chessPlay';
+import { db } from '../../lib/firebase';
+import { getIstTodayStr } from '../../lib/chessFirebase';
+import type { UserProfile } from '../../types/chessPlay';
 import { isStreakAlive } from './streakRule';
 
 const TTL_MS = 5 * 60 * 1000;

@@ -9,9 +9,9 @@
  * own query sorted by streak (streakBoard.ts), so it is never cut off by this unsorted limit(1000) read.
  */
 import { collection, limit, onSnapshot, query } from 'firebase/firestore';
-import { db } from '../lib/firebase';
-import { mergeWithMockLegends } from '../lib/chessFirebase';
-import type { UserProfile } from '../types/chessPlay';
+import { db } from '../../lib/firebase';
+import { mergeWithMockLegends } from '../../lib/chessFirebase';
+import type { UserProfile } from '../../types/chessPlay';
 import { TITLES, topTitle, type TitleId } from './titles';
 
 /** Hall of Fame: real players with a title, one group per title, highest title first (Super GM ... CM). */

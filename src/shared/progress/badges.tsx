@@ -6,8 +6,8 @@ import React, { useId } from 'react';
 import {
   Compass, Flame, Zap, Award, Crown, BookOpen, Brain, Star, Swords, Handshake, UserPlus, Users, Megaphone, Gem, Lock, PawPrint,
 } from 'lucide-react';
-import { CHESS_BADGES } from '../types/chessPlay';
-import type { UserProfile } from '../types/chessPlay';
+import { CHESS_BADGES } from '../../types/chessPlay';
+import type { UserProfile } from '../../types/chessPlay';
 
 export type BadgeShape = 'medal' | 'shield' | 'trophy';
 export type BadgeTier = 'bronze' | 'silver' | 'gold' | 'emerald' | 'diamond';

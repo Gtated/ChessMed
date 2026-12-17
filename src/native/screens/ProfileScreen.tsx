@@ -6,7 +6,7 @@ import PlayAuthModal from '../../components/PlayAuthModal';
 import { haptics } from '../../lib/haptics';
 import { Avatar, ScreenHeader, Skeleton } from '../ui';
 import { shareAchievement } from '../share';
-import { PlayerName, topTitle } from '../titles';
+import { PlayerName, topTitle } from '../../shared/progress/titles';
 
 /**
  * Profile (/me, from More -> profile card): only things about the player. Everything else (Book a class, Badges,

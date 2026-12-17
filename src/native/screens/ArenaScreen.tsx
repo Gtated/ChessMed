@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { countStreakActivity } from '../streakActivity';
+import { countStreakActivity } from '../../shared/progress/streakActivity';
 import { Chess, Square } from 'chess.js';
 import { Flag, Handshake, Undo2, Copy, Check, Play, Volume2, VolumeX, ArrowLeft, Lock, MessageCircle, MessageCircleOff } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
@@ -8,24 +8,24 @@ import ChessBoard from '../../components/ChessBoard';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { updateUserGamesRating } from '../../lib/chessFirebase';
 import { ChessAiLevel, CHESS_AI_LEVELS } from '../../lib/chessEngineAi';
-import { askBot, askEval } from '../bot/botClient';
-import { useBotReactions } from '../botReactions';
-import { setBotVoice, speakGuide, useGuideIntro, getVoiceLevel, LEVEL_ANIMAL } from '../botVoice';
-import { useVoicesOn } from '../voiceSettings';
-import AnimalFace from '../AnimalFace';
+import { askBot, askEval } from '../../shared/bot/botClient';
+import { useBotReactions } from '../../shared/voice/botReactions';
+import { setBotVoice, speakGuide, useGuideIntro, getVoiceLevel, LEVEL_ANIMAL } from '../../shared/voice/botVoice';
+import { useVoicesOn } from '../../shared/voice/voiceSettings';
+import AnimalFace from '../../shared/ui/AnimalFace';
 import AnimalMuteButton from '../AnimalMuteButton';
-import type { ReactionEvent } from '../animalVoices';
-import { BOT_BADGE_IDS, highestBeaten, isBotUnlocked, recordBotWin } from '../botProgress';
-import { BOT_BADGES, BadgeEmblem } from '../badges';
-import { markBunnyFirstDone, markBunnyGameDone } from '../course';
+import type { ReactionEvent } from '../../shared/voice/animalVoices';
+import { BOT_BADGE_IDS, highestBeaten, isBotUnlocked, recordBotWin } from '../../shared/progress/botProgress';
+import { BOT_BADGES, BadgeEmblem } from '../../shared/progress/badges';
+import { markBunnyFirstDone, markBunnyGameDone } from '../../shared/learn/course';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { BackButton, ScreenHeader, Skeleton, useGoBack } from '../ui';
 import { HearAgainButton } from '../gameUi';
 import '../arena.css';
 import type { UserProfile } from '../../types/chessPlay';
-import { PlayerName } from '../titles';
-import { useStreakCalm } from '../streakCelebrationQueue';
+import { PlayerName } from '../../shared/progress/titles';
+import { useStreakCalm } from '../../shared/progress/streakCelebrationQueue';
 
 /**
  * App version of the Arena. Clocks, draw/resign handling and Elo settlement (updateUserGamesRating) are the

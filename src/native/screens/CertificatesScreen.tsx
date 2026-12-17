@@ -8,9 +8,9 @@ import { getUserCertificates } from '../../lib/certificateService';
 import { haptics } from '../../lib/haptics';
 import { AppCert, copyText, fromIssued, fromRegistration, verifyLink } from '../certificates';
 import { BottomSheet, GameHeader, SignInCard } from '../gameUi';
-import { TITLES, TitleBadge, TitleDef, TitleId, ownedTitleIds } from '../titles';
+import { TITLES, TitleBadge, TitleDef, TitleId, ownedTitleIds } from '../../shared/progress/titles';
 import { drawLevelCertificate, drawTitleCertificate, drawTournamentCertificate, formatCertDate, levelCertId, shareLevelCertificate, shareTitleCertificate, shareTournamentCertificate, saveCertificateToPhone, titleCertId, titleEarnedDates, type LevelCertificate } from '../titleCertificates';
-import { certificateLessons, earnedLevelCertificates } from '../course';
+import { certificateLessons, earnedLevelCertificates } from '../../shared/learn/course';
 import { BackButton, Skeleton, Toast } from '../ui';
 
 /**

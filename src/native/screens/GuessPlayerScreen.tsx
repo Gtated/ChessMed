@@ -1,6 +1,6 @@
-import { useGuideIntro } from '../botVoice';
+import { useGuideIntro } from '../../shared/voice/botVoice';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { countStreakActivity } from '../streakActivity';
+import { countStreakActivity } from '../../shared/progress/streakActivity';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, XCircle, Zap, UserSearch, ChevronRight, Lock, Eye, Trophy, Flame } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
@@ -12,9 +12,9 @@ import type { PlayerGuessChallenge, UserProfile } from '../../types/chessPlay';
 import { SEED_CHALLENGES } from '../../data/seedData';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
-import { gameDayStr } from '../time';
+import { gameDayStr } from '../../shared/progress/time';
 import { GameHeader, SignInCard, BottomSheet, RewardRules } from '../gameUi';
-import { useStreakCalm } from '../streakCelebrationQueue';
+import { useStreakCalm } from '../../shared/progress/streakCelebrationQueue';
 
 /**
  * App version of Guess the Player, played as a RUN (app only - the website still charges per superstar):

@@ -2,7 +2,7 @@
  * App-only: Refer & Earn client. Rewards are badges only (no XP); the server (server.ts, /api/referral/*) decides
  * when a referral counts - this file only asks. If the server doesn't have these routes yet or the feature is switched off, everything stays hidden.
  */
-import { auth } from '../lib/firebase';
+import { auth } from '../../lib/firebase';
 
 export interface ReferralState {
   enabled: boolean;

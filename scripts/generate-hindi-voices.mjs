@@ -8,8 +8,8 @@
  *
  * - Guide clips:  public/audio/hi/guide/<id>.mp3
  * - Arena clips:  public/audio/hi/bots/<animal>/<event>-<index>.mp3
- * - Lines come from src/native/hindiVoices.ts; voices and settings from BOT_VOICES
- *   (src/native/animalVoices.ts), with the new male Eagle voice.
+ * - Lines come from src/shared/voice/hindiVoices.ts; voices and settings from BOT_VOICES
+ *   (src/shared/voice/animalVoices.ts), with the new male Eagle voice.
  * - 32 kbps MP3, 22.05 kHz. Files that already exist are skipped, so the full run does not redo the test clips
  *   (delete a test clip first if you want it made again).
  * - Stops at the first bad key, missing voice or used-up credits.
@@ -24,9 +24,9 @@ const root = path.resolve(here, '..');
 const EAGLE_VOICE_ID = 'bajNon13EdhNMndG3z05';
 const TEST = process.argv.includes('--test');
 
-const { BOT_VOICES } = await import(pathToFileURL(path.join(root, 'src', 'native', 'animalVoices.ts')).href);
-const { GUIDE_LINES } = await import(pathToFileURL(path.join(root, 'src', 'native', 'guideVoices.ts')).href);
-const { HINDI_GUIDE_LINES, HINDI_BOT_LINES } = await import(pathToFileURL(path.join(root, 'src', 'native', 'hindiVoices.ts')).href);
+const { BOT_VOICES } = await import(pathToFileURL(path.join(root, 'src', 'shared', 'voice', 'animalVoices.ts')).href);
+const { GUIDE_LINES } = await import(pathToFileURL(path.join(root, 'src', 'shared', 'voice', 'guideVoices.ts')).href);
+const { HINDI_GUIDE_LINES, HINDI_BOT_LINES } = await import(pathToFileURL(path.join(root, 'src', 'shared', 'voice', 'hindiVoices.ts')).href);
 const VOICES = { ...BOT_VOICES, eagle: { ...BOT_VOICES.eagle, elevenLabsVoiceId: EAGLE_VOICE_ID } };
 
 const KEY = process.env.ELEVENLABS_API_KEY;
@@ -114,7 +114,7 @@ for (const f of (await readdir(guideDir).catch(() => [])).sort()) if (f.endsWith
 for (const animal of Object.keys(HINDI_BOT_LINES)) {
   for (const f of (await readdir(path.join(hiDir, 'bots', animal)).catch(() => [])).sort()) if (f.endsWith('.mp3')) list.push(`bots/${animal}/${f.slice(0, -4)}`);
 }
-await writeFile(path.join(root, 'src', 'native', 'hindiClips.json'), JSON.stringify(list) + '\n');
+await writeFile(path.join(root, 'src', 'shared', 'voice', 'hindiClips.json'), JSON.stringify(list) + '\n');
 console.log(`\nWrote hindiClips.json (${list.length} of 194 Hindi clips exist).`);
 console.log(`Done: ${made} made, ${failed} failed. Characters used: ${chars}.`);
 if (TEST && made) console.log(`\nListen to the test clips in public\\audio\\hi\\ . If they sound right, run the same command without --test.`);

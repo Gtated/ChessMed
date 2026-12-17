@@ -1,4 +1,4 @@
-import { useGuideIntro } from '../botVoice';
+import { useGuideIntro } from '../../shared/voice/botVoice';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crown, Clock, Flame, Search, RefreshCw, X, WifiOff, Share2 } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
@@ -7,12 +7,12 @@ import { getGlobalRatingLeaderboard, getDailyXpLeaderboard } from '../../lib/che
 import type { UserProfile } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Avatar as PhotoAvatar, Skeleton } from '../ui';
-import { istCountdown } from '../time';
+import { istCountdown } from '../../shared/progress/time';
 import { shareAchievement } from '../share';
-import { PlayerName, topTitle } from '../titles';
-import { getStreakLeaderboard, placeMe, STREAK_BOARD_LIMIT, type StreakBoard } from '../streakBoard';
-import { aliveStreak } from '../streakRule';
-import { subscribeLiveBoards, type FameGroup } from '../liveRanks';
+import { PlayerName, topTitle } from '../../shared/progress/titles';
+import { getStreakLeaderboard, placeMe, STREAK_BOARD_LIMIT, type StreakBoard } from '../../shared/progress/streakBoard';
+import { aliveStreak } from '../../shared/progress/streakRule';
+import { subscribeLiveBoards, type FameGroup } from '../../shared/progress/liveRanks';
 import { useNavigate } from 'react-router-dom';
 import { HallOfFameCard } from '../hallOfFameCard';
 

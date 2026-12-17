@@ -4,16 +4,16 @@ import { Lock, Star, Award, ChevronRight, CheckCircle2, Check, Swords, Trophy, B
 import { haptics } from '../../lib/haptics';
 import { Toast } from '../ui';
 import { VoicePackBanner } from '../VoicePackUI';
-import AnimalFace from '../AnimalFace';
-import ChessDoodles from '../ChessDoodles';
-import AnimalBuddy, { type BuddyAttire, type BuddyPose } from '../AnimalBuddy';
+import AnimalFace from '../../shared/ui/AnimalFace';
+import ChessDoodles from '../../shared/ui/ChessDoodles';
+import AnimalBuddy, { type BuddyAttire, type BuddyPose } from '../../shared/ui/AnimalBuddy';
 import { BottomSheet } from '../gameUi';
 import { registerBackInterceptor } from '../backButton';
 import {
   ANIMAL_NAME, BUNNY_GAME_ID, COURSE, CourseLesson, CourseLevel, LessonProgress,
   currentLesson, itemLockedMessage, itemUnlocked, lessonProgress, levelEarnedDate, levelOfLesson, levelUnlocked, lockedMessage,
   noteBunnyBadge, previousLevel,
-} from '../course';
+} from '../../shared/learn/course';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 
 /**

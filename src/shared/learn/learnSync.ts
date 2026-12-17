@@ -13,7 +13,7 @@
  * ('cm_learn_owner' remembers whose progress is on the phone). No XP or money is involved.
  */
 import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db } from '../../lib/firebase';
 
 const LESSONS_KEY = 'cm_lesson_progress';
 const BASICS_KEY = 'chessmed_basics_progress';

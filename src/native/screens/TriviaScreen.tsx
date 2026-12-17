@@ -1,4 +1,4 @@
-import { useGuideIntro } from '../botVoice';
+import { useGuideIntro } from '../../shared/voice/botVoice';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Brain, Lock, ChevronRight, CheckCircle2, XCircle, Flame, Timer, X, Play } from 'lucide-react';
@@ -6,11 +6,11 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { submitTriviaGameResult } from '../../lib/chessFirebase';
 import { TRIVIA_QUESTIONS, DIFFICULTY_LEVELS, TriviaQuestion } from '../../data/triviaQuestions';
 import { haptics } from '../../lib/haptics';
-import { withStreakCounted } from '../streakActivity';
+import { withStreakCounted } from '../../shared/progress/streakActivity';
 import { registerBackInterceptor } from '../backButton';
 import { GameHeader, SignInCard, BottomSheet, RewardRules, useLiveProfile } from '../gameUi';
 import '../arena.css';
-import { useStreakCalm } from '../streakCelebrationQueue';
+import { useStreakCalm } from '../../shared/progress/streakCelebrationQueue';
 
 /**
  * App version of Chess Trivia. Question picking (15 per round), 25 s timer, scoring (level points + speed bonus

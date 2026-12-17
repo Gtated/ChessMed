@@ -3,7 +3,7 @@
  *
  *   node scripts/generate-bot-voices.mjs
  *
- * - Reads every line in BOT_LINES (src/native/animalVoices.ts) and saves
+ * - Reads every line in BOT_LINES (src/shared/voice/animalVoices.ts) and saves
  *   public/audio/bots/<animal>/<event>-<index>.mp3
  * - Voice, model eleven_multilingual_v2 and voice_settings come from BOT_VOICES.
  * - Files that already exist are skipped, so running it again only fills the gaps.
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { BOT_LINES, BOT_VOICES } = await import(new URL('../src/native/animalVoices.ts', import.meta.url).href);
+const { BOT_LINES, BOT_VOICES } = await import(new URL('../src/shared/voice/animalVoices.ts', import.meta.url).href);
 
 const KEY = process.env.ELEVENLABS_API_KEY;
 if (!KEY) {
@@ -77,15 +77,15 @@ for (const [animal, events] of Object.entries(BOT_LINES)) {
   }
 }
 
-// List of clips that exist, for the app (src/native/botVoice.ts plays only these, no network check).
+// List of clips that exist, for the app (src/shared/voice/botVoice.ts plays only these, no network check).
 const { readdir } = await import('node:fs/promises');
 const list = [];
 for (const animal of Object.keys(BOT_LINES)) {
   const files = await readdir(path.join(root, 'public', 'audio', 'bots', animal)).catch(() => []);
   for (const f of files.sort()) if (f.endsWith('.mp3')) list.push(`${animal}/${f.slice(0, -4)}`);
 }
-await writeFile(path.join(root, 'src', 'native', 'botClips.json'), JSON.stringify(list, null, 0) + '\n');
-console.log(`Wrote src/native/botClips.json (${list.length} clips).`);
+await writeFile(path.join(root, 'src', 'shared', 'voice', 'botClips.json'), JSON.stringify(list, null, 0) + '\n');
+console.log(`Wrote src/shared/voice/botClips.json (${list.length} clips).`);
 
 console.log(`\nDone: ${made} created, ${skipped} skipped (already there), ${failed} failed. Characters sent: ${chars}.`);
 if (failedList.length) console.log(`Failed clips:\n  ${failedList.join('\n  ')}`);

@@ -7,11 +7,11 @@
  * plus the shared LESSON_LINES below. Made by "Claude outputs/lessons/generate-lesson-voices.mjs"
  * (list of clips that exist: lessonClips.json). The text doubles as the speech bubble.
  */
-import type { BotAnimal } from './animalVoices';
+import type { BotAnimal } from '../voice/animalVoices';
 import { NEW_LESSONS } from './lessonsL3to5.ts'; // .ts: the voice script imports these files with plain Node
 import { MATE1_LESSON } from './lessonMateInOne.ts'; // .ts: the voice script imports these files with plain Node
 import { L67_LESSONS } from './lessonsL6to7.ts'; // .ts: the voice script imports these files with plain Node
-import { STREAK_LINES } from './streakLines.ts';
+import { STREAK_LINES } from '../voice/streakLines.ts';
 
 export type StepType = 'learn' | 'try' | 'quiz' | 'real' | 'boss';
 

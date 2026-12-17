@@ -1,4 +1,4 @@
-import { useGuideIntro, speakGuide } from '../botVoice';
+import { useGuideIntro, speakGuide } from '../../shared/voice/botVoice';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Heart, Timer, Footprints, Coins, Volume2, VolumeX, X, Play, Trophy, RotateCcw, ChevronRight } from 'lucide-react';
@@ -9,7 +9,7 @@ import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { GameHeader, SignInCard, BottomSheet, RewardRules, useLiveProfile } from '../gameUi';
 import '../arena.css';
-import { useStreakCalm } from '../streakCelebrationQueue';
+import { useStreakCalm } from '../../shared/progress/streakCelebrationQueue';
 
 /**
  * App version of Knight Coin Rush. Levels (RUSH_LEVELS), knight moves, guard patrols, damage rules, lives,

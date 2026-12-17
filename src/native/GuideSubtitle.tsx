@@ -8,11 +8,11 @@
  */
 import React, { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { getVoiceLevel, stopAllVoices, useGuideSubtitle, voiceProgress, type GuideSubtitleLine } from './guideVoice';
-import AnimalFace from './AnimalFace';
+import { getVoiceLevel, stopAllVoices, useGuideSubtitle, voiceProgress, type GuideSubtitleLine } from '../shared/voice/guideVoice';
+import AnimalFace from '../shared/ui/AnimalFace';
 import AnimalMuteButton from './AnimalMuteButton';
 import { haptics } from '../lib/haptics';
-import { useVoicesOn } from './voiceSettings';
+import { useVoicesOn } from '../shared/voice/voiceSettings';
 
 /** How many words have been "spoken" so far (re-renders only when that number changes). */
 function useSpokenWords(line: GuideSubtitleLine, words: number): number {

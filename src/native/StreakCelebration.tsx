@@ -1,17 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { usePlayAuth } from '../context/PlayAuthContext';
 import { haptics } from '../lib/haptics';
-import AnimalFace from './AnimalFace';
-import { getVoiceLevel, lessonText, playLessonLine, stopAllVoices } from './guideVoice';
-import { playSfx } from './sfx';
+import AnimalFace from '../shared/ui/AnimalFace';
+import { getVoiceLevel, lessonText, playLessonLine, stopAllVoices } from '../shared/voice/guideVoice';
+import { playSfx } from '../shared/voice/sfx';
 import { registerBackInterceptor } from './backButton';
-import { keepAwake } from './keepAwake';
-import { streakDayMarks } from './streakFreeze';
-import { STREAK_LINES } from './streakLines';
-import { istDayKey } from './time';
+import { keepAwake } from '../shared/keepAwake';
+import { streakDayMarks } from '../shared/progress/streakFreeze';
+import { STREAK_LINES } from '../shared/voice/streakLines';
+import { istDayKey } from '../shared/progress/time';
 import {
   isCalm, markCelebrated, peekPending, setStreakShowing, subscribeStreakCelebration, takePending, type PendingCelebration,
-} from './streakCelebrationQueue';
+} from '../shared/progress/streakCelebrationQueue';
 import './streakCelebration.css';
 
 /**

@@ -2,18 +2,10 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { App as CapApp } from '@capacitor/app';
 import { tabRootPaths } from './tabs';
+import { registerBackInterceptor, runBackInterceptors } from '../shared/backInterceptors';
 
-type Interceptor = () => boolean; // return true if the back press was handled
-const interceptors: Interceptor[] = [];
-
-/** Let a modal/sheet claim the Android back button while it is open. Returns an unregister fn. */
-export function registerBackInterceptor(fn: Interceptor): () => void {
-  interceptors.push(fn);
-  return () => {
-    const i = interceptors.indexOf(fn);
-    if (i >= 0) interceptors.splice(i, 1);
-  };
-}
+// The interceptor list is shared (src/shared/backInterceptors.ts); app screens keep importing it from here.
+export { registerBackInterceptor };
 
 const ACTIVE_GAME = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/;
 
@@ -34,9 +26,7 @@ export function useNativeBackButton(showToast: (msg: string) => void): void {
 
   useEffect(() => {
     const handle = CapApp.addListener('backButton', () => {
-      for (let i = interceptors.length - 1; i >= 0; i--) {
-        if (interceptors[i]()) return;
-      }
+      if (runBackInterceptors()) return;
 
       const path = pathRef.current;
 

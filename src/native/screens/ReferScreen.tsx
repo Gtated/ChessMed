@@ -5,9 +5,9 @@ import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
 import { GameHeader, SignInCard } from '../gameUi';
 import { shareAchievement } from '../share';
-import { getReferralState, claimReferralCode, completeReferral, inviteMessage, ReferralState } from '../referral';
-import { REFERRAL_BADGES, BadgeEmblem, nextReferralBadge } from '../badges';
-import { topTitle } from '../titles';
+import { getReferralState, claimReferralCode, completeReferral, inviteMessage, ReferralState } from '../../shared/progress/referral';
+import { REFERRAL_BADGES, BadgeEmblem, nextReferralBadge } from '../../shared/progress/badges';
+import { topTitle } from '../../shared/progress/titles';
 
 /** App-only Refer & Earn screen (/me/refer). Rewards are badges; the server decides when a referral counts. */
 export default function ReferScreen() {

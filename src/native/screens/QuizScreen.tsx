@@ -1,4 +1,4 @@
-import { useGuideIntro } from '../botVoice';
+import { useGuideIntro } from '../../shared/voice/botVoice';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, XCircle, Flame, Zap, HelpCircle, Clock, ChevronRight } from 'lucide-react';
@@ -7,13 +7,13 @@ import { getDailyQuizForDate, checkQuizAttemptToday, submitQuizAnswer } from '..
 import type { QuizQuestion, QuizAttempt, UserProfile } from '../../types/chessPlay';
 import { SEED_QUIZZES } from '../../data/seedData';
 import { haptics } from '../../lib/haptics';
-import { withStreakCounted } from '../streakActivity';
-import { markQuizDone } from '../dailyQuiz';
+import { withStreakCounted } from '../../shared/progress/streakActivity';
+import { markQuizDone } from '../../shared/progress/dailyQuiz';
 import { maybeShowWidgetInvite } from '../WidgetInvite';
 import { Skeleton } from '../ui';
-import { gameDayStr, istCountdown } from '../time';
+import { gameDayStr, istCountdown } from '../../shared/progress/time';
 import { GameHeader, SignInCard, BottomSheet, RewardRules } from '../gameUi';
-import { useStreakCalm } from '../streakCelebrationQueue';
+import { useStreakCalm } from '../../shared/progress/streakCelebrationQueue';
 
 /**
  * App version of the Daily Quiz. Data + XP come from the SAME functions as the website's QuizSection

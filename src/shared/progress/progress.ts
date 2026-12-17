@@ -2,7 +2,7 @@
  * Read-only progress maths for the app's Home screen.
  * Nothing here awards or deducts XP - it only mirrors the existing rules for display.
  */
-import { calculateStreakMilestones } from '../lib/chessFirebase';
+import { calculateStreakMilestones } from '../../lib/chessFirebase';
 
 /** Streak milestone days; the bonus XP comes from calculateStreakMilestones (the real rule). */
 export const STREAK_DAYS = [7, 14, 21, 28];

@@ -7,7 +7,7 @@ import React from 'react';
 import { ChevronRight, Crown } from 'lucide-react';
 import { haptics } from '../lib/haptics';
 import { Avatar } from './ui';
-import type { FameGroup } from './liveRanks';
+import type { FameGroup } from '../shared/progress/liveRanks';
 
 export function HallOfFameCard({ fame, onOpen, className = '' }: { fame?: FameGroup[] | null; onOpen: () => void; className?: string }) {
   const players = fame?.flatMap((g) => g.players) ?? [];

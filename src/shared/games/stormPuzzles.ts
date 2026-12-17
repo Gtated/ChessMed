@@ -7,9 +7,9 @@
  * BROKEN_PUZZLE_IDS failed that check (all were hand-made "ez_" puzzles). The app now drops every hand-made
  * "ez_" puzzle and uses real Lichess puzzles instead (lichessExtraPuzzles.ts, also engine-checked).
  */
-import { OFFICIAL_LICHESS_STORM_PUZZLES } from "../data/officialLichessPuzzles";
+import { OFFICIAL_LICHESS_STORM_PUZZLES } from "../../data/officialLichessPuzzles";
 import { LICHESS_EXTRA_PUZZLES } from "./lichessExtraPuzzles";
-import { getNextLichessPuzzle, getRecentStormSeenIds, type ParsedLichessPuzzle } from "../services/lichessPuzzleService";
+import { getNextLichessPuzzle, getRecentStormSeenIds, type ParsedLichessPuzzle } from "../../services/lichessPuzzleService";
 
 export const BROKEN_PUZZLE_IDS = new Set<string>([
   // no mate / the answer loses material

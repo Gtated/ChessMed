@@ -6,10 +6,10 @@
  *   $env:ELEVENLABS_API_KEY = "<your key>"
  *   node scripts/generate-guide-voices.mjs
  *
- * - Guide clips go to public/audio/guide/<id>.mp3 (lines from src/native/guideVoices.ts).
+ * - Guide clips go to public/audio/guide/<id>.mp3 (lines from src/shared/voice/guideVoices.ts).
  * - Eagle Arena clips (public/audio/bots/eagle/*.mp3) are re-made once with EAGLE_VOICE_ID below.
  *   A small marker file (public/audio/bots/eagle/voice-id.txt) remembers that, so it is not done twice.
- * - Voices, model and settings come from BOT_VOICES in src/native/animalVoices.ts (Eagle's id is replaced here).
+ * - Voices, model and settings come from BOT_VOICES in src/shared/voice/animalVoices.ts (Eagle's id is replaced here).
  * - 32 kbps MP3, 22.05 kHz (small; the app build shrinks older 64 kbps clips the same way). Files that already exist are skipped, so running it
  *   again only fills the gaps (and costs no credits for clips already made).
  * - Stops at the first bad key, missing voice or used-up credits.
@@ -23,8 +23,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 const EAGLE_VOICE_ID = 'bajNon13EdhNMndG3z05'; // same as BOT_VOICES.eagle now
 
-const { BOT_LINES, BOT_VOICES } = await import(pathToFileURL(path.join(root, 'src', 'native', 'animalVoices.ts')).href);
-const { GUIDE_LINES } = await import(pathToFileURL(path.join(root, 'src', 'native', 'guideVoices.ts')).href);
+const { BOT_LINES, BOT_VOICES } = await import(pathToFileURL(path.join(root, 'src', 'shared', 'voice', 'animalVoices.ts')).href);
+const { GUIDE_LINES } = await import(pathToFileURL(path.join(root, 'src', 'shared', 'voice', 'guideVoices.ts')).href);
 const VOICES = { ...BOT_VOICES, eagle: { ...BOT_VOICES.eagle, elevenLabsVoiceId: EAGLE_VOICE_ID } };
 
 const KEY = process.env.ELEVENLABS_API_KEY;
@@ -103,7 +103,7 @@ if (!eagleDone && !stopped && eagleFailed === 0) await writeFile(marker, EAGLE_V
 
 // List of guide clips that exist, for the app to play (no network check needed).
 const files = (await readdir(guideDir).catch(() => [])).filter((f) => f.endsWith('.mp3')).sort();
-await writeFile(path.join(root, 'src', 'native', 'guideClips.json'), JSON.stringify(files.map((f) => f.slice(0, -4))) + '\n');
+await writeFile(path.join(root, 'src', 'shared', 'voice', 'guideClips.json'), JSON.stringify(files.map((f) => f.slice(0, -4))) + '\n');
 console.log(`\nWrote guideClips.json (${files.length} of ${GUIDE_LINES.length} guide clips exist).`);
 console.log(`Done: ${made} made, ${failed} failed. Characters used: ${chars}.`);
 if (failedList.length) console.log(`Failed:\n  ${failedList.join('\n  ')}\nRun the same command again to retry just these.`);

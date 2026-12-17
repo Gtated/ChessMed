@@ -16,10 +16,10 @@ import { addActivityLog, calculateAllowedXp, getIstTodayStr, updateUserProfile }
 import type { UserProfile } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import SquareSprint, { type SprintEvent, type SprintLevel, type SprintResult } from '../../components/games/SquareSprint';
-import { guideHeard, guideText, speakGuide, useGuideIntro } from '../botVoice';
+import { guideHeard, guideText, speakGuide, useGuideIntro } from '../../shared/voice/botVoice';
 import { GameHeader, SignInCard, useLiveProfile } from '../gameUi';
 import { Skeleton } from '../ui';
-import { streakCalmPoint } from '../streakCelebrationQueue';
+import { streakCalmPoint } from '../../shared/progress/streakCelebrationQueue';
 
 const XP_ROUNDS_PER_DAY = 5;
 const XP_MAX_PER_ROUND = 30;

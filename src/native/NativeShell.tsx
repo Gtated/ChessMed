@@ -11,14 +11,14 @@ import { syncStreakWidget, listenForWidgetRoutes } from './streakWidget';
 import AppTour from './AppTour';
 import { WidgetInviteHost } from './WidgetInvite';
 import AppMessagePopup from '../components/AppMessagePopup';
-import { speakGuide, stopBotVoice } from './botVoice';
+import { speakGuide, stopBotVoice } from '../shared/voice/botVoice';
 import GuideSubtitle from './GuideSubtitle';
 import LaunchScreen, { markLaunchReady } from './LaunchScreen';
-import { forgetLearnUser, restoreLearnProgress, type AppLearn } from './learnSync';
+import { forgetLearnUser, restoreLearnProgress, type AppLearn } from '../shared/learn/learnSync';
 import { App as CapApp } from '@capacitor/app';
 import { Snowflake } from 'lucide-react';
 import { haptics } from '../lib/haptics';
-import { checkStreakFreeze, MAX_FREEZES } from './streakFreeze';
+import { checkStreakFreeze, MAX_FREEZES } from '../shared/progress/streakFreeze';
 import { StreakCelebrationHost } from './StreakCelebration';
 import { TitleUnlockHost } from './TitleUnlock';
 import { tabRootPaths } from './tabs';
@@ -125,7 +125,7 @@ export default function NativeShell() {
     if (!['/', '/me', '/play-zone', '/ranks'].includes(pathname)) return;
     if (Date.now() - lastReferralCheck.current < 20000) return;
     lastReferralCheck.current = Date.now();
-    import('./referral').then(({ completeReferral }) => completeReferral()).then((r) => {
+    import('../shared/progress/referral').then(({ completeReferral }) => completeReferral()).then((r) => {
       if (!r.rewarded) return;
       refreshProfile().catch(() => {});
       showToast("🏅 New badge: Invited Player!");

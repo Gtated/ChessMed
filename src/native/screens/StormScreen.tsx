@@ -1,4 +1,4 @@
-import { useGuideIntro } from '../botVoice';
+import { useGuideIntro } from '../../shared/voice/botVoice';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Chess, Square } from 'chess.js';
@@ -6,14 +6,14 @@ import { Zap, Timer, Flame, X, Volume2, VolumeX, Trophy, SkipForward, Play } fro
 import ChessBoard from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { markStormPuzzleSeen, ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
-import { appInitialStormQueue as getInitialStormQueue, appNextPuzzle as getNextLichessPuzzle } from '../stormPuzzles'; // checked library (no broken puzzles)
+import { appInitialStormQueue as getInitialStormQueue, appNextPuzzle as getNextLichessPuzzle } from '../../shared/games/stormPuzzles'; // checked library (no broken puzzles)
 import { submitPuzzleStormRun } from '../../lib/chessFirebase';
 import { puzzleAudio } from '../../lib/puzzleAudio';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backButton';
 import { GameHeader, SignInCard, BottomSheet, RewardRules, useLiveProfile } from '../gameUi';
 import '../arena.css';
-import { useStreakCalm } from '../streakCelebrationQueue';
+import { useStreakCalm } from '../../shared/progress/streakCelebrationQueue';
 
 /**
  * App version of Puzzle Storm. Timer (3:00), strikes (3), streak time bonuses, puzzle queue and XP

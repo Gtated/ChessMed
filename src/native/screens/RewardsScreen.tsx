@@ -1,4 +1,4 @@
-import { useGuideIntro } from '../botVoice';
+import { useGuideIntro } from '../../shared/voice/botVoice';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Zap, Lock, CheckCircle2, ChevronRight, Info, Award } from 'lucide-react';
@@ -6,7 +6,7 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { haptics } from '../../lib/haptics';
 import { ScreenHeader, Skeleton } from '../ui';
-import { TITLES, TitleBadge, PlayerName, ownedTitleIds, nextTitle } from '../titles';
+import { TITLES, TitleBadge, PlayerName, ownedTitleIds, nextTitle } from '../../shared/progress/titles';
 
 /**
  * Rewards tab: the title ladder (CM, FM, IM, GM, Super GM).

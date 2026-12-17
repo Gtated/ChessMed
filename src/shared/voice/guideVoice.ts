@@ -1,12 +1,13 @@
 /**
- * App-only: the one voice player for everything the animals say (guide lines AND Arena reactions).
+ * The one voice player (app and website) for everything the animals say (guide lines AND Arena reactions).
  *  - One shared <audio> element, wired to a Web Audio AnalyserNode so getVoiceLevel() can move the
  *    animals' mouths (AnimalFace.tsx). No Web Audio = the sound still plays and the mouth flaps gently.
- *  - Guide lines (walkthroughs, game intros, src/native/guideVoices.ts): playGuide(id, { once }).
- *    Hindi clip /audio/hi/guide/<id>.mp3 when the animals speak Hindi (and it was recorded), otherwise the
+ *  - Guide lines (walkthroughs, game intros, src/shared/voice/guideVoices.ts): playGuide(id, { once }).
+ *    Hindi clip hi/guide/<id>.mp3 when the animals speak Hindi (and it was recorded), otherwise the
  *    English clip /audio/guide/<id>.mp3. No clip = nothing plays (no phone speech for guides).
- *  - Hindi (and every non-English language) clips come from the downloaded voice pack (voicePacks.ts clipUrl).
- *    Pack not downloaded = the Hindi bubble / caption shows with no voice; never an English clip under Hindi text.
+ *  - Hindi (and every non-English language) clips come from platform().packClipUrl (src/shared/platform.ts):
+ *    in the app the downloaded voice pack (src/native/voicePacks.ts), on the website /audio/<lang>/...
+ *    App pack not downloaded = the Hindi bubble / caption shows with no voice; never an English clip under Hindi text.
  *  - Only one voice at a time: a new line stops the one before it (stopAllVoices).
  *  - Animal voices Off (voiceSettings.ts) = nothing plays, no bubble, no face; muting cuts a line off at once.
  */
@@ -16,15 +17,15 @@ import GUIDE_CLIP_LIST from './guideClips.json';
 import HINDI_CLIP_LIST from './hindiClips.json';
 import LESSON_CLIP_LIST from './lessonClips.json';
 import HINDI_LESSON_CLIP_LIST from './hindiLessonClips.json';
-import { HINDI_LESSON_LINES as LESSON_HI } from './hindiLessons';
-import { HINDI_PRACTICE_LINES } from './practiceData';
+import { HINDI_LESSON_LINES as LESSON_HI } from '../learn/hindiLessons';
+import { HINDI_PRACTICE_LINES } from '../learn/practiceData';
 import { GUIDE_LINE_BY_ID } from './guideVoices';
 import { HINDI_GUIDE_LINES } from './hindiVoices';
 import { voiceLang, voicesOn, VOICE_SETTINGS_EVENT } from './voiceSettings';
-import { clipUrl } from './voicePacks';
+import { platform } from '../platform';
 
-/** A Hindi clip from the downloaded pack ('guide/x.mp3'), or null when the pack (or that clip) isn't on the phone. */
-const hiClip = (path: string): string | null => clipUrl('hi', path);
+/** A Hindi clip ('guide/x.mp3'): app = the downloaded pack, or null when it isn't on the phone; website = /audio/hi/. */
+const hiClip = (path: string): string | null => platform().packClipUrl('hi', path);
 
 export const HI_CLIPS = new Set<string>(HINDI_CLIP_LIST as string[]);
 const GUIDE_CLIPS = new Set<string>(GUIDE_CLIP_LIST as string[]);

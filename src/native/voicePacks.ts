@@ -16,7 +16,7 @@
 import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
-import { voiceLang, voiceLanguage, VOICE_SETTINGS_EVENT } from './voiceSettings';
+import { voiceLang, voiceLanguage, VOICE_SETTINGS_EVENT } from '../shared/voice/voiceSettings';
 
 export const PACK_HOST = 'https://chessmed-app-updates.web.app/voice-packs';
 const PARALLEL = 4;

@@ -3,6 +3,7 @@ import type { Root } from 'react-dom/client';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { installNativeFetch, installNativeWindowOpen } from './runtime';
+import { installAppPlatform } from './appPlatform';
 
 /**
  * Live updates: tells the updater "this bundle works" only after React has rendered the app shell
@@ -25,6 +26,8 @@ function LiveUpdateReady() {
 
 /** Called from src/main.tsx only when running inside the Android app. */
 export async function bootNative(root: Root): Promise<void> {
+  // Shared code (src/shared) asks the platform for voice packs, phone speech and keep-awake: the app's answers first.
+  installAppPlatform();
   installNativeFetch();
   installNativeWindowOpen();
   document.documentElement.classList.add('native-app');

@@ -7,7 +7,7 @@
 import React from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { haptics } from '../lib/haptics';
-import { setVoicesOn, useVoicesOn } from './voiceSettings';
+import { setVoicesOn, useVoicesOn } from '../shared/voice/voiceSettings';
 
 export default function AnimalMuteButton({ className = '', small = false }: { className?: string; small?: boolean }) {
   const on = useVoicesOn();

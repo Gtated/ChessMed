@@ -17,7 +17,7 @@
  * streakFreezeAwardedFor (the milestone a freeze was last given for, so each milestone gives one only once).
  */
 import { doc, runTransaction, Timestamp } from 'firebase/firestore';
-import { db } from '../lib/firebase';
+import { db } from '../../lib/firebase';
 import { istDayKey, istDaysBetween, toDate } from './time';
 
 export const MAX_FREEZES = 2;

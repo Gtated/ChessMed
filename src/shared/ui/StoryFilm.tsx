@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipForward } from 'lucide-react';
 import AnimalFace from './AnimalFace';
-import type { BotAnimal } from './animalVoices';
-import { getVoiceLevel, playStoryClip, stopAllVoices, storyClipsExist, storyLang } from './guideVoice';
-import { voicesOn } from './voiceSettings';
-import { filmTimeFor, type StoryFilm } from './storyFilms';
-import { haptics } from '../lib/haptics';
+import type { BotAnimal } from '../voice/animalVoices';
+import { getVoiceLevel, playStoryClip, stopAllVoices, storyClipsExist, storyLang } from '../voice/guideVoice';
+import { voicesOn } from '../voice/voiceSettings';
+import { filmTimeFor, type StoryFilm } from '../learn/storyFilms';
+import { haptics } from '../../lib/haptics';
 
 /**
  * App-only: a Learn story film (storyFilms.ts). LessonScreen shows it INSTEAD of the board while the story plays.

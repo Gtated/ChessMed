@@ -5,7 +5,7 @@
  * (checkQuizAttemptToday, which looks on the phone first), and remember the answer for today.
  */
 import { useEffect, useState } from 'react';
-import { checkQuizAttemptToday, getDailyQuizForDate } from '../lib/chessFirebase';
+import { checkQuizAttemptToday, getDailyQuizForDate } from '../../lib/chessFirebase';
 import { gameDayStr } from './time';
 
 const key = (uid: string) => `cm_quiz_done_${uid}`;

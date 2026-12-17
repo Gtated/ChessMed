@@ -9,8 +9,8 @@
  *    them. They never count for the level certificate (levelFinished, certificateLessons).
  * Display only: nothing here awards XP (Chess Basics keeps its own +10 XP per star rule).
  */
-import { CHESS_BASICS_TOPICS, type UserBasicsProgress } from '../data/chessBasicsData';
-import type { BotAnimal } from './animalVoices';
+import { CHESS_BASICS_TOPICS, type UserBasicsProgress } from '../../data/chessBasicsData';
+import type { BotAnimal } from '../voice/animalVoices';
 import { LESSONS } from './lessonData';
 import { PRACTICES } from './practiceData';
 import { learnProgressChanged } from './learnSync';

@@ -10,9 +10,9 @@ import React, { useEffect, useState } from 'react';
 import { Download, Check, X } from 'lucide-react';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
-import { setVoiceLang, VOICE_LANGUAGES, voiceLanguage, useVoicesOn, type VoiceLang, VOICE_SETTINGS_EVENT, voiceLang } from './voiceSettings';
+import { setVoiceLang, VOICE_LANGUAGES, voiceLanguage, useVoicesOn, type VoiceLang, VOICE_SETTINGS_EVENT, voiceLang } from '../shared/voice/voiceSettings';
 import { deletePack, downloadPack, formatMB, markPackDeclined, refreshPack, useVoicePack, type PackStatus } from './voicePacks';
-import { speakBotLine } from './botVoice';
+import { speakBotLine } from '../shared/voice/botVoice';
 
 const ASK_EVENT = 'cm:voice-pack-ask';
 const BANNER_DAY_KEY = 'cm_vp_banner_day';

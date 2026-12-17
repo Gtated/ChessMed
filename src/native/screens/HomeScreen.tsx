@@ -1,20 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Flame, Zap, Swords, Puzzle, Star, CheckCircle2, Circle, ChevronRight, Clock, Trophy, Gift, HelpCircle, Snowflake, BookOpen, X } from 'lucide-react';
-import AnimalFace from '../AnimalFace';
-import { ANIMAL_NAME, currentLesson, noteBunnyBadge } from '../course';
+import AnimalFace from '../../shared/ui/AnimalFace';
+import { ANIMAL_NAME, currentLesson, noteBunnyBadge } from '../../shared/learn/course';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import PlayAuthModal from '../../components/PlayAuthModal';
 import { getUserActivities, getGlobalRatingLeaderboard } from '../../lib/chessFirebase';
-import { useQuizDoneToday } from '../dailyQuiz';
+import { useQuizDoneToday } from '../../shared/progress/dailyQuiz';
 import type { ActivityLog } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Avatar, Skeleton } from '../ui';
-import { istCountdown, istDayKey, toDate } from '../time';
-import { isStreakAlive } from '../streakRule';
-import { freezesOf, MAX_FREEZES, streakDayMarks, type FreezeFields } from '../streakFreeze';
-import { nextStreakMilestone } from '../progress';
-import { PlayerName, TitleBadge, nextTitle } from '../titles';
+import { istCountdown, istDayKey, toDate } from '../../shared/progress/time';
+import { isStreakAlive } from '../../shared/progress/streakRule';
+import { freezesOf, MAX_FREEZES, streakDayMarks, type FreezeFields } from '../../shared/progress/streakFreeze';
+import { nextStreakMilestone } from '../../shared/progress/progress';
+import { PlayerName, TitleBadge, nextTitle } from '../../shared/progress/titles';
 import { markLaunchReady } from '../LaunchScreen';
 
 const DAY_MS = 86400000;

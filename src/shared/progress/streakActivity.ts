@@ -12,8 +12,8 @@
  * Counted once per day per account: the first activity runs a small transaction, later ones are skipped.
  */
 import { doc, getDoc, runTransaction, Timestamp } from 'firebase/firestore';
-import { db } from '../lib/firebase';
-import { addActivityLog, calculateStreakMilestones } from '../lib/chessFirebase';
+import { db } from '../../lib/firebase';
+import { addActivityLog, calculateStreakMilestones } from '../../lib/chessFirebase';
 import { checkStreakFreeze, withFreezeApplied } from './streakFreeze';
 import { istDayKey, istDaysBetween, toDate } from './time';
 import { queueStreakCelebration } from './streakCelebrationQueue';

@@ -1,19 +1,14 @@
 /**
- * App-only: keeps the phone's screen on while a Learn lesson / practice (story film, every step, the end card) or the
- * streak celebration is open, so the screen doesn't dim while a child just watches and listens.
+ * Keeps the screen on while a Learn lesson / practice (story film, every step, the end card) or the streak
+ * celebration is open, so the screen doesn't dim while a child just watches and listens. App and website.
  *  - keepAwake(true) / keepAwake(false): counted, so two users (e.g. a lesson + the celebration on top) work together.
- *  - First the web Screen Wake Lock API (re-requested when the app comes back to the foreground: Android drops it in
- *    the background). If that is missing or fails, the native KeepAwake plugin (KeepAwakePlugin.java, FLAG_KEEP_SCREEN_ON;
- *    needs AAB 127+). On older builds / normal browsers without support it simply does nothing.
+ *  - First the web Screen Wake Lock API (re-requested when the page comes back to the foreground: Android drops it in
+ *    the background). If that is missing or fails, the platform's fallback: in the app the native KeepAwake plugin
+ *    (src/native/appPlatform.ts -> KeepAwakePlugin.java, FLAG_KEEP_SCREEN_ON; needs AAB 127+); the website has none.
+ *    Without support it simply does nothing.
  *  - Never throws.
  */
-import { Capacitor, registerPlugin } from '@capacitor/core';
-
-interface KeepAwakePlugin {
-  keepOn(): Promise<void>;
-  allowSleep(): Promise<void>;
-}
-const NativeKeepAwake = registerPlugin<KeepAwakePlugin>('KeepAwake');
+import { platform } from './platform';
 
 type Sentinel = { released?: boolean; release: () => Promise<void>; addEventListener?: (t: string, fn: () => void) => void };
 
@@ -25,9 +20,10 @@ let listening = false;
 const wanted = () => users > 0;
 
 async function nativeSet(on: boolean): Promise<void> {
-  if (!Capacitor.isNativePlatform() || nativeOn === on) return;
+  const fallback = platform().keepScreenOn;
+  if (!fallback || nativeOn === on) return;
   try {
-    await (on ? NativeKeepAwake.keepOn() : NativeKeepAwake.allowSleep());
+    await fallback(on);
     nativeOn = on;
   } catch { /* old build without the plugin */ }
 }

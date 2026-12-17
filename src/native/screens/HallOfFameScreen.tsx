@@ -3,7 +3,7 @@
  * (Super GM, GM, IM, FM, CM). Each player shows once, under their highest title, sorted by XP.
  * Live from the shared play_users listener (liveRanks.ts). Sample "legend" players are never listed.
  */
-import { useGuideIntro } from '../botVoice';
+import { useGuideIntro } from '../../shared/voice/botVoice';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Crown, WifiOff, ChevronRight, Sparkles } from 'lucide-react';
@@ -11,8 +11,8 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import type { UserProfile } from '../../types/chessPlay';
 import { haptics } from '../../lib/haptics';
 import { Avatar, ScreenHeader, Skeleton } from '../ui';
-import { PlayerName, TITLES, TitleBadge, nextTitle, topTitle, type TitleId } from '../titles';
-import { subscribeLiveBoards, type FameGroup } from '../liveRanks';
+import { PlayerName, TITLES, TitleBadge, nextTitle, topTitle, type TitleId } from '../../shared/progress/titles';
+import { subscribeLiveBoards, type FameGroup } from '../../shared/progress/liveRanks';
 
 const GROUP_PAGE = 20;
 const nameOf = (p: UserProfile) => p.fullName || p.username || 'Player';

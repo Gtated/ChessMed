@@ -13,7 +13,7 @@
  *    Learn-path buddy is tapped (AnimalBuddy.tsx).
  */
 import React, { useEffect, useId, useRef } from 'react';
-import type { BotAnimal } from './animalVoices';
+import type { BotAnimal } from '../voice/animalVoices';
 
 type MouthCfg = { y0: number; w: number; wg: number; hg: number; teeth?: boolean };
 /** Eye centres, laugh-mouth top and outline colour of each face (for the giggle face). */

@@ -11,8 +11,8 @@
  */
 import React, { useEffect, useId, useRef, useState } from 'react';
 import AnimalFace from './AnimalFace';
-import type { BotAnimal } from './animalVoices';
-import { haptics } from '../lib/haptics';
+import type { BotAnimal } from '../voice/animalVoices';
+import { haptics } from '../../lib/haptics';
 
 export type BuddyAttire = 'professor' | 'king' | 'guard' | 'detective' | 'knight' | 'none';
 export type BuddyPose = 'book' | 'scepter' | 'shield' | 'magnify' | 'flag' | 'wave';

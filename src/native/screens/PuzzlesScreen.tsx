@@ -1,19 +1,19 @@
-import { useGuideIntro } from '../botVoice';
+import { useGuideIntro } from '../../shared/voice/botVoice';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { countStreakActivity } from '../streakActivity';
+import { countStreakActivity } from '../../shared/progress/streakActivity';
 import { Chess, Square } from 'chess.js';
 import { Lightbulb, RotateCcw, ChevronRight, Volume2, VolumeX, CheckCircle2, Zap, Trophy, Play, Puzzle } from 'lucide-react';
 import ChessBoard from '../../components/ChessBoard';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { ParsedLichessPuzzle } from '../../services/lichessPuzzleService';
-import { appNextPuzzle as getNextLichessPuzzle } from '../stormPuzzles'; // checked library (no broken puzzles)
+import { appNextPuzzle as getNextLichessPuzzle } from '../../shared/games/stormPuzzles'; // checked library (no broken puzzles)
 import { submitLichessPuzzleAttempt } from '../../lib/chessFirebase';
 import type { UserProfile } from '../../types/chessPlay';
 import { puzzleAudio } from '../../lib/puzzleAudio';
 import { haptics } from '../../lib/haptics';
 import { Skeleton } from '../ui';
 import { GameHeader, BottomSheet, SignInCard, RewardRules, useLiveProfile } from '../gameUi';
-import { useStreakCalm } from '../streakCelebrationQueue';
+import { useStreakCalm } from '../../shared/progress/streakCelebrationQueue';
 
 /**
  * App version of Puzzles: endless practice puzzles. Puzzle loading, move checking, hints and XP

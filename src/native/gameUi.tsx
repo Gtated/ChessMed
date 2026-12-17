@@ -6,10 +6,10 @@ import { usePlayAuth } from '../context/PlayAuthContext';
 import type { UserProfile } from '../types/chessPlay';
 import { haptics } from '../lib/haptics';
 import { registerBackInterceptor } from './backButton';
-import { countStreakActivity } from './streakActivity';
+import { countStreakActivity } from '../shared/progress/streakActivity';
 import { BackButton } from './ui';
-import { replayGuide } from './botVoice';
-import { useVoicesOn } from './voiceSettings';
+import { replayGuide } from '../shared/voice/botVoice';
+import { useVoicesOn } from '../shared/voice/voiceSettings';
 import AnimalMuteButton from './AnimalMuteButton';
 
 /**
