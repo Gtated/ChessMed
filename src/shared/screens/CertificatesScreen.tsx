@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { collection, getDocs, query, where } from 'firebase/firestore';
 import { Award, ChevronRight, Copy, Eye, GraduationCap, RefreshCw, Share2, ShieldCheck, Download } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
-import { db } from '../../lib/firebase';
 import { getUserCertificates } from '../../lib/certificateService';
 import { haptics } from '../../lib/haptics';
 import { AppCert, copyText, fromIssued, fromRegistration, verifyLink } from '../progress/appCert';
@@ -154,12 +152,7 @@ export default function CertificatesScreen() {
             if (Array.isArray(data.certificates)) data.certificates.forEach((r: any) => add(fromRegistration(r, email)));
           }
         } catch (e) { console.warn('Certificate search:', e); }
-        for (const v of Array.from(new Set([email, email.toLowerCase()]))) {
-          try {
-            const snap = await getDocs(query(collection(db, 'tournament-registrations'), where('email', '==', v)));
-            snap.forEach((d) => add(fromRegistration({ id: d.id, ...d.data() }, email)));
-          } catch { /* not allowed or offline: the server search above covers it */ }
-        }
+        // Tournament registrations are admin-only in Firestore (contact details): the server search covers them.
       }
 
       if (!alive) return;

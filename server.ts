@@ -2334,13 +2334,30 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       const q = String(req.body?.query || req.query.q || req.query.email || req.body?.email || "").trim().toLowerCase();
       const phoneQ = String(req.body?.phone || req.query.phone || "").replace(/\D/g, "");
       
-      const allRegistrations = getStoredRegistrations();
-      
       if (!q && !phoneQ) {
         return res.status(400).json({ error: "Please provide an email, phone number, or lichess username to search." });
       }
 
-      // Filter matches from local storage store
+      // Security: registrations are no longer readable from the browser (firestore.rules: admin only), so this
+      // search also looks in Firestore (Admin SDK). Only EXACT matches, and other people's contact details are
+      // never sent back (a search for "a" used to return every registration with its email and phone).
+      const allRegistrations: any[] = [...getStoredRegistrations()];
+      try {
+        const { adminDb } = await getVerifyAdmin();
+        const raw = String(req.body?.query || req.query.q || req.query.email || req.body?.email || "").trim();
+        const terms = Array.from(new Set([q, raw, q.replace(/^@/, ""), raw.replace(/^@/, "")].filter((t) => t && t.length >= 3))).slice(0, 4);
+        const known = new Set(allRegistrations.map((r: any) => String(r.id)));
+        for (const field of ["email", "lichessUsername"]) {
+          for (const t of terms) {
+            const snap = await adminDb.collection("tournament-registrations").where(field, "==", t).limit(20).get();
+            snap.docs.forEach((d) => { if (!known.has(d.id)) { known.add(d.id); allRegistrations.push({ id: d.id, ...d.data() }); } });
+          }
+        }
+      } catch (dbErr: any) {
+        console.warn("[CERTIFICATE SEARCH] Firestore lookup skipped:", dbErr?.message || dbErr);
+      }
+
+      const samePhone = (a: string, b: string) => a.length >= 10 && b.length >= 10 && (a.endsWith(b) || b.endsWith(a));
       const matches = allRegistrations.filter((reg: any) => {
         const email = String(reg.email || "").toLowerCase().trim();
         const phone = String(reg.phone || "").replace(/\D/g, "");
@@ -2351,33 +2368,28 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
         const payId = String(reg.paymentId || reg.razorpayPaymentId || "").toLowerCase().trim();
 
         if (q) {
-          if (email === q || (q.includes("@") && email.includes(q))) return true;
-          if (lichess && (lichess === q || lichess === q.replace(/^@/, ""))) return true;
-          if (name && (name === q || name.includes(q))) return true;
-          if (id && id.includes(q)) return true;
-          if (orderId && orderId.includes(q)) return true;
-          if (payId && payId.includes(q)) return true;
-          
-          const queryDigits = q.replace(/\D/g, "");
-          if (queryDigits && queryDigits.length >= 7 && phone && (phone.includes(queryDigits) || queryDigits.includes(phone))) {
-            return true;
-          }
+          if (email && email === q) return true;
+          if (lichess && lichess === q.replace(/^@/, "")) return true;
+          if (name && name === q) return true;
+          if (id && id === q) return true;
+          if (orderId && orderId === q) return true;
+          if (payId && payId === q) return true;
+          if (phone && samePhone(phone, q.replace(/\D/g, ""))) return true;
         }
 
-        if (phoneQ && phone && (phone.includes(phoneQ) || phoneQ.includes(phone))) {
+        if (phoneQ && phone && samePhone(phone, phoneQ)) {
           return true;
         }
 
         return false;
       });
 
-      // Format clean, safe public certificate objects
+      // Format clean, safe public certificate objects (no phone; email only when it is what was searched for)
       const formatted = matches.map((reg: any) => ({
         id: reg.id,
         name: reg.name || reg.studentName || "Tournament Participant",
         studentName: reg.studentName || reg.name || "Tournament Participant",
-        email: reg.email,
-        phone: reg.phone,
+        email: String(reg.email || "").toLowerCase().trim() === q ? reg.email : undefined,
         lichessUsername: reg.lichessUsername,
         tournamentName: reg.tournamentName || "ChessMed Sunday Grand Rapid Championship",
         tournamentDate: "Sunday, October 25, 2026",

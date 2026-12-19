@@ -62,19 +62,24 @@ service cloud.firestore {
         && (data.get('updatedAt', null) == null || data.updatedAt is timestamp);
     }
 
+    // Security fix 3: registrations hold children's names, emails and phones. Anyone can SEND one (validated);
+    // only the admin can read, change or delete them. The server (Admin SDK) is not limited by these rules:
+    // the certificate search goes through /api/certificates/search.
     match /tournament-registrations/{registrationId} {
-      allow read, get, list: if true;
-      allow create, update: if true;
-      allow delete: if isAdmin() || true;
+      allow create: if isAdmin() || isValidTournamentRegistration(incoming());
+      allow read, update, delete: if isAdmin();
     }
 
     // Puzzle Tournament Registrations (15-Minute Puzzle Tournament)
     match /puzzle_tournament_registrations/{regId} {
       allow create: if incoming().studentName is string && incoming().studentName.size() <= 200
         && incoming().phone is string && incoming().phone.size() <= 50;
-      allow update: if true;
-      allow get: if true;
-      allow list: if true;
+      // A player's page saves only the live score; everything else (medal dispatch, tracking...) is the admin's.
+      allow update: if isAdmin() || (
+        incoming().diff(resource.data).affectedKeys().hasOnly(['puzzlesSolved', 'puzzlesAttempted', 'qualified', 'medalStatus', 'completedAt'])
+        && (!incoming().diff(resource.data).affectedKeys().hasAny(['medalStatus']) || incoming().medalStatus == 'unlocked')
+      );
+      allow get, list: if isAdmin();
       allow delete: if isAdmin();
     }
 

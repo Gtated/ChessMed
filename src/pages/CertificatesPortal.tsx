@@ -124,23 +124,8 @@ export default function CertificatesPortal() {
         term.replace(/^@/, '')
       ]));
 
-      // Query by email
-      for (const v of variations) {
-        try {
-          const qEmail = query(collection(db, 'tournament-registrations'), where('email', '==', v));
-          const snap = await getDocs(qEmail);
-          snap.forEach(d => addUnique({ id: d.id, ...d.data() }));
-        } catch {}
-      }
-
-      // Query by Lichess username
-      for (const v of variations) {
-        try {
-          const qLichess = query(collection(db, 'tournament-registrations'), where('lichessUsername', '==', v));
-          const snap = await getDocs(qLichess);
-          snap.forEach(d => addUnique({ id: d.id, ...d.data() }));
-        } catch {}
-      }
+      // Tournament registrations are admin-only in Firestore now (they hold contact details):
+      // the server search above covers them.
 
       // Also check Firestore play_certificates collection if already issued
       for (const v of variations) {
