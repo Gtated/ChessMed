@@ -6,41 +6,42 @@ import NativeShell from './NativeShell';
 import VerifyAccountGate from '../components/VerifyAccountGate';
 import { ShellProvider } from '../shared/shell';
 import { appShell } from './appShell';
+import '../shared/screens.css';
 import './native.css';
 
 // New app-first screens
-const HomeScreen = lazy(() => import('./screens/HomeScreen'));
-const PlayHubScreen = lazy(() => import('./screens/PlayHubScreen'));
-const RewardsScreen = lazy(() => import('./screens/RewardsScreen'));
-const ProfileScreen = lazy(() => import('./screens/ProfileScreen'));
-const LearnScreen = lazy(() => import('./screens/LearnScreen'));
+const HomeScreen = lazy(() => import('../shared/screens/HomeScreen'));
+const PlayHubScreen = lazy(() => import('../shared/screens/PlayHubScreen'));
+const RewardsScreen = lazy(() => import('../shared/screens/RewardsScreen'));
+const ProfileScreen = lazy(() => import('../shared/screens/ProfileScreen'));
+const LearnScreen = lazy(() => import('../shared/screens/LearnScreen'));
 // Learn lessons of a locked level never open (LearnLockGuard): Lesson, Chess Basics and Arena are wrapped.
 const learnLocked = <P extends object>(m: { default: React.ComponentType<P> }) =>
-  import('./LearnLockGuard').then((g) => ({ default: g.withLearnLock(m.default) }));
-const LessonScreen = lazy(() => import('./screens/LessonScreen').then(learnLocked));
+  import('../shared/learn/LearnLockGuard').then((g) => ({ default: g.withLearnLock(m.default) }));
+const LessonScreen = lazy(() => import('../shared/screens/LessonScreen').then(learnLocked));
 const MoreScreen = lazy(() => import('./screens/MoreScreen'));
 const MembershipScreen = lazy(() => import('./screens/MoreScreen').then((m) => ({ default: m.MembershipScreen })));
-const BadgesScreen = lazy(() => import('./screens/BadgesScreen'));
+const BadgesScreen = lazy(() => import('../shared/screens/BadgesScreen'));
 
-const DetailsScreen = lazy(() => import('./screens/DetailsScreen'));
-const ReferScreen = lazy(() => import('./screens/ReferScreen'));
+const DetailsScreen = lazy(() => import('../shared/screens/DetailsScreen'));
+const ReferScreen = lazy(() => import('../shared/screens/ReferScreen'));
 const BookClassScreen = lazy(() => import('./screens/BookClassScreen'));
 const ContactScreen = lazy(() => import('./screens/ContactScreen'));
-const CertificatesScreen = lazy(() => import('./screens/CertificatesScreen'));
-const VerifyScreen = lazy(() => import('./screens/VerifyScreen'));
+const CertificatesScreen = lazy(() => import('../shared/screens/CertificatesScreen'));
+const VerifyScreen = lazy(() => import('../shared/screens/VerifyScreen'));
 
 // Existing website screens, reused as-is (same Firebase + API + game logic)
-const BasicsScreen = lazy(() => import('./screens/BasicsScreen').then(learnLocked));
-const ArenaScreen = lazy(() => import('./screens/ArenaScreen').then(learnLocked));
-const PuzzlesScreen = lazy(() => import('./screens/PuzzlesScreen'));
-const StormScreen = lazy(() => import('./screens/StormScreen'));
-const TriviaScreen = lazy(() => import('./screens/TriviaScreen'));
-const QuizScreen = lazy(() => import('./screens/QuizScreen'));
-const GuessPlayerScreen = lazy(() => import('./screens/GuessPlayerScreen'));
-const CoinRushScreen = lazy(() => import('./screens/CoinRushScreen'));
-const SquareSprintScreen = lazy(() => import('./screens/SquareSprintScreen'));
-const RanksScreen = lazy(() => import('./screens/RanksScreen'));
-const HallOfFameScreen = lazy(() => import('./screens/HallOfFameScreen'));
+const BasicsScreen = lazy(() => import('../shared/screens/BasicsScreen').then(learnLocked));
+const ArenaScreen = lazy(() => import('../shared/screens/ArenaScreen').then(learnLocked));
+const PuzzlesScreen = lazy(() => import('../shared/screens/PuzzlesScreen'));
+const StormScreen = lazy(() => import('../shared/screens/StormScreen'));
+const TriviaScreen = lazy(() => import('../shared/screens/TriviaScreen'));
+const QuizScreen = lazy(() => import('../shared/screens/QuizScreen'));
+const GuessPlayerScreen = lazy(() => import('../shared/screens/GuessPlayerScreen'));
+const CoinRushScreen = lazy(() => import('../shared/screens/CoinRushScreen'));
+const SquareSprintScreen = lazy(() => import('../shared/screens/SquareSprintScreen'));
+const RanksScreen = lazy(() => import('../shared/screens/RanksScreen'));
+const HallOfFameScreen = lazy(() => import('../shared/screens/HallOfFameScreen'));
 const PrivacyPolicyScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.PrivacyPolicyScreen })));
 const RewardsRulesScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.RewardsRulesScreen })));
 const DeleteAccountInfoScreen = lazy(() => import('./screens/LegalScreens').then((m) => ({ default: m.DeleteAccountInfoScreen })));

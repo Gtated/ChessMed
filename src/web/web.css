@@ -1,0 +1,113 @@
+/*
+ * Website-only: layout of the shared app screens inside the website (WebScreens.tsx). The app's own layout rules
+ * live in src/native/native.css; nothing here applies outside .web-screens.
+ */
+
+.web-screens {
+  /* The website has no status bar; the phone's gesture bar is the only safe area. */
+  --sat: 0px;
+  --sab: env(safe-area-inset-bottom, 0px);
+  /* Room a board needs around it: site header, player bars, buttons. */
+  --board-max: max(280px, calc(100dvh - 300px));
+  position: relative;
+  min-height: calc(100dvh - 68px);
+  color: #e8ecf4;
+}
+
+/* Screens are phone-first: one centred column. Game and lesson screens get the full width (see below). */
+.web-col {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* The app's screens read normally: the site's headings are uppercase italic, the screens' inner headings are not. */
+.web-col h2, .web-col h3, .web-col h4 {
+  text-transform: none;
+  font-style: normal;
+}
+
+/* Chessboards fit the window height too. */
+.web-screens .native-board-fit {
+  max-width: min(100%, var(--board-max));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Bars pinned to the bottom of game screens: website colours, and centred in the column. */
+.web-screens .native-dock {
+  background: linear-gradient(to top, #0b1220 75%, rgba(11, 18, 32, 0)) !important;
+  left: 50% !important;
+  right: auto !important;
+  width: 100%;
+  max-width: 720px;
+  transform: translateX(-50%);
+}
+
+/* Landscape game layout parts are plain wrappers until the desktop grid below. */
+.web-screens .nl-top, .web-screens .nl-side { display: contents; }
+
+/* Full-height game screens fit under the website header (68px). */
+.web-screens .native-wide.flex { min-height: calc(100dvh - 68px - var(--sab)) !important; }
+/* A live game hides the phone tab bar, like the app (ArenaScreen sets html.arena-live). */
+html.arena-live .web-bottom-nav { display: none; }
+
+/* No bottom tab bar on wider screens: bars and the speech bubble go to the bottom edge. */
+@media (min-width: 768px) {
+  .web-screens .native-dock { bottom: 0 !important; }
+  .web-screens .guide-subtitle { bottom: 16px !important; }
+}
+
+/* ------------------------------------------------------------------------------------------------------------
+ * Desktop (1024px+): board large on the left, teacher / players / buttons in a panel on the right.
+ * Arena, Puzzles, Storm mark their parts .native-wide > .nl-top / .nl-board / .nl-side (same marks as the app's
+ * landscape layout). Lessons mark .lesson-layout > .lesson-board; everything else in a lesson goes on the right.
+ * ---------------------------------------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .web-col:has(.native-wide), .web-col:has(.lesson-layout) { max-width: 1180px; }
+
+  .web-screens .native-wide {
+    --board-max: min(640px, calc(100dvh - 120px));
+    display: grid !important;
+    grid-template-columns: minmax(0, var(--board-max)) minmax(320px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 32px;
+    align-items: start;
+    padding: 24px 16px 32px !important;
+    min-height: 0 !important;
+  }
+  .web-screens .native-wide > .nl-board { grid-column: 1; grid-row: 1 / 3; width: 100%; }
+  .web-screens .native-wide > .nl-top { display: block; grid-column: 2; grid-row: 1; min-width: 0; }
+  .web-screens .native-wide > .nl-side { display: flex; flex-direction: column; grid-column: 2; grid-row: 2; min-width: 0; }
+  .web-screens .native-wide .nl-moves {
+    flex-wrap: wrap; align-content: flex-start; white-space: normal;
+    overflow-x: hidden; overflow-y: auto; max-height: 40vh; row-gap: 4px;
+  }
+
+  .web-screens .lesson-layout:has(.lesson-board) {
+    --board-max: min(640px, calc(100dvh - 120px));
+    display: grid;
+    grid-template-columns: minmax(0, var(--board-max)) minmax(340px, 1fr);
+    grid-auto-flow: row dense;
+    column-gap: 32px;
+    align-items: start;
+    padding: 24px 16px 32px !important;
+  }
+  .web-screens .lesson-layout:has(.lesson-board) > * { grid-column: 2; }
+  .web-screens .lesson-layout > .lesson-board { grid-column: 1; grid-row: 1 / span 6; margin-top: 0 !important; width: 100%; }
+
+  /* Boards may grow past the website's default 540px inside these layouts. */
+  .web-screens .nl-board .max-w-\[460px\], .web-screens .lesson-board .max-w-\[460px\] { max-width: var(--board-max); }
+
+  /* Bottom bars become the end of the right-hand panel. */
+  .web-screens .native-wide .native-dock,
+  .web-screens .lesson-layout:has(.lesson-board) > .native-dock {
+    position: static !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: none !important;
+    background: none !important;
+    padding-left: 0;
+    padding-right: 0;
+    margin-top: 16px;
+  }
+}

@@ -5,7 +5,7 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { addLead } from '../../lib/firebase';
 import { haptics } from '../../lib/haptics';
 import { GameHeader } from '../gameUi';
-import { Field, Checkbox, INPUT, PHONE_CODES, WHATSAPP_URL, isEmail, openExternal, cleanPhone, phoneError, phoneMaxLen, storedPhone } from '../forms';
+import { Field, Checkbox, INPUT, PHONE_CODES, WHATSAPP_URL, isEmail, openExternal, cleanPhone, phoneError, phoneMaxLen, storedPhone } from '../../shared/ui/forms';
 
 const LEVELS = ['Absolute Beginner', 'Knows Piece Moves', 'Played Casual Games', 'Intermediate (Rated)', 'Advanced Competitive'];
 

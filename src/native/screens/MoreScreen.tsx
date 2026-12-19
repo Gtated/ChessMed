@@ -17,7 +17,7 @@ import { setVoicesOn, useVoicesOn, useSfxOn, setSfxOn } from '../../shared/voice
 import { VoiceLanguageList } from '../VoicePackUI';
 import { playSfx, stopSfx } from '../../shared/voice/sfx';
 import { speakBotLine, stopBotVoice } from '../../shared/voice/botVoice';
-import { useReferralState } from './BadgesScreen';
+import { useReferralState } from '../../shared/screens/BadgesScreen';
 
 /**
  * More tab: profile card, the Rewards card (the main thing here), a grid of shortcuts and the settings.

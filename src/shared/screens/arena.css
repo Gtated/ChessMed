@@ -1,0 +1,24 @@
+/* Arena, lessons and game screens (app and website). The tab-bar rules only match the app's .native-* elements. */
+
+/* Full-screen live game: hide the tab bar while a match is running */
+html.arena-live .native-nav { display: none !important; }
+html.arena-live .native-root { padding-bottom: var(--sab, 0px) !important; }
+
+.arena-scroll { scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x mandatory; }
+.arena-scroll::-webkit-scrollbar { display: none; }
+.arena-snap { scroll-snap-align: center; }
+
+@keyframes arena-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+.arena-sheet { animation: arena-sheet-up .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes arena-pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+.arena-pop { animation: arena-pop .4s ease-out; }
+.arena-clock-low { color: #fb7185 !important; }
+
+/* Lesson overlays (LessonScreen StepOverlay) */
+@keyframes lesson-pop { 0% { transform: scale(.5); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.lesson-pop { animation: lesson-pop .4s ease-out both; }
+@keyframes lesson-hand-l { 0% { transform: translateX(-70px) rotate(90deg); opacity: 0; } 20% { opacity: 1; } 75% { transform: translateX(-14px) rotate(90deg); opacity: 1; } 100% { transform: translateX(-14px) rotate(90deg); opacity: 0; } }
+@keyframes lesson-hand-r { 0% { transform: translateX(70px) rotate(-90deg) scaleX(-1); opacity: 0; } 20% { opacity: 1; } 75% { transform: translateX(14px) rotate(-90deg) scaleX(-1); opacity: 1; } 100% { transform: translateX(14px) rotate(-90deg) scaleX(-1); opacity: 0; } }
+.lesson-hand-l { animation: lesson-hand-l 1.6s ease-out .4s both; }
+.lesson-hand-r { animation: lesson-hand-r 1.6s ease-out .4s both; }
+.lesson-shake { animation: lesson-pop .45s ease-out 1.9s both; }

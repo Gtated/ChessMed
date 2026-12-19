@@ -24,6 +24,14 @@ export interface ShellParts {
   SignInCard: React.ComponentType<{ game: string; blurb: string }>;
   /** Grey placeholder while something loads. */
   Skeleton: React.ComponentType<{ className?: string }>;
+  /** Page title of a main screen (app: a back arrow too when it is not a tab root). */
+  ScreenHeader: React.ComponentType<{ title: string; subtitle?: string }>;
+  /** A back arrow on its own. */
+  BackButton: React.ComponentType;
+  /** Returns "go back one screen" (app: or to the tab's root when opened directly). A hook. */
+  useGoBack: () => () => void;
+  /** Optional strip above the Learn path (app: the voice-pack download offer; website: voice language). */
+  LearnBanner?: React.ComponentType<{ className?: string }>;
 }
 
 const ShellContext = createContext<ShellParts | null>(null);
@@ -38,3 +46,18 @@ export function useShell(): ShellParts {
   if (!s) throw new Error('useShell: wrap the screen in <ShellProvider> (app: NativeApp, website: the site layout)');
   return s;
 }
+
+/*
+ * Ready-made pieces for shared screens: each one draws the current shell's version, so a screen simply writes
+ * <GameHeader .../> or <BottomSheet ...> and looks right in the app and on the website.
+ */
+export function GameHeader(p: ShellHeaderProps) { const H = useShell().Header; return <H {...p} />; }
+export function ScreenHeader(p: { title: string; subtitle?: string }) { const H = useShell().ScreenHeader; return <H {...p} />; }
+export function BackButton() { const B = useShell().BackButton; return <B />; }
+export function BottomSheet(p: { open: boolean; onClose?: () => void; children: React.ReactNode }) {
+  const S = useShell().BottomSheet; return <S {...p} />;
+}
+export function SignInCard(p: { game: string; blurb: string }) { const C = useShell().SignInCard; return <C {...p} />; }
+export function LearnBanner(p: { className?: string }) { const B = useShell().LearnBanner; return B ? <B {...p} /> : null; }
+/** "Go back" for the current shell (a hook: call it at the top of a component). */
+export function useGoBack(): () => void { return useShell().useGoBack(); }

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React, { lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import { PrivacyPolicy, DeleteAccount, RewardsRules } from './pages/AppLegalPages';
@@ -24,22 +24,40 @@ import TournamentAdmin from './pages/TournamentAdmin';
 import { PlayAuthProvider } from './context/PlayAuthContext';
 import VerifyAccountGate from './components/VerifyAccountGate';
 import AppMessagePopup from './components/AppMessagePopup';
-import PlayZoneHome from './pages/PlayZone/PlayZoneHome';
-import QuizSection from './pages/PlayZone/QuizSection';
-import GuessPlayerSection from './pages/PlayZone/GuessPlayerSection';
-import LeaderboardSection from './pages/PlayZone/LeaderboardSection';
 import PlayAdminSection from './pages/PlayZone/PlayAdminSection';
-import TriviaGameSection from './pages/PlayZone/TriviaGameSection';
 import VerifyCertificate from './pages/PlayZone/VerifyCertificate';
 import CertificatesPortal from './pages/CertificatesPortal';
-import PlayChessGamePage from './pages/PlayZone/PlayChessGamePage';
-import CoinRushGame from './pages/PlayZone/CoinRushGame';
-import LichessPuzzleArena from './pages/PlayZone/LichessPuzzleArena';
-import PuzzleStormArena from './pages/PlayZone/PuzzleStormArena';
-import ChessBasicsArena from './pages/PlayZone/ChessBasicsArena';
 import PuzzleTournamentPage from './pages/PlayZone/PuzzleTournamentPage';
-import TitlesPage from './pages/PlayZone/TitlesPage';
 import AnalyticsTracker from './components/AnalyticsTracker';
+import WebScreens from './web/WebScreens';
+import { SignedInOnly, RedirectWithParams } from './web/routeHelpers';
+
+// App features on the website (Phase 2 of the website match): the same screens as the Android app, from
+// src/shared/screens, inside the website's header and style (src/web). Loaded only when a visitor opens them.
+const learnLocked = <P extends object>(m: { default: React.ComponentType<P> }) =>
+  import('./shared/learn/LearnLockGuard').then((g) => ({ default: g.withLearnLock(m.default) }));
+const HomeScreen = lazy(() => import('./shared/screens/HomeScreen'));
+const LearnScreen = lazy(() => import('./shared/screens/LearnScreen'));
+const LessonScreen = lazy(() => import('./shared/screens/LessonScreen').then(learnLocked));
+const BasicsScreen = lazy(() => import('./shared/screens/BasicsScreen').then(learnLocked));
+const ArenaScreen = lazy(() => import('./shared/screens/ArenaScreen').then(learnLocked));
+const PlayHubScreen = lazy(() => import('./shared/screens/PlayHubScreen'));
+const PuzzlesScreen = lazy(() => import('./shared/screens/PuzzlesScreen'));
+const StormScreen = lazy(() => import('./shared/screens/StormScreen'));
+const QuizScreen = lazy(() => import('./shared/screens/QuizScreen'));
+const TriviaScreen = lazy(() => import('./shared/screens/TriviaScreen'));
+const GuessPlayerScreen = lazy(() => import('./shared/screens/GuessPlayerScreen'));
+const CoinRushScreen = lazy(() => import('./shared/screens/CoinRushScreen'));
+const SquareSprintScreen = lazy(() => import('./shared/screens/SquareSprintScreen'));
+const RanksScreen = lazy(() => import('./shared/screens/RanksScreen'));
+const HallOfFameScreen = lazy(() => import('./shared/screens/HallOfFameScreen'));
+const RewardsScreen = lazy(() => import('./shared/screens/RewardsScreen'));
+const ProfileScreen = lazy(() => import('./shared/screens/ProfileScreen'));
+const BadgesScreen = lazy(() => import('./shared/screens/BadgesScreen'));
+const DetailsScreen = lazy(() => import('./shared/screens/DetailsScreen'));
+const ReferScreen = lazy(() => import('./shared/screens/ReferScreen'));
+const CertificatesScreen = lazy(() => import('./shared/screens/CertificatesScreen'));
+const VerifyScreen = lazy(() => import('./shared/screens/VerifyScreen'));
 
 
 // Placeholders for other pages
@@ -105,37 +123,54 @@ export default function App() {
             <Route path="online-chess-classes-for-kids" element={<KidsChessClasses />} />
             <Route path="puzzle-tournament" element={<PuzzleTournamentPage />} />
             
-            {/* Learn Chess Basics Routes */}
-            <Route path="learn" element={<ChessBasicsArena />} />
-            <Route path="learn/basics" element={<ChessBasicsArena />} />
-            
-            {/* Play Zone Routes */}
-            <Route path="play-zone" element={<PlayZoneHome />} />
-            <Route path="play-zone/basics" element={<ChessBasicsArena />} />
-            <Route path="play-zone/puzzles" element={<LichessPuzzleArena />} />
-            <Route path="play-zone/tactics" element={<LichessPuzzleArena />} />
+            {/* Website-only pages of the Playzone (paid Puzzle Tournament, certificate check, admin) */}
             <Route path="play-zone/puzzle-tournament" element={<PuzzleTournamentPage />} />
-            <Route path="play-zone/storm" element={<PuzzleStormArena />} />
-            <Route path="storm" element={<PuzzleStormArena />} />
-            <Route path="play-zone/quiz" element={<QuizSection />} />
-            <Route path="play-zone/trivia" element={<TriviaGameSection />} />
-            <Route path="play-zone/guess-player" element={<GuessPlayerSection />} />
-            <Route path="play-zone/coin-rush" element={<CoinRushGame />} />
-            <Route path="play-zone/leaderboard" element={<LeaderboardSection />} />
             <Route path="play-zone/verify" element={<VerifyCertificate />} />
             <Route path="play-zone/admin" element={<PlayAdminSection />} />
-            
-            {/* Rewards Shop Routes */}
-            <Route path="shop" element={<TitlesPage />} />
-            <Route path="rewards" element={<TitlesPage />} />
-            <Route path="play/shop" element={<TitlesPage />} />
-            <Route path="play-zone/shop" element={<TitlesPage />} />
-            
-            {/* Play Premium Chess Board Arena */}
-            <Route path="play" element={<PlayChessGamePage />} />
-            <Route path="play/:gameId" element={<PlayChessGamePage />} />
-            <Route path="play-zone/arena" element={<PlayChessGamePage />} />
-            <Route path="play-zone/play/:gameId" element={<PlayChessGamePage />} />
+
+            {/* App features: Learn, Playzone games, Ranks, My home, profile (free; XP is never taken away) */}
+            <Route element={<WebScreens />}>
+              <Route path="home" element={<SignedInOnly><HomeScreen /></SignedInOnly>} />
+              <Route path="learn" element={<LearnScreen />} />
+              <Route path="learn/basics" element={<Navigate to="/play-zone/basics" replace />} />
+              <Route path="learn/:lessonId" element={<LessonScreen />} />
+              <Route path="play-zone" element={<PlayHubScreen />} />
+              <Route path="play-zone/basics" element={<BasicsScreen />} />
+              <Route path="play-zone/puzzles" element={<PuzzlesScreen />} />
+              <Route path="play-zone/tactics" element={<PuzzlesScreen />} />
+              <Route path="play-zone/storm" element={<StormScreen />} />
+              <Route path="storm" element={<StormScreen />} />
+              <Route path="play-zone/quiz" element={<QuizScreen />} />
+              <Route path="play-zone/trivia" element={<TriviaScreen />} />
+              <Route path="play-zone/guess-player" element={<GuessPlayerScreen />} />
+              <Route path="play-zone/coin-rush" element={<CoinRushScreen />} />
+              <Route path="play-zone/square-sprint" element={<SquareSprintScreen />} />
+              <Route path="play-zone/leaderboard" element={<RanksScreen />} />
+              <Route path="play-zone/leaderboard/hall-of-fame" element={<HallOfFameScreen />} />
+              <Route path="play" element={<ArenaScreen />} />
+              <Route path="play/:gameId" element={<ArenaScreen />} />
+              <Route path="play-zone/arena" element={<ArenaScreen />} />
+              <Route path="play-zone/play/:gameId" element={<ArenaScreen />} />
+              {/* XP titles unlock by XP (nothing is spent); the old shop URLs open them */}
+              <Route path="rewards" element={<RewardsScreen />} />
+              <Route path="shop" element={<Navigate to="/rewards" replace />} />
+              <Route path="play/shop" element={<Navigate to="/rewards" replace />} />
+              <Route path="play-zone/shop" element={<Navigate to="/rewards" replace />} />
+              <Route path="me" element={<ProfileScreen />} />
+              <Route path="me/badges" element={<BadgesScreen />} />
+              <Route path="more/badges" element={<Navigate to="/me/badges" replace />} />
+              <Route path="me/details" element={<DetailsScreen />} />
+              <Route path="me/refer" element={<ReferScreen />} />
+              <Route path="me/certificates" element={<CertificatesScreen />} />
+              <Route path="me/verify" element={<VerifyScreen />} />
+            </Route>
+
+            {/* Short addresses */}
+            <Route path="ranks" element={<Navigate to="/play-zone/leaderboard" replace />} />
+            <Route path="playzone" element={<Navigate to="/play-zone" replace />} />
+            <Route path="playzone/bots" element={<Navigate to="/play-zone/arena" replace />} />
+            <Route path="playzone/:game" element={<RedirectWithParams to="/play-zone/:game" />} />
+            <Route path="profile" element={<Navigate to="/me" replace />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

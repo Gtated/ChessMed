@@ -18,7 +18,7 @@ import { setVoiceLang, useVoicesOn, voiceLang, voiceLangChosen, voiceLanguage, t
 import { downloadPack } from './voicePacks';
 import { VoicePackProgress } from './VoicePackUI';
 import AnimalFace from '../shared/ui/AnimalFace';
-import AnimalMuteButton from './AnimalMuteButton';
+import AnimalMuteButton from '../shared/ui/AnimalMuteButton';
 
 const DONE_KEY = 'cm_app_tour_v1';
 export const START_TOUR_EVENT = 'cm:start-tour';

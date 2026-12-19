@@ -4,7 +4,8 @@
  */
 import type { ShellParts } from '../shared/shell';
 import { BottomSheet, GameHeader, SignInCard } from './gameUi';
-import { Skeleton } from './ui';
+import { BackButton, ScreenHeader, Skeleton, useGoBack } from './ui';
+import { VoicePackBanner } from './VoicePackUI';
 
 export const appShell: ShellParts = {
   kind: 'app',
@@ -12,4 +13,8 @@ export const appShell: ShellParts = {
   BottomSheet,
   SignInCard,
   Skeleton,
+  ScreenHeader,
+  BackButton,
+  useGoBack,
+  LearnBanner: VoicePackBanner,
 };

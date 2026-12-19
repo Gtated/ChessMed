@@ -5,7 +5,7 @@ import { usePlayAuth } from '../../context/PlayAuthContext';
 import { addLead } from '../../lib/firebase';
 import { haptics } from '../../lib/haptics';
 import { GameHeader } from '../gameUi';
-import { Field, Checkbox, INPUT, WHATSAPP_URL, SUPPORT_EMAIL, isEmail, openExternal } from '../forms';
+import { Field, Checkbox, INPUT, WHATSAPP_URL, SUPPORT_EMAIL, isEmail, openExternal } from '../../shared/ui/forms';
 
 const SUBJECTS = ['General Inquiry', 'App or Game Help', 'Program Recommendation', 'School Partnerships', 'Careers / Coaching'];
 

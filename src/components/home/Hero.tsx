@@ -118,7 +118,7 @@ export default function Hero() {
                     <Trophy className="w-6 h-6" />
                   </div>
                   <h4 className="text-sm font-black text-white mb-1 uppercase italic tracking-wider">Play Zone 🎮</h4>
-                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">Play Trivia & Win Prizes</p>
+                  <p className="text-[10px] text-slate-500 font-bold uppercase tracking-tighter">Free games · Earn XP &amp; titles</p>
                </Link>
                <Link to="/book-free-trial" className="glass-card p-6 bg-slate-900/50 hover:border-brand-gold transition-all cursor-pointer col-span-2 relative overflow-hidden group">
                   <div className="flex items-center gap-6">

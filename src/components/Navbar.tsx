@@ -1,8 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, Flame, Zap } from 'lucide-react';
 import { usePlayAuth } from '../context/PlayAuthContext';
 import PlayAuthModal from './PlayAuthModal';
+import { Avatar } from '../shared/ui/basics';
+import { TitleBadge, topTitle } from '../shared/progress/titles';
 
 const navLinks = [
   { name: 'Learn', href: '/learn' },
@@ -12,6 +14,41 @@ const navLinks = [
   { name: 'Pricing', href: '/pricing' },
 ];
 
+/** Extra links for signed-in players (their dashboard and the leaderboards). */
+const playerLinks = [
+  { name: 'My home', href: '/home' },
+  { name: 'Ranks', href: '/play-zone/leaderboard' },
+];
+
+/** Which header link is lit: Chess Basics belongs to Learn, the leaderboards to Ranks (not Playzone). */
+function linkActive(href: string, path: string): boolean {
+  if (href === '/learn') return path === '/learn' || path.startsWith('/learn/') || path === '/play-zone/basics';
+  if (href === '/play-zone') return (path === '/play-zone' || path.startsWith('/play-zone/') || path === '/play' || path.startsWith('/play/'))
+    && !path.startsWith('/play-zone/leaderboard') && path !== '/play-zone/basics';
+  return path === href || (href !== '/' && path.startsWith(href + '/'));
+}
+
+/** Signed-in player: photo, title, streak and XP; opens the profile. */
+function ProfileChip({ onClick }: { onClick?: () => void }) {
+  const { user, userProfile } = usePlayAuth();
+  const p = userProfile;
+  const title = topTitle(p);
+  const name = p?.fullName || p?.username || user?.displayName || 'Player';
+  return (
+    <Link to="/me" onClick={onClick} aria-label="Your profile"
+      className="flex items-center gap-2.5 pl-1.5 pr-3 py-1.5 rounded-[14px] bg-[#111a2e] border border-[#1e293b] hover:border-[#334155] transition-colors">
+      <Avatar src={p?.photoURL || user?.photoURL} name={name} size={30} />
+      {title && <TitleBadge title={title} />}
+      <span className="flex items-center gap-1 text-sm font-bold text-orange-400" title="Day streak">
+        <Flame className="w-4 h-4" />{p?.streak || 0}
+      </span>
+      <span className="flex items-center gap-1 text-sm font-bold text-[#facc15]" title="XP">
+        <Zap className="w-4 h-4" />{(p?.points || 0).toLocaleString('en-IN')}
+      </span>
+    </Link>
+  );
+}
+
 export default function Navbar({ bannerActive: _bannerActive }: { bannerActive?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -19,6 +56,7 @@ export default function Navbar({ bannerActive: _bannerActive }: { bannerActive?:
   const { user, userProfile } = usePlayAuth();
 
   const isSignedIn = Boolean(userProfile || (user && !user.isAnonymous));
+  const links = isSignedIn ? [...playerLinks.slice(0, 1), ...navLinks, ...playerLinks.slice(1)] : navLinks;
 
   useEffect(() => {
     setIsOpen(false);
@@ -47,11 +85,9 @@ export default function Navbar({ bannerActive: _bannerActive }: { bannerActive?:
             </Link>
 
             {/* Desktop Menu */}
-            <nav className="hidden lg:flex items-center gap-7" aria-label="Primary">
-              {navLinks.map((link) => {
-                const isActive =
-                  location.pathname === link.href ||
-                  (link.href !== '/' && location.pathname.startsWith(link.href));
+            <nav className={`hidden lg:flex items-center ${isSignedIn ? 'gap-5 xl:gap-7' : 'gap-7'}`} aria-label="Primary">
+              {links.map((link) => {
+                const isActive = linkActive(link.href, location.pathname);
                 return (
                   <Link
                     key={link.name}
@@ -80,12 +116,16 @@ export default function Navbar({ bannerActive: _bannerActive }: { bannerActive?:
                 </button>
               )}
 
-              <Link
-                to="/book-free-trial"
-                className="game-btn game-btn-white text-xs px-5 py-2.5"
-              >
-                Book free trial
-              </Link>
+              {isSignedIn ? (
+                <ProfileChip />
+              ) : (
+                <Link
+                  to="/book-free-trial"
+                  className="game-btn game-btn-white text-xs px-5 py-2.5"
+                >
+                  Book free trial
+                </Link>
+              )}
             </div>
 
             {/* Mobile Hamburger */}
@@ -105,10 +145,8 @@ export default function Navbar({ bannerActive: _bannerActive }: { bannerActive?:
         {isOpen && (
           <div className="lg:hidden bg-[#111a2e] border-t border-[#1e293b]">
             <div className="max-w-7xl mx-auto px-4 py-5 flex flex-col gap-2">
-              {navLinks.map((link) => {
-                const isActive =
-                  location.pathname === link.href ||
-                  (link.href !== '/' && location.pathname.startsWith(link.href));
+              {links.map((link) => {
+                const isActive = linkActive(link.href, location.pathname);
                 return (
                   <Link
                     key={link.name}
@@ -126,6 +164,7 @@ export default function Navbar({ bannerActive: _bannerActive }: { bannerActive?:
               })}
 
               <div className="pt-3 mt-2 border-t border-[#1e293b] flex flex-col gap-3">
+                {isSignedIn && <ProfileChip onClick={() => setIsOpen(false)} />}
                 {!isSignedIn && (
                   <button
                     type="button"
