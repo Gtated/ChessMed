@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Heart, Timer, Footprints, Coins, Volume2, VolumeX, X, Play, Trophy, RotateCcw, ChevronRight } from 'lucide-react';
 import { usePlayAuth } from '../../context/PlayAuthContext';
 import { updateUserProfile, addActivityLog } from '../../lib/chessFirebase';
-import { RUSH_LEVELS, Enemy } from '../../pages/PlayZone/CoinRushGame';
+import { RUSH_LEVELS, Enemy } from '../games/coinRushLevels';
 import { haptics } from '../../lib/haptics';
 import { registerBackInterceptor } from '../backInterceptors';
 import { GameHeader, SignInCard, BottomSheet } from '../shell';

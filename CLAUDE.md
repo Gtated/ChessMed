@@ -26,9 +26,11 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
 - `src/native/tabs.ts` + `BottomNav.tsx` + `NativeShell.tsx`: bottom tabs, safe areas, back button (`backButton.ts`), push (`push.ts`).
 - `src/native/runtime.ts`: patches `fetch('/api/...')` to call https://chessmed.com (the app origin is https://localhost).
 - `src/components/ChessBoard.tsx`: Chessground board; Lichess-style skin in the app only (`src/native/board.css`).
-- `src/native/screens/*`: Home, Play hub, Ranks, Profile, Arena (app-first versions). `ArenaScreen` copies the logic of
-  `src/pages/PlayZone/PlayChessGamePage.tsx` - if game logic is fixed in one, mirror it in the other.
-  Exception: the app's animal bots use their own engine `src/shared/bot/engine.ts` (Web Worker, perft-tested)
+- Screens used by app AND website (branch `website-merge`, Phase 2, 20 Dec 2026): `src/shared/screens/*` (Home, Learn,
+  Lesson, Basics, Arena, games, Ranks, Rewards, Profile...). App-only screens stay in `src/native/screens/*` (More, Book,
+  Contact, Legal). The website shows the shared screens inside `src/web/WebScreens.tsx` (website shell `webShell.tsx`,
+  page tags `WebSeo.tsx`, layout `web.css`). The old website Playzone pages (with fees) were deleted.
+  Arena: the animal bots use their own engine `src/shared/bot/engine.ts` (Web Worker, perft-tested)
   and a ladder (Bunny open; beating one unlocks the next + badge `bot_bunny`...`bot_lion`, `src/shared/progress/botProgress.ts`).
 - Home-screen streak widget (4x2 + 2x2): native `android/app/src/main/java/com/chessmed/twa/StreakWidget*.java` + `res/layout/widget_streak_*.xml`;
   the app feeds it via `src/native/streakWidget.ts` (called from NativeShell). Same 36h / IST streak rules as HomeScreen.
@@ -51,9 +53,9 @@ The user works on Windows (cmd/PowerShell), Android Studio for running the app. 
   titles claimed earlier (`title`/`ownedTitles`) are kept. One-time "You're now a CM!" popup: `src/native/TitleUnlock.tsx`.
   App: `src/shared/progress/titles.tsx` (`<PlayerName>` shows the red badge before names everywhere). Every new user starts with 3,000 XP.
   The server's `POST /api/titles/claim` (spends XP) is no longer called by the app; the owner will remove it later.
-- The website still has the old XP shop / 25k prize milestones until AI Studio applies `docs/website-xp-titles-for-AI-Studio.md`.
-- WEBSITE games charge XP entry fees (`GAME_XP_FEES` in `src/components/GameEntryConfirmationModal.tsx`).
-  APP (since 1.2.8, Google Play Families "simulated gambling" rejection): every game is FREE and XP is NEVER taken away
+- On `website-merge` the website uses the app's free games and XP titles (no XP shop, no entry fees). The LIVE site
+  (main / AI Studio) still has the old XP shop and fees until this branch goes live.
+- APP (since 1.2.8, Google Play Families "simulated gambling" rejection): every game is FREE and XP is NEVER taken away
   (no fees, no minus XP for wrong moves/answers/timeouts/losses). Never add fees or XP losses back to the app.
 - Daily Challenge: top XP earner of the IST day gets the `daily_champion` badge (awarded by the server; no medal/coupon); resets at midnight IST.
 - Refer & Earn (app, `/api/referral/*` in server.ts) gives BADGES only, never XP (XP could be farmed into prizes).

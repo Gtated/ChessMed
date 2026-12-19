@@ -13,6 +13,7 @@ import { Snowflake, Volume2 } from 'lucide-react';
 import { usePlayAuth } from '../context/PlayAuthContext';
 import { ShellProvider } from '../shared/shell';
 import { webShell } from './webShell';
+import WebSeo from './WebSeo';
 import { ScreenLoader, Toast } from '../shared/ui/basics';
 import GuideSubtitle from '../shared/ui/GuideSubtitle';
 import { StreakCelebrationHost } from '../shared/ui/StreakCelebration';
@@ -101,6 +102,7 @@ export default function WebScreens() {
   return (
     <ShellProvider shell={webShell}>
       <div className="web-screens">
+        <WebSeo />
         <Suspense fallback={<ScreenLoader />}>
           <div className="web-col" key={`${learnVersion}-${startKey}`}><Outlet /></div>
         </Suspense>
