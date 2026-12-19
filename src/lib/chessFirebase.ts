@@ -54,7 +54,7 @@ export function getIstTodayStr(): string {
   }
 }
 
-// Helper to calculate capped XP based on 1000 XP daily cap
+// Today's XP for the Daily Challenge. No daily cap on the app (since 2026-11-28) or the website (owner, 2026-12-20).
 export function calculateAllowedXp(
   userProfile: UserProfile,
   pointsAwarded: number
@@ -73,10 +73,9 @@ export function calculateAllowedXp(
     };
   }
 
-  // App: no daily cap (owner's decision 2026-11-28 - rewards are virtual only). Today's XP is still
-  // tracked for the Daily Challenge. Website keeps the 1000 XP/day cap.
-  const remainingXp = isNativePlatform() ? Infinity : Math.max(0, 1000 - currentDailyXp);
-  const pointsEarned = Math.min(pointsAwarded, remainingXp);
+  // No daily cap anywhere (app since 2026-11-28, website since 2026-12-20; rewards are virtual only).
+  // Today's XP is still tracked for the Daily Challenge.
+  const pointsEarned = pointsAwarded;
   const newDailyXpEarned = currentDailyXp + pointsEarned;
   
   return {
