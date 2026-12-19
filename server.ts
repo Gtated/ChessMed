@@ -3594,8 +3594,20 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       "/play-zone/puzzles": { title: "Tactical Chess Puzzles | ChessMed", description: "Solve tactical chess puzzles with interactive hints, resets, and unlimited practice.", h1: "Tactical Chess Puzzles" },
       "/play-zone/storm": { title: "Puzzle Storm - Fast-Paced Chess Tactical Sprint | ChessMed", description: "Solve as many tactical chess puzzles as you can in 3 minutes! Beat your high score, build combos, and climb the ChessMed Arena leaderboards.", h1: "Puzzle Storm" },
       "/storm": { title: "Puzzle Storm - Fast-Paced Chess Tactical Sprint | ChessMed", description: "Solve as many tactical chess puzzles as you can in 3 minutes! Beat your high score, build combos, and climb the ChessMed Arena leaderboards.", h1: "Puzzle Storm", canonical: "/play-zone/storm" },
-      "/play-zone/quiz": { title: "Daily Tactical Chess Quiz | Earn XP & Medals | ChessMed", description: "Challenge yourself with today's daily chess quiz. Solve interactive openings, history, and tactics questions to earn XP and level up your chess ranking.", h1: "Daily Chess Quiz" },
-      "/play-zone/leaderboard": { title: "ChessMed XP Leaderboards | Global & Daily Challenge", description: "Check your live XP rankings on ChessMed. Compete in Global and Daily Challenge leaderboards to rank among all registered chess players and win real physical medals.", h1: "ChessMed Leaderboards" },
+      "/play-zone/quiz": { title: "Daily Tactical Chess Quiz | Earn XP & Badges | ChessMed", description: "Challenge yourself with today's daily chess quiz. Solve interactive openings, history, and tactics questions to earn XP and level up your chess ranking.", h1: "Daily Chess Quiz" },
+      "/play-zone/leaderboard": { title: "ChessMed XP Leaderboards | Global & Daily Challenge", description: "Check your live XP rankings on ChessMed. Compete in Global and Daily Challenge leaderboards to rank among all registered chess players and earn the Daily Champion badge.", h1: "ChessMed Leaderboards" },
+      // App features on the website (website-match Phase 2). Keep in step with src/web/WebSeo.tsx.
+      "/learn": { title: "Learn Chess Step by Step | Free Course for Kids | ChessMed", description: "A free chess course for kids and beginners: 7 levels from the pieces to checkmate, forks, pins and skewers, with story films, talking animal teachers in English and Hindi, practice puzzles and level certificates.", h1: "Learn Chess Step by Step" },
+      "/play-zone/basics": { title: "Chess Basics: How the Pieces Move | ChessMed", description: "Learn how every chess piece moves with short, friendly lessons: Rook, Bishop, Queen, King, Knight, Pawn and capturing. Free for kids and beginners.", h1: "Chess Basics" },
+      "/play-zone/arena": { title: "Play Chess Against Animal Bots | Free | ChessMed", description: "Play real chess online for free against five friendly animal bots, from Bunny to Lion. Beat each one to earn its badge and unlock the next.", h1: "Play Chess Against Animal Bots" },
+      "/play": { title: "Play Chess Against Animal Bots | Free | ChessMed", description: "Play real chess online for free against five friendly animal bots, from Bunny to Lion.", h1: "Play Chess Against Animal Bots", canonical: "/play-zone/arena" },
+      "/play-zone/tactics": { title: "Tactical Chess Puzzles | ChessMed", description: "Solve tactical chess puzzles with interactive hints, resets, and unlimited practice.", h1: "Tactical Chess Puzzles", canonical: "/play-zone/puzzles" },
+      "/play-zone/trivia": { title: "Chess Trivia Game | Free | ChessMed", description: "Answer fun chess trivia questions about players, history and rules, and earn XP for every right answer. Free to play.", h1: "Chess Trivia" },
+      "/play-zone/guess-player": { title: "Guess the Chess Player | Free Game | ChessMed", description: "Can you name the chess legend from the clues? A free guessing game about famous chess players. Earn XP for every right guess.", h1: "Guess the Chess Player" },
+      "/play-zone/coin-rush": { title: "Knight Coin Rush | Chess Knight Puzzle Game | ChessMed", description: "Leap the knight through mazes, grab every coin and reach the castle gate. A free game that teaches how the knight moves.", h1: "Knight Coin Rush" },
+      "/play-zone/square-sprint": { title: "Square Sprint | Learn the Chessboard Squares | ChessMed", description: "Learn the names of the chessboard squares: tap the square the Eagle calls out before time runs out. Free to play.", h1: "Square Sprint" },
+      "/play-zone/leaderboard/hall-of-fame": { title: "Hall of Fame | Titled Players | ChessMed", description: "The ChessMed players who earned titles like CM, FM, IM, GM and Super GM by earning XP.", h1: "Hall of Fame" },
+      "/rewards": { title: "XP Titles | ChessMed PlayZone", description: "Earn XP by solving puzzles and playing chess. Titles like CM, FM, IM, GM and Super GM unlock when your XP reaches them and show before your name.", h1: "XP Titles" },
     };
     // Keep in sync with src/data/blogArticles.ts
     const BLOG_META: Record<string, PageMeta> = {
@@ -3620,9 +3632,14 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       "/play-zone/puzzle-tournament", "/play-zone/storm", "/storm", "/play-zone/quiz", "/play-zone/trivia", "/play-zone/guess-player",
       "/play-zone/coin-rush", "/play-zone/leaderboard", "/play-zone/verify", "/play-zone/admin", "/shop", "/rewards", "/play/shop",
       "/play-zone/shop", "/play", "/play-zone/arena",
+      // App features on the website (website-match Phase 2)
+      "/home", "/me", "/me/badges", "/me/details", "/me/refer", "/me/certificates", "/me/verify", "/more/badges", "/profile",
+      "/play-zone/square-sprint", "/play-zone/leaderboard/hall-of-fame", "/ranks", "/playzone", "/playzone/bots",
     ]);
-    const DYNAMIC_PATHS = [/^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/];
-    const NOINDEX_PATHS = [/^\/(tournament-)?admin$/, /^\/tournament\/admin$/, /^\/play-zone\/admin$/, /^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/];
+    const DYNAMIC_PATHS = [/^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/, /^\/learn\/[a-z0-9-]+$/, /^\/playzone\/[a-z0-9-]+$/];
+    const NOINDEX_PATHS = [/^\/(tournament-)?admin$/, /^\/tournament\/admin$/, /^\/play-zone\/admin$/, /^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/,
+      // Private pages (a player's own dashboard / profile) and short addresses that only redirect
+      /^\/(home|me|more)(\/|$)/, /^\/profile$/, /^\/ranks$/, /^\/playzone(\/|$)/];
 
     const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     let indexHtmlCache: string | null = null;
