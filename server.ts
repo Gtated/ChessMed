@@ -2317,13 +2317,14 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
   });
 
   // API Route: Get All Stored Tournament Registrations
-  app.get("/api/tournament-registrations", async (_req, res) => {
+  app.get("/api/tournament-registrations", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       const registrations = getStoredRegistrations();
       res.json(registrations);
     } catch (error: any) {
-      console.error("[GET REGISTRATIONS ERROR]", error);
-      res.status(500).json({ error: error?.message || "Failed to fetch registrations" });
+      shopError(res, error, "GET REGISTRATIONS ERROR");
     }
   });
 
@@ -2396,6 +2397,8 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
   // API Route: Update Status / WhatsApp sent for a Tournament Registration
   app.patch("/api/tournament-registration/:id", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       const { id } = req.params;
       const updates = req.body || {};
       const current = getStoredRegistrations();
@@ -2407,20 +2410,22 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       }
       res.status(404).json({ error: "Registration not found" });
     } catch (error: any) {
-      res.status(500).json({ error: error?.message });
+      shopError(res, error, "PATCH REGISTRATION ERROR");
     }
   });
 
   // API Route: Delete a Tournament Registration
   app.delete("/api/tournament-registration/:id", async (req, res) => {
     try {
+      const me = await shopCaller(req);
+      if (!me.isAdmin) return res.status(403).json({ error: "Admins only." });
       const { id } = req.params;
       const current = getStoredRegistrations();
       const filtered = current.filter(item => item.id !== id);
       saveStoredRegistrations(filtered);
       res.json({ success: true, deleted: id });
     } catch (error: any) {
-      res.status(500).json({ error: error?.message });
+      shopError(res, error, "DELETE REGISTRATION ERROR");
     }
   });
 

@@ -193,7 +193,7 @@ export default function TournamentAdmin() {
     // 1. Fetch live authentic registrations from Server persistent store
     const fetchServerRegistrations = async () => {
       try {
-        const res = await fetch('/api/tournament-registrations');
+        const res = await authedFetch('/api/tournament-registrations');
         if (res.ok) {
           const serverList: any[] = await res.json();
           if (Array.isArray(serverList) && isMounted) {
@@ -526,7 +526,7 @@ export default function TournamentAdmin() {
     // 1. Server store update
     if (activeTab === 'tournament') {
       try {
-        fetch(`/api/tournament-registration/${id}`, {
+        authedFetch(`/api/tournament-registration/${id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ whatsappSent: newStatus })
@@ -563,7 +563,7 @@ export default function TournamentAdmin() {
   const updatePaymentStatus = async (id: string, newStatus: 'completed' | 'pending') => {
     // 1. Server store update
     try {
-      fetch(`/api/tournament-registration/${id}`, {
+      authedFetch(`/api/tournament-registration/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -608,7 +608,7 @@ export default function TournamentAdmin() {
     // 1. Server store deletion
     if (activeTab === 'tournament') {
       try {
-        fetch(`/api/tournament-registration/${id}`, { method: 'DELETE' }).catch(() => {});
+        authedFetch(`/api/tournament-registration/${id}`, { method: 'DELETE' }).catch(() => {});
       } catch {}
     }
 
