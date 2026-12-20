@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- shrinkResources: keep resources that are looked up by NAME at runtime (Capacitor SplashScreen's "splash",
-     launcher icons, the streak widget's art and any notification icons), so the release build never drops them. -->
-<resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/splash,@drawable/widget_*,@drawable/ic_*,@mipmap/*,@layout/widget_*,@xml/*" />

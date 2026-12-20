@@ -1,9 +1,0 @@
-{
-  "version": "1.2.6-live.5",
-  "url": "https://chessmed-app-updates.web.app/bundles/1.2.6-live.5.zip",
-  "checksum": "591e38cdc8745cea6313af623b6cd56266109613b32db671540c4904dcd77e94",
-  "minNativeVersionCode": 126,
-  "notes": "Daily streak celebration (tap the flame, freeze ice, 7/14/21/28 milestones, Lion voice EN+HI); lesson stars pop at once with XP; screen kept on in lessons",
-  "commit": "26da7a4+uncommitted",
-  "publishedAt": "2026-12-10T19:19:52.468Z"
-}

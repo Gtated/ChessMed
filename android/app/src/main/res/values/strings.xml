@@ -1,9 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">ChessMed</string>
-    <string name="title_activity_main">ChessMed</string>
-    <string name="package_name">com.chessmed.twa</string>
-    <string name="custom_url_scheme">com.chessmed.twa</string>
-    <string name="widget_streak_wide_desc">Keep your streak alive! See your last 5 days.</string>
-    <string name="widget_streak_small_desc">Your daily ChessMed streak.</string>
-</resources>
