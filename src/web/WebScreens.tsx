@@ -15,6 +15,7 @@ import { ShellProvider } from '../shared/shell';
 import { webShell } from './webShell';
 import WebSeo from './WebSeo';
 import WebSidePanel from './WebSidePanel';
+import WebAppBanner from './WebAppBanner';
 import { ScreenLoader, Toast } from '../shared/ui/basics';
 import GuideSubtitle from '../shared/ui/GuideSubtitle';
 import { StreakCelebrationHost } from '../shared/ui/StreakCelebration';
@@ -109,7 +110,10 @@ export default function WebScreens() {
         <WebSeo />
         <Suspense fallback={<ScreenLoader />}>
           <div className={side ? 'web-frame web-frame--side' : 'web-frame'}>
-            <div className="web-col" key={`${learnVersion}-${startKey}`}><Outlet /></div>
+            <div className="web-col" key={`${learnVersion}-${startKey}`}>
+              {(pathname === '/learn' || pathname === '/play-zone') && <WebAppBanner />}
+              <Outlet />
+            </div>
             {side && <WebSidePanel />}
           </div>
         </Suspense>
