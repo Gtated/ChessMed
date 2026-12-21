@@ -99,13 +99,13 @@ export default function App() {
           <Route path="/" element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="about" element={<About />} />
-            <Route path="programs" element={<Programs />} />
-            <Route path="personal-coaching" element={<PersonalCoaching />} />
+            <Route path="programs" element={<Navigate to="/online-chess-classes-for-kids" replace />} />
+            <Route path="personal-coaching" element={<Navigate to="/online-chess-classes-for-kids" replace />} />
             <Route path="group-classes" element={<Navigate to="/online-chess-classes-for-kids" replace />} />
-            <Route path="school-programs" element={<SchoolPrograms />} />
-            <Route path="tournament-training" element={<TournamentTraining />} />
+            <Route path="school-programs" element={<Navigate to="/contact" replace />} />
+            <Route path="tournament-training" element={<Navigate to="/online-chess-classes-for-kids" replace />} />
             <Route path="student-achievements" element={<Achievements />} />
-            <Route path="testimonials" element={<Testimonials />} />
+            <Route path="testimonials" element={<Navigate to="/" replace />} />
             <Route path="pricing" element={<Pricing />} />
             <Route path="blog" element={<Blog />} />
             <Route path="blog/:slug" element={<BlogPost />} />
@@ -113,7 +113,7 @@ export default function App() {
             <Route path="book-free-trial" element={<FreeTrial />} />
             <Route path="free-trial" element={<FreeTrial />} />
             <Route path="faq" element={<FAQ />} />
-            <Route path="careers" element={<Careers />} />
+            <Route path="careers" element={<Navigate to="/contact" replace />} />
             <Route path="tournament-registration" element={<TournamentRegistration />} />
             <Route path="tournament-admin" element={<TournamentAdmin />} />
             <Route path="admin" element={<TournamentAdmin />} />

@@ -3585,12 +3585,14 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
     app.use(express.static(distPath, { dotfiles: "allow", index: false }));
     // ---- SEO: per-page <head> tags, a crawler-visible summary, and real 404s (production only) ----
     const SITE = "https://chessmed.com";
-    type PageMeta = { title: string; description: string; h1?: string; noindex?: boolean; canonical?: string };
+    type PageMeta = { title: string; description: string; h1?: string; noindex?: boolean; canonical?: string; body?: string[] };
     const PAGE_META: Record<string, PageMeta> = {
-      "/": { title: "ChessMed Academy | Elite Online Chess Coaching For Kids & Adults", description: "Learn chess with FIDE certified masters. Structured 1-on-1 online chess classes, daily tactical quizzes, weekly Sunday rapid tournaments, and personalized training.", h1: "Online Chess Coaching for Kids & Adults" },
+      "/": { title: "ChessMed Academy | Elite Online Chess Coaching For Kids & Adults", description: "Learn chess with FIDE certified masters. Structured 1-on-1 online chess classes, daily tactical quizzes, weekly Sunday rapid tournaments, and personalized training.", h1: "Online Chess Coaching for Kids & Adults",
+        body: ["ChessMed Academy teaches chess online to kids and adults with live 1-on-1 classes (25 or 50 minutes) from FIDE rated coaches. Book a free 30-minute trial class to start.", "Kids can also learn for free with the ChessMed Learn course, play chess games and puzzles in the Playzone to earn XP and titles, and play weekly online chess tournaments to win prizes and certificates."] },
       "/about": { title: "About ChessMed Academy | FIDE Certified Online Chess Coaching", description: "Learn about ChessMed Academy's 10+ years of chess excellence, global FIDE grandmasters & coaches, and proven methodology for developing junior champions.", h1: "About ChessMed Academy" },
       "/foundation": { title: "Beginner Chess Classes for Kids Ages 5-8 | Foundation Program | ChessMed", description: "Introduce your young child to chess with ChessMed's Foundation program. 1-on-1 gamified chess lessons fostering focus, cognitive reasoning, and pattern recognition.", h1: "Beginner Chess Classes for Kids Ages 5-8" },
-      "/online-chess-classes-for-kids": { title: "Online Chess Classes for Kids | 1-on-1 Live Coaching | ChessMed Academy", description: "Live 1-on-1 online chess classes for kids from age 5. Beginner to advanced, flexible timings around school, from ₹3,200/month. Book a free 30-minute trial class.", h1: "Online Chess Classes for Kids" },
+      "/online-chess-classes-for-kids": { title: "Online Chess Classes for Kids | 1-on-1 Live Coaching | ChessMed Academy", description: "Live 1-on-1 online chess classes for kids from age 5. Beginner to advanced, flexible timings around school, from ₹3,200/month. Book a free 30-minute trial class.", h1: "Online Chess Classes for Kids",
+        body: ["Live 1-on-1 online chess classes for kids from age 5, with sessions of 25 or 50 minutes at times that fit around school. Every class is planned for your child’s level, from complete beginner to tournament player.", "Book a free 30-minute trial class to meet a coach and get a learning plan."] },
       "/privacy-policy": { title: "Privacy Policy | ChessMed Academy", description: "How ChessMed Academy collects, uses and protects personal information, including children's data, on chessmed.com and the ChessMed app.", h1: "Privacy Policy" },
       "/delete-account": { title: "Delete Your Account | ChessMed Academy", description: "How to delete your ChessMed account and the data linked to it, from the website or the ChessMed app.", h1: "Delete Your ChessMed Account" },
       "/rewards-rules": { title: "XP Rewards Rules | ChessMed Academy", description: "How ChessMed XP is earned and used to earn virtual titles like CM, FM, IM, GM and Super GM. XP cannot be bought.", h1: "XP Rewards Rules" },
@@ -3601,15 +3603,18 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       "/faq": { title: "Frequently Asked Questions (FAQ) | ChessMed Academy", description: "Find answers to common questions about online chess classes for kids, 1-on-1 coaching, free trial sessions, age recommendations, and platform tools.", h1: "Frequently Asked Questions" },
       "/contact": { title: "Contact ChessMed Academy | Support & Coach Inquiries", description: "Contact ChessMed Academy support for enrollment inquiries, tournament assistance, and curriculum advice. Available via WhatsApp, Email, and Phone.", h1: "Contact ChessMed Academy" },
       "/blog": { title: "Chess Strategy, Openings & Training Blog | ChessMed Academy", description: "Read expert articles on chess opening preparation, tournament psychology, tactical calculation, and cognitive benefits of chess for children.", h1: "ChessMed Blog" },
-      "/tournament-registration": { title: "Online Chess Tournament Registration | ChessMed Academy", description: "Register for ChessMed Academy's online chess tournaments for kids and adults, with trophies, medals and certificates for top finishers.", h1: "Online Chess Tournament Registration" },
-      "/play-zone": { title: "Chess Play Zone | Daily Tactical Quiz, Trivia & Global Leaderboard", description: "Test your chess tactics with daily puzzles, chess player guessing games, interactive trivia, and climb the international ChessMed global leaderboard.", h1: "Chess Play Zone" },
+      "/tournament-registration": { title: "Online Chess Tournament Registration | ChessMed Academy", description: "Register for ChessMed Academy's online chess tournaments for kids and adults, with trophies, medals and certificates for top finishers.", h1: "Online Chess Tournament Registration",
+        body: ["Register for ChessMed online chess tournaments for kids and adults. Games are played online from home, and top finishers win prizes and certificates."] },
+      "/play-zone": { title: "Chess Play Zone | Daily Tactical Quiz, Trivia & Global Leaderboard", description: "Test your chess tactics with daily puzzles, chess player guessing games, interactive trivia, and climb the international ChessMed global leaderboard.", h1: "Chess Play Zone",
+        body: ["Free chess games for kids: play real chess against five animal bots, solve puzzles, race the clock in Puzzle Storm, answer the Daily Quiz, guess the chess legend, and play Chess Trivia, Knight Coin Rush and Square Sprint.", "Every game earns XP. XP unlocks titles like CM, FM, IM, GM and Super GM, and keeps your daily streak alive."] },
       "/play-zone/puzzles": { title: "Tactical Chess Puzzles | ChessMed", description: "Solve tactical chess puzzles with interactive hints, resets, and unlimited practice.", h1: "Tactical Chess Puzzles" },
       "/play-zone/storm": { title: "Puzzle Storm - Fast-Paced Chess Tactical Sprint | ChessMed", description: "Solve as many tactical chess puzzles as you can in 3 minutes! Beat your high score, build combos, and climb the ChessMed Arena leaderboards.", h1: "Puzzle Storm" },
       "/storm": { title: "Puzzle Storm - Fast-Paced Chess Tactical Sprint | ChessMed", description: "Solve as many tactical chess puzzles as you can in 3 minutes! Beat your high score, build combos, and climb the ChessMed Arena leaderboards.", h1: "Puzzle Storm", canonical: "/play-zone/storm" },
       "/play-zone/quiz": { title: "Daily Tactical Chess Quiz | Earn XP & Badges | ChessMed", description: "Challenge yourself with today's daily chess quiz. Solve interactive openings, history, and tactics questions to earn XP and level up your chess ranking.", h1: "Daily Chess Quiz" },
       "/play-zone/leaderboard": { title: "ChessMed XP Leaderboards | Global & Daily Challenge", description: "Check your live XP rankings on ChessMed. Compete in Global and Daily Challenge leaderboards to rank among all registered chess players and earn the Daily Champion badge.", h1: "ChessMed Leaderboards" },
       // App features on the website (website-match Phase 2). Keep in step with src/web/WebSeo.tsx.
-      "/learn": { title: "Learn Chess Step by Step | Free Course for Kids | ChessMed", description: "A free chess course for kids and beginners: 7 levels from the pieces to checkmate, forks, pins and skewers, with story films, talking animal teachers in English and Hindi, practice puzzles and level certificates.", h1: "Learn Chess Step by Step" },
+      "/learn": { title: "Learn Chess Step by Step | Free Course for Kids | ChessMed", description: "A free chess course for kids and beginners: 7 levels from the pieces to checkmate, forks, pins and skewers, with story films, talking animal teachers in English and Hindi, practice puzzles and level certificates.", h1: "Learn Chess Step by Step",
+        body: ["A free, step-by-step chess course for kids and complete beginners. Friendly animal teachers explain every idea out loud in English or Hindi, with short story films, interactive boards, practice puzzles and a certificate at the end of every level.", "Levels go from how the pieces move to check, checkmate in one, and tactics like forks, pins, skewers, discovered attacks and double checks."] },
       "/play-zone/basics": { title: "Chess Basics: How the Pieces Move | ChessMed", description: "Learn how every chess piece moves with short, friendly lessons: Rook, Bishop, Queen, King, Knight, Pawn and capturing. Free for kids and beginners.", h1: "Chess Basics" },
       "/play-zone/arena": { title: "Play Chess Against Animal Bots | Free | ChessMed", description: "Play real chess online for free against five friendly animal bots, from Bunny to Lion. Beat each one to earn its badge and unlock the next.", h1: "Play Chess Against Animal Bots" },
       "/play": { title: "Play Chess Against Animal Bots | Free | ChessMed", description: "Play real chess online for free against five friendly animal bots, from Bunny to Lion.", h1: "Play Chess Against Animal Bots", canonical: "/play-zone/arena" },
@@ -3619,6 +3624,11 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       "/play-zone/coin-rush": { title: "Knight Coin Rush | Chess Knight Puzzle Game | ChessMed", description: "Leap the knight through mazes, grab every coin and reach the castle gate. A free game that teaches how the knight moves.", h1: "Knight Coin Rush" },
       "/play-zone/square-sprint": { title: "Square Sprint | Learn the Chessboard Squares | ChessMed", description: "Learn the names of the chessboard squares: tap the square the Eagle calls out before time runs out. Free to play.", h1: "Square Sprint" },
       "/play-zone/leaderboard/hall-of-fame": { title: "Hall of Fame | Titled Players | ChessMed", description: "The ChessMed players who earned titles like CM, FM, IM, GM and Super GM by earning XP.", h1: "Hall of Fame" },
+      "/puzzle-tournament": { title: "Online Chess Puzzle Tournament for Kids | Win Prizes | ChessMed", description: "Join the ChessMed online Puzzle Tournament: solve chess puzzles against the clock, climb the live leaderboard and win prizes and certificates. Open to kids and beginners.", h1: "ChessMed Puzzle Tournament",
+        body: ["Solve chess puzzles against the clock in an online tournament made for kids and beginners. Every correct answer moves you up the live leaderboard, and the top players win prizes and certificates.", "Register online, play from home, and download your certificate after the event."] },
+      "/play-zone/puzzle-tournament": { title: "Online Chess Puzzle Tournament for Kids | Win Prizes | ChessMed", description: "Join the ChessMed online Puzzle Tournament: solve chess puzzles against the clock, climb the live leaderboard and win prizes and certificates.", h1: "ChessMed Puzzle Tournament", canonical: "/puzzle-tournament" },
+      "/certificates": { title: "Chess Tournament Certificates | Search & Download | ChessMed Academy", description: "Find and download your ChessMed tournament certificate by player name, or check that a ChessMed certificate is genuine.", h1: "ChessMed Certificates" },
+      "/play-zone/verify": { title: "Verify a ChessMed Certificate | ChessMed Academy", description: "Check that a ChessMed certificate is genuine using its certificate ID.", h1: "Verify a ChessMed Certificate" },
       "/rewards": { title: "XP Titles | ChessMed PlayZone", description: "Earn XP by solving puzzles and playing chess. Titles like CM, FM, IM, GM and Super GM unlock when your XP reaches them and show before your name.", h1: "XP Titles" },
     };
     // Keep in sync with src/data/blogArticles.ts
@@ -3653,6 +3663,39 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       // Private pages (a player's own dashboard / profile) and short addresses that only redirect
       /^\/(home|me|more)(\/|$)/, /^\/profile$/, /^\/ranks$/, /^\/playzone(\/|$)/];
 
+    const CRAWLER_LINKS: [string, string][] = [
+      ["/", "ChessMed Academy home"], ["/learn", "Free chess course for kids"], ["/play-zone", "Free chess games (Playzone)"],
+      ["/play-zone/arena", "Play chess against animal bots"], ["/play-zone/puzzles", "Chess puzzles"],
+      ["/tournament-registration", "Online chess tournaments"], ["/puzzle-tournament", "Puzzle Tournament"],
+      ["/online-chess-classes-for-kids", "Online chess classes for kids"], ["/pricing", "Coaching fees"],
+      ["/book-free-trial", "Book a free trial class"], ["/certificates", "Certificates"], ["/blog", "Chess blog"],
+      ["/faq", "FAQ"], ["/about", "About ChessMed"], ["/contact", "Contact"],
+    ];
+    /** Per-page JSON-LD (the site-wide Organization + WebSite block is in index.html; the FAQ page adds its own). */
+    const structuredData = (urlPath: string, meta: PageMeta, canonical: string): object[] => {
+      const T = "\u0040type", C = "\u0040context", S = "https://schema.org";
+      const orgRef = { ["\u0040id"]: `${SITE}/#organization` };
+      const out: object[] = [];
+      if (urlPath !== "/" && meta.h1) {
+        const items: object[] = [{ [T]: "ListItem", position: 1, name: "Home", item: `${SITE}/` }];
+        if (urlPath.startsWith("/blog/")) items.push({ [T]: "ListItem", position: 2, name: "Blog", item: `${SITE}/blog` });
+        else if (urlPath.startsWith("/play-zone/") && urlPath !== "/play-zone/puzzle-tournament") items.push({ [T]: "ListItem", position: 2, name: "Playzone", item: `${SITE}/play-zone` });
+        items.push({ [T]: "ListItem", position: items.length + 1, name: meta.h1, item: canonical });
+        out.push({ [C]: S, [T]: "BreadcrumbList", itemListElement: items });
+      }
+      if (urlPath === "/learn") {
+        out.push({ [C]: S, [T]: "Course", name: "Learn Chess Step by Step", description: meta.description,
+          provider: { [T]: "Organization", name: "ChessMed Academy", sameAs: `${SITE}/` }, inLanguage: ["en", "hi"],
+          educationalLevel: "Beginner", isAccessibleForFree: true,
+          offers: { [T]: "Offer", price: 0, priceCurrency: "INR", category: "Free" },
+          hasCourseInstance: { [T]: "CourseInstance", courseMode: "online", courseWorkload: "PT10M" } });
+      }
+      if (urlPath.startsWith("/blog/")) {
+        out.push({ [C]: S, [T]: "BlogPosting", headline: meta.h1 || meta.title, description: meta.description,
+          mainEntityOfPage: canonical, image: `${SITE}/og-image.jpg`, author: orgRef, publisher: orgRef, inLanguage: "en" });
+      }
+      return out;
+    };
     const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     let indexHtmlCache: string | null = null;
     const getIndexHtml = () => (indexHtmlCache ??= fs.readFileSync(path.join(distPath, "index.html"), "utf8"));
@@ -3675,11 +3718,19 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
         setMeta("property", "twitter:title", meta.title);
         setMeta("property", "twitter:description", meta.description);
         if (meta.h1) {
-          // Plain summary for crawlers; React replaces it as soon as the app loads.
+          // Plain summary for crawlers; React replaces it as soon as the app loads. The links help crawlers that
+          // do not run JavaScript find every main page.
+          const paras = [meta.description, ...(meta.body || [])].map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+          const nav = CRAWLER_LINKS.filter(([href]) => href !== urlPath)
+            .map(([href, label]) => `<li><a href="${href}" style="color:#22c55e">${escapeHtml(label)}</a></li>`).join("");
           html = html.replace(
             /<div id="root"><\/div>/,
-            `<div id="root"><div style="max-width:760px;margin:0 auto;padding:140px 20px;color:#94a3b8;font-family:system-ui,sans-serif"><h1 style="color:#fff">${escapeHtml(meta.h1)}</h1><p>${escapeHtml(meta.description)}</p></div></div>`
+            `<div id="root"><div style="max-width:760px;margin:0 auto;padding:140px 20px;color:#94a3b8;font-family:system-ui,sans-serif"><h1 style="color:#fff">${escapeHtml(meta.h1)}</h1>${paras}<nav aria-label="ChessMed"><ul>${nav}</ul></nav></div></div>`
           );
+        }
+        if (!noindex) {
+          const ld = structuredData(urlPath, meta, canonical);
+          if (ld.length) html = html.replace("</head>", ld.map((o) => `<script type="application/ld+json" data-server-schema="true">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`).join("") + "</head>");
         }
       }
       if (noindex) {
@@ -3688,6 +3739,14 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       }
       return html;
     };
+
+    // Old placeholder pages (only a heading, no content) send visitors and search engines to the real page.
+    const REDIRECTS: Record<string, string> = {
+      "/programs": "/online-chess-classes-for-kids", "/personal-coaching": "/online-chess-classes-for-kids",
+      "/tournament-training": "/online-chess-classes-for-kids", "/school-programs": "/contact",
+      "/testimonials": "/", "/careers": "/contact", "/group-classes": "/online-chess-classes-for-kids",
+    };
+    app.get(Object.keys(REDIRECTS), (req, res) => res.redirect(301, REDIRECTS[req.path.replace(/\/+$/, "")] || "/"));
 
     app.get("*", (req, res) => {
       const urlPath = req.path.replace(/\/+$/, "") || "/";
