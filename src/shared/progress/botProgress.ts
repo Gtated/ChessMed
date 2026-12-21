@@ -15,7 +15,18 @@ export const BOT_BADGE_IDS: Record<ChessAiLevel, string> = {
   3: 'bot_bear',
   4: 'bot_eagle',
   5: 'bot_lion',
+  6: 'bot_santa', // 🎅 Christmas special - not part of the ladder
 };
+
+/** 🎅 Santa Bot: always unlocked, and beating him never unlocks or skips an animal. */
+export const SANTA_LEVEL = 6 as const;
+const SANTA_LOCAL_KEY = 'cm_santa_beaten';
+
+/** Has this player beaten Santa (profile badge, or this device when not signed in)? */
+export function beatSanta(badges: string[] | undefined | null, signedIn: boolean): boolean {
+  if (signedIn) return !!badges?.includes('bot_santa');
+  try { return localStorage.getItem(SANTA_LOCAL_KEY) === '1'; } catch { return false; }
+}
 
 const LOCAL_KEY = 'cm_bots_beaten';
 
@@ -31,10 +42,15 @@ export function highestBeaten(badges: string[] | undefined | null, signedIn: boo
   return best;
 }
 
-export const isBotUnlocked = (level: ChessAiLevel, beaten: number) => level <= beaten + 1;
+export const isBotUnlocked = (level: ChessAiLevel, beaten: number) => level === SANTA_LEVEL || level <= beaten + 1;
 
 /** Saves a win. Returns true when it is a NEW badge (first time beating this animal). */
 export async function recordBotWin(level: ChessAiLevel, uid: string | null | undefined, badges: string[] | undefined | null): Promise<boolean> {
+  if (!uid && level === SANTA_LEVEL) {
+    const isNew = !beatSanta(null, false);
+    try { localStorage.setItem(SANTA_LOCAL_KEY, '1'); } catch { /* storage blocked */ }
+    return isNew;
+  }
   if (!uid) {
     const prev = localBeaten();
     if (level > prev) { try { localStorage.setItem(LOCAL_KEY, String(level)); } catch { /* storage blocked */ } }

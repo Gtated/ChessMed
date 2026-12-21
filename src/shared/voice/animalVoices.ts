@@ -147,3 +147,19 @@ export const BOT_LINES: Record<BotAnimal, Record<ReactionEvent, string[]>> = {
     draw: ['A draw. You stood strong against the lion.'],
   },
 };
+
+/** 🎅 Santa Bot (Christmas special): jolly, warm, never mean. Bubble text only (no recorded clips yet). */
+export const SANTA_LINES: Record<ReactionEvent, string[]> = {
+  game_start: ['Ho ho ho! Merry Christmas! Let\'s play!', 'Ho ho ho! Ready for a Christmas game?', 'Santa is here! Show me your best moves!'],
+  player_good_move: ['Ho ho ho! That move is on the nice list!', 'Wonderful! A present of a move!', 'Jingle bells, what a move!'],
+  player_blunder: ['Ho ho... are you sure about that one?', 'Hmm, that piece looks like a free present!', 'Look again, little elf!'],
+  player_captures: ['Oh ho! You took one of my reindeer!', 'Ho ho! Nicely done!', 'My poor piece! Off to the North Pole!'],
+  bot_captures: ['Ho ho ho! Into Santa\'s sack!', 'A present for Santa!', 'Into the sleigh it goes!'],
+  player_checks: ['Oh my! Check on Santa!', 'Ho ho, my king needs to hide in the chimney!'],
+  bot_checks: ['Ho ho ho! Check!', 'Check! Jingle all the way!'],
+  bot_winning: ['Ho ho ho! Santa is having fun!'],
+  bot_losing: ['Oh dear, the reindeer are worried...'],
+  player_wins: ['Ho ho ho! You beat Santa! Here is your Santa Badge! Merry Christmas!', 'You won! You are on the nice list! Merry Christmas!'],
+  bot_wins: ['Ho ho ho! Santa wins this time. Try again, you can do it!', 'Good game! Come back and beat Santa!'],
+  draw: ['A Christmas draw! Ho ho ho!'],
+};

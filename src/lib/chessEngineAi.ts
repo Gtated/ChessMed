@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 
-export type ChessAiLevel = 1 | 2 | 3 | 4 | 5;
+/** 1-5: the animal ladder. 6: 🎅 Santa Bot, a Christmas special that is always unlocked (not part of the ladder). */
+export type ChessAiLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface AnimalBotInfo {
   level: ChessAiLevel;
@@ -146,6 +147,30 @@ export const CHESS_AI_LEVELS: Record<ChessAiLevel, AnimalBotInfo> = {
       dot: 'bg-rose-400',
       activeBg: 'bg-rose-500/20 border-rose-500 text-rose-300',
       badgeBg: 'bg-rose-950/80 border-rose-500/40 text-rose-300'
+    }
+  },
+  6: {
+    level: 6,
+    animal: 'Santa',
+    emoji: '🎅',
+    name: 'Santa Bot',
+    character: 'Santa',
+    title: 'Christmas Special',
+    rating: 1500,
+    depth: 3,
+    blunderRate: 0.05,
+    description: 'Ho ho ho! Santa has come to the Arena for Christmas. Beat him to win the Santa Badge. Open to everyone, no unlocking needed.',
+    quote: 'Ho ho ho! Let\'s see if you are on my nice list... at chess!',
+    badge: '🎅 Santa',
+    tag: '1500 Elo • Christmas Special',
+    colorScheme: {
+      bg: 'bg-red-500/10',
+      border: 'border-red-500/30',
+      text: 'text-red-400',
+      glow: 'shadow-red-500/20',
+      dot: 'bg-red-400',
+      activeBg: 'bg-red-500/20 border-red-500 text-red-200',
+      badgeBg: 'bg-red-950/80 border-red-500/40 text-red-300'
     }
   }
 };

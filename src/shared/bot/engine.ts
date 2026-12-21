@@ -662,12 +662,13 @@ export interface BotStrength {
  *  - 7 Dec 2026 (owner's request): Fox, Bear, Eagle and Lion each play ~600 below their shown rating
  *    (Fox ~500, Bear ~800, Eagle ~1150, Lion ~1550). The shown ratings (CHESS_AI_LEVELS) are NOT changed.
  */
-export const BOT_STRENGTH: Record<1 | 2 | 3 | 4 | 5, BotStrength> = {
+export const BOT_STRENGTH: Record<1 | 2 | 3 | 4 | 5 | 6, BotStrength> = {
   1: { depth: 1, timeMs: 200, noise: 250, slipChance: 0.75, slipMargin: 1000, slipRandom: true, bookPlies: 0 }, // Bunny plays ~200
   2: { depth: 1, timeMs: 250, noise: 110, slipChance: 0.35, slipMargin: 400, slipRandom: true, bookPlies: 2 }, // Fox plays ~500 (shown 1100)
   3: { depth: 2, timeMs: 450, noise: 60, slipChance: 0.15, slipMargin: 250, slipRandom: true, bookPlies: 4 }, // Bear plays ~800 (shown 1400)
   4: { depth: 3, timeMs: 700, noise: 35, slipChance: 0.08, slipMargin: 150, bookPlies: 6 }, // Eagle plays ~1150 (shown 1750)
   5: { depth: 5, timeMs: 1200, noise: 10, slipChance: 0.02, slipMargin: 50, bookPlies: 8 }, // Lion plays ~1550 (shown 2150)
+  6: { depth: 3, timeMs: 600, noise: 50, slipChance: 0.12, slipMargin: 200, bookPlies: 6 }, // 🎅 Santa plays ~900-950 (shown 1500)
 };
 
 const BOOK: string[][] = [
@@ -691,7 +692,7 @@ export interface BotRequest {
   startFen?: string;
   /** Moves played so far, e.g. [{from:'e2',to:'e4'}]. */
   moves: { from: string; to: string; promotion?: string }[];
-  level: 1 | 2 | 3 | 4 | 5;
+  level: 1 | 2 | 3 | 4 | 5 | 6;
   /** Bot's remaining clock in seconds (0 = no clock) and increment, to avoid flagging in fast games. */
   clockSecs?: number;
   incrementSecs?: number;

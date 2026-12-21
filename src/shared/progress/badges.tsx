@@ -4,7 +4,7 @@
  */
 import React, { useId } from 'react';
 import {
-  Compass, Flame, Zap, Award, Crown, BookOpen, Brain, Star, Swords, Handshake, UserPlus, Users, Megaphone, Gem, Lock, PawPrint,
+  Compass, Flame, Zap, Award, Crown, BookOpen, Brain, Star, Swords, Handshake, UserPlus, Users, Megaphone, Gem, Lock, PawPrint, Gift,
 } from 'lucide-react';
 import { CHESS_BADGES } from '../../types/chessPlay';
 import type { UserProfile } from '../../types/chessPlay';
@@ -74,6 +74,7 @@ export const BOT_BADGES: AppBadge[] = [
   { id: 'bot_bear', title: 'Bear Tamer', description: 'Beat 🐻 Bear Bruiser (1400) in the Arena. Unlocks 🦅 Eagle.', shape: 'shield', tier: 'gold', icon: PawPrint },
   { id: 'bot_eagle', title: 'Eagle Grounded', description: 'Beat 🦅 Eagle Eye (1750) in the Arena. Unlocks 🦁 Lion.', shape: 'shield', tier: 'emerald', icon: PawPrint },
   { id: 'bot_lion', title: 'Lion Slayer', description: 'Beat 🦁 Lion King GM (2150) in the Arena - the top of the animal ladder.', shape: 'trophy', tier: 'diamond', icon: Crown },
+  { id: 'bot_santa', title: 'Santa Badge', description: 'Beat 🎅 Santa Bot (1500) in the Arena. Christmas special.', shape: 'medal', tier: 'gold', icon: Gift },
 ];
 
 export const ALL_BADGES: AppBadge[] = [

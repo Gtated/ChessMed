@@ -15,7 +15,7 @@ import { useVoicesOn } from '../voice/voiceSettings';
 import AnimalFace from '../ui/AnimalFace';
 import AnimalMuteButton from '../ui/AnimalMuteButton';
 import type { ReactionEvent } from '../voice/animalVoices';
-import { BOT_BADGE_IDS, highestBeaten, isBotUnlocked, recordBotWin } from '../progress/botProgress';
+import { BOT_BADGE_IDS, SANTA_LEVEL, beatSanta, highestBeaten, isBotUnlocked, recordBotWin } from '../progress/botProgress';
 import { BOT_BADGES, BadgeEmblem } from '../progress/badges';
 import { markBunnyFirstDone, markBunnyGameDone } from '../learn/course';
 import { haptics } from '../../lib/haptics';
@@ -80,6 +80,7 @@ const DIFFICULTY: Record<number, { peppers: string; name: string; cls: string }>
   3: { peppers: '🌶️🌶️🌶️', name: 'Medium', cls: 'bg-purple-500/20 text-purple-400' },
   4: { peppers: '🌶️🌶️🌶️🌶️', name: 'Hard', cls: 'bg-amber-500/20 text-amber-400' },
   5: { peppers: '🔥', name: 'Super Strong', cls: 'bg-rose-500/20 text-rose-400' },
+  6: { peppers: '🎄', name: 'Christmas Special', cls: 'bg-red-500/20 text-red-300' },
 };
 
 export default function ArenaScreen() {
@@ -97,7 +98,8 @@ export default function ArenaScreen() {
   });
   const fromLearn = !!learnMode;
 
-  const [aiLevel, setAiLevel] = useState<ChessAiLevel>(1);
+  const [santaLink] = useState(() => params.get('bot') === 'santa');
+  const [aiLevel, setAiLevel] = useState<ChessAiLevel>(() => (santaLink ? SANTA_LEVEL : 1));
   const [tc, setTc] = useState<(typeof TIME_CONTROLS)[number]>(() => (fromLearn ? TIME_CONTROLS[3] : TIME_CONTROLS[1]));
   const [preferredColor, setPreferredColor] = useState<'white' | 'black' | 'random'>('white');
 
@@ -122,12 +124,14 @@ export default function ArenaScreen() {
   // Result of this game for the ladder: a newly earned badge (and the animal it unlocked).
   const [ladderWin, setLadderWin] = useState<{ level: ChessAiLevel; isNew: boolean } | null>(null);
   const [localBeaten, setLocalBeaten] = useState(0);
+  const [santaWonHere, setSantaWonHere] = useState(false);
 
   // Ladder: highest animal beaten (from the profile badges, or this phone when not signed in).
   const beaten = Math.max(highestBeaten(userProfile?.badges, !!user && !!userProfile), localBeaten);
   const unlocked = (lvl: ChessAiLevel) => isBotUnlocked(lvl, beaten);
+  const santaDone = santaWonHere || beatSanta(userProfile?.badges, !!user && !!userProfile);
   // Open the screen on the next animal to beat (or the Lion when all are beaten).
-  const pickedLevelRef = useRef(fromLearn); // from Learn: stay on Bunny
+  const pickedLevelRef = useRef(fromLearn || santaLink); // from Learn: stay on Bunny; ?bot=santa: stay on Santa
   useEffect(() => {
     if (authLoading || pickedLevelRef.current) return;
     pickedLevelRef.current = true;
@@ -233,7 +237,8 @@ export default function ArenaScreen() {
     recordBotWin(lvl, signedIn ? userProfile!.uid : null, userProfile?.badges)
       .then((isNew) => {
         setLadderWin({ level: lvl, isNew });
-        if (!signedIn) setLocalBeaten((b) => Math.max(b, lvl));
+        if (lvl === SANTA_LEVEL) setSantaWonHere(true);
+        else if (!signedIn) setLocalBeaten((b) => Math.max(b, lvl));
         else if (isNew) refreshProfile().catch(() => {});
         if (isNew) haptics.success();
       })
@@ -470,11 +475,12 @@ export default function ArenaScreen() {
         {/* Opponent carousel */}
         <h2 className="px-4 text-xs uppercase tracking-wider text-slate-500 mb-2">Opponent</h2>
         <div className="arena-scroll flex gap-3 overflow-x-auto px-4 pb-1">
-          {([1, 2, 3, 4, 5] as ChessAiLevel[]).map((lvl) => {
+          {([SANTA_LEVEL, 1, 2, 3, 4, 5] as ChessAiLevel[]).map((lvl) => {
             const b = CHESS_AI_LEVELS[lvl];
             const on = lvl === aiLevel;
             const open = unlocked(lvl);
-            const done = lvl <= beaten;
+            const isSanta = lvl === SANTA_LEVEL;
+            const done = isSanta ? santaDone : lvl <= beaten;
             return (
               <button key={lvl}
                 onClick={() => {
@@ -486,10 +492,11 @@ export default function ArenaScreen() {
                     return;
                   }
                   haptics.selection(); setLockedHint(null); setAiLevel(lvl);
-                  speakGuide(`arena-${LEVEL_ANIMAL[lvl]}`, { once: true }); // each animal says hello the first time
+                  if (LEVEL_ANIMAL[lvl]) speakGuide(`arena-${LEVEL_ANIMAL[lvl]}`, { once: true }); // each animal says hello the first time
                 }}
                 aria-label={open ? `${b.animal}, ${b.rating} Elo` : `${b.animal}, locked`}
-                className={`arena-snap native-press relative shrink-0 w-[92px] rounded-2xl py-3 text-center border transition-all ${on ? `${b.colorScheme.activeBg} ring-2 ring-green-500/50` : 'bg-slate-900/70 border-slate-800 text-slate-400'}`}>
+                className={`arena-snap native-press relative shrink-0 w-[92px] rounded-2xl py-3 text-center border transition-all ${on ? `${b.colorScheme.activeBg} ring-2 ${isSanta ? 'ring-red-400/60' : 'ring-green-500/50'}` : isSanta ? 'bg-gradient-to-b from-red-600/30 to-slate-900/70 border-red-500/40 text-red-100' : 'bg-slate-900/70 border-slate-800 text-slate-400'}`}>
+                {isSanta && <span className="absolute -top-0 left-1/2 -translate-x-1/2 px-1.5 rounded-b-md bg-red-500 text-[9px] font-extrabold tracking-wider text-white">XMAS</span>}
                 <span className={`block text-4xl leading-none ${open ? '' : 'grayscale opacity-30'}`}>{b.emoji}</span>
                 <span className="block mt-2 text-sm font-bold">{b.animal}</span>
                 <span className="block text-[11px] opacity-80">{open ? `${b.rating} Elo` : 'Locked'}</span>
@@ -501,7 +508,7 @@ export default function ArenaScreen() {
         </div>
 
         {lockedHint && <p className="mx-4 mt-2 text-xs text-amber-300 flex items-center gap-1.5"><Lock className="w-3.5 h-3.5 shrink-0" />{lockedHint}</p>}
-        <p className="px-4 mt-2 text-[11px] text-slate-500">Beat each animal to earn its badge and unlock the next one · {beaten}/5 beaten</p>
+        <p className="px-4 mt-2 text-[11px] text-slate-500">🎅 Santa is open to everyone: beat him for the Santa Badge · Animals: beat each one to unlock the next · {beaten}/5 beaten</p>
 
         {/* Selected opponent */}
         <div className="mx-4 mt-3 rounded-2xl bg-slate-900/80 border border-slate-800 p-4">
@@ -593,7 +600,7 @@ export default function ArenaScreen() {
   const botAnimal = LEVEL_ANIMAL[aiLevel] || 'bunny';
   const renderBar = ({ emoji, name, who, sub, time, active, caps, adv, isBot }: { emoji: string; name: string; who?: UserProfile | null; sub: string; time: number; active: boolean; caps: { pieces: string[] }; adv: number; isBot?: boolean }) => (
     <div className="flex items-center gap-3 px-3 py-2">
-      {isBot && voiceOn
+      {isBot && voiceOn && aiLevel !== SANTA_LEVEL
         ? <AnimalFace animal={botAnimal} getLevel={getVoiceLevel} size={72} className="shrink-0 -my-3 -ml-2 -mr-1" />
         : <span className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-2xl">{emoji}</span>}
       <div className="flex-1 min-w-0">
@@ -688,13 +695,14 @@ export default function ArenaScreen() {
             {ladderWin?.isNew && (() => {
               const badge = BOT_BADGES.find((x) => x.id === BOT_BADGE_IDS[ladderWin.level]);
               const next = ladderWin.level < 5 ? CHESS_AI_LEVELS[(ladderWin.level + 1) as ChessAiLevel] : null;
+              const santaWin = ladderWin.level === SANTA_LEVEL;
               if (!badge) return null;
               return (
                 <div className="mt-4 rounded-2xl bg-amber-400/10 border border-amber-400/30 p-3 flex items-center gap-3 text-left">
                   <BadgeEmblem badge={badge} size={52} />
                   <div className="min-w-0">
                     <p className="text-sm font-extrabold text-amber-300">New badge: {badge.title}</p>
-                    <p className="text-xs text-slate-300">{next ? <>{next.emoji} {next.animal} is now unlocked!</> : <>You beat every animal!</>}</p>
+                    <p className="text-xs text-slate-300">{santaWin ? <>🎅 Ho ho ho! You beat Santa. Merry Christmas! 🎄</> : next ? <>{next.emoji} {next.animal} is now unlocked!</> : <>You beat every animal!</>}</p>
                     {!user && <p className="text-[11px] text-slate-400 mt-0.5">Sign in to keep badges on your profile.</p>}
                   </div>
                 </div>

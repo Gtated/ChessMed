@@ -80,6 +80,26 @@ export default function PlayHubScreen() {
         </div>
       )}
 
+      {/* 🎅 Christmas special (shown until 6 Jan 2027): Santa Bot, always unlocked */}
+      {Date.now() < Date.UTC(2027, 0, 7) && (
+        <div className="px-4 mb-3 play-in">
+          <button onClick={() => go('/play-zone/arena?bot=santa')} className="native-press relative w-full overflow-hidden rounded-3xl p-4 text-left bg-gradient-to-br from-red-500 to-red-700 text-white shadow-lg shadow-red-900/40">
+            <span aria-hidden className="absolute -right-3 -bottom-5 text-[96px] leading-none opacity-25 select-none">🎄</span>
+            <span className="relative flex items-center gap-3">
+              <span className="text-5xl leading-none play-bob" aria-hidden>🎅</span>
+              <span className="flex-1 min-w-0">
+                <span className="inline-block px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold tracking-widest">CHRISTMAS SPECIAL</span>
+                <span className="mt-1 block text-xl font-extrabold leading-tight">Play Santa Bot</span>
+                <span className="block text-sm opacity-90">Beat Santa (1500) and win the Santa Badge!</span>
+              </span>
+              <span className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white text-red-600 text-sm font-extrabold">
+                <Play className="w-4 h-4 fill-current" /> Play
+              </span>
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Featured: Arena */}
       <div className="px-4 play-in">
         <button onClick={() => go(ARENA.to)} className="native-press relative w-full overflow-hidden rounded-3xl p-5 text-left bg-gradient-to-br from-green-500 to-green-700 text-slate-950 shadow-lg shadow-green-900/40">
