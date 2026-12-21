@@ -11,6 +11,8 @@
  */
 
 export type BotAnimal = 'bunny' | 'fox' | 'bear' | 'eagle' | 'lion';
+/** Everyone who talks in the Arena: the animals + 🎅 Santa Bot (Christmas special; English only, no animated face). */
+export type BotSpeaker = BotAnimal | 'santa';
 
 export type ReactionEvent =
   | 'game_start'
@@ -37,7 +39,7 @@ export interface BotVoice {
   ttsRate: number;
 }
 
-export const BOT_VOICES: Record<BotAnimal, BotVoice> = {
+export const BOT_VOICES: Record<BotSpeaker, BotVoice> = {
   bunny: {
     elevenLabsVoiceId: 'Jr72SE8p9OcJmr8hyX0D',
     elevenLabsVoiceName: 'Chutki - Cute Kids Cartoon Character',
@@ -68,9 +70,15 @@ export const BOT_VOICES: Record<BotAnimal, BotVoice> = {
     settings: { stability: 0.45, similarity_boost: 0.85, style: 0.5, speed: 0.92 },
     ttsPitch: 0.9, ttsRate: 0.92,
   },
+  santa: {
+    elevenLabsVoiceId: 'MDLAMJ0jxkpYkjXbmG4t',
+    elevenLabsVoiceName: 'Jerry B - Jolly Santa Claus',
+    settings: { stability: 0.5, similarity_boost: 0.8, style: 0.45, speed: 0.95 },
+    ttsPitch: 0.85, ttsRate: 0.92,
+  },
 };
 
-export const BOT_LINES: Record<BotAnimal, Record<ReactionEvent, string[]>> = {
+export const BOT_LINES: Record<BotSpeaker, Record<ReactionEvent, string[]>> = {
   // 🐰 Bunny (level 1): bubbly, giggly, loves carrots and hopping. Cheers the player on a lot.
   bunny: {
     game_start: ['Hop hop! Let\'s play chess!', 'Yay, a new game! I\'m ready!', 'Hello friend! Let\'s have fun!'],
@@ -146,20 +154,19 @@ export const BOT_LINES: Record<BotAnimal, Record<ReactionEvent, string[]>> = {
     bot_wins: ['Roar! The king wins. But you fought bravely!'],
     draw: ['A draw. You stood strong against the lion.'],
   },
-};
-
-/** 🎅 Santa Bot (Christmas special): jolly, warm, never mean. Bubble text only (no recorded clips yet). */
-export const SANTA_LINES: Record<ReactionEvent, string[]> = {
-  game_start: ['Ho ho ho! Merry Christmas! Let\'s play!', 'Ho ho ho! Ready for a Christmas game?', 'Santa is here! Show me your best moves!'],
-  player_good_move: ['Ho ho ho! That move is on the nice list!', 'Wonderful! A present of a move!', 'Jingle bells, what a move!'],
-  player_blunder: ['Ho ho... are you sure about that one?', 'Hmm, that piece looks like a free present!', 'Look again, little elf!'],
-  player_captures: ['Oh ho! You took one of my reindeer!', 'Ho ho! Nicely done!', 'My poor piece! Off to the North Pole!'],
-  bot_captures: ['Ho ho ho! Into Santa\'s sack!', 'A present for Santa!', 'Into the sleigh it goes!'],
-  player_checks: ['Oh my! Check on Santa!', 'Ho ho, my king needs to hide in the chimney!'],
-  bot_checks: ['Ho ho ho! Check!', 'Check! Jingle all the way!'],
-  bot_winning: ['Ho ho ho! Santa is having fun!'],
-  bot_losing: ['Oh dear, the reindeer are worried...'],
-  player_wins: ['Ho ho ho! You beat Santa! Here is your Santa Badge! Merry Christmas!', 'You won! You are on the nice list! Merry Christmas!'],
-  bot_wins: ['Ho ho ho! Santa wins this time. Try again, you can do it!', 'Good game! Come back and beat Santa!'],
-  draw: ['A Christmas draw! Ho ho ho!'],
+  // 🎅 Santa Bot (Christmas special, level 6): jolly and warm, cheers every child on, never mean.
+  santa: {
+    game_start: ['Ho ho ho! Merry Christmas! Let\'s play!', 'Ho ho ho! Ready for a Christmas game?', 'Santa is here! Show me your best moves!'],
+    player_good_move: ['Ho ho ho! That move is on the nice list!', 'Wonderful! A present of a move!', 'Jingle bells, what a move!'],
+    player_blunder: ['Ho ho... are you sure about that one?', 'Hmm, that piece looks like a free present!', 'Look again, little elf!'],
+    player_captures: ['Oh ho! You took one of my reindeer!', 'Ho ho! Nicely done!', 'My poor piece! Off to the North Pole!'],
+    bot_captures: ['Ho ho ho! Into Santa\'s sack!', 'A present for Santa!', 'Into the sleigh it goes!'],
+    player_checks: ['Oh my! Check on Santa!', 'Ho ho, my king needs to hide in the chimney!'],
+    bot_checks: ['Ho ho ho! Check!', 'Check! Jingle all the way!'],
+    bot_winning: ['Ho ho ho! Santa is having fun!'],
+    bot_losing: ['Oh dear, the reindeer are worried...'],
+    player_wins: ['Ho ho ho! You beat Santa! Here is your Santa Badge! Merry Christmas!', 'You won! You are on the nice list! Merry Christmas!'],
+    bot_wins: ['Ho ho ho! Santa wins this time. Try again, you can do it!', 'Good game! Come back and beat Santa!'],
+    draw: ['A Christmas draw! Ho ho ho!'],
+  },
 };

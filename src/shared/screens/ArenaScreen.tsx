@@ -14,7 +14,7 @@ import { setBotVoice, speakGuide, useGuideIntro, getVoiceLevel, LEVEL_ANIMAL } f
 import { useVoicesOn } from '../voice/voiceSettings';
 import AnimalFace from '../ui/AnimalFace';
 import AnimalMuteButton from '../ui/AnimalMuteButton';
-import type { ReactionEvent } from '../voice/animalVoices';
+import type { BotAnimal, ReactionEvent } from '../voice/animalVoices';
 import { BOT_BADGE_IDS, SANTA_LEVEL, beatSanta, highestBeaten, isBotUnlocked, recordBotWin } from '../progress/botProgress';
 import { BOT_BADGES, BadgeEmblem } from '../progress/badges';
 import { markBunnyFirstDone, markBunnyGameDone } from '../learn/course';
@@ -492,7 +492,7 @@ export default function ArenaScreen() {
                     return;
                   }
                   haptics.selection(); setLockedHint(null); setAiLevel(lvl);
-                  if (LEVEL_ANIMAL[lvl]) speakGuide(`arena-${LEVEL_ANIMAL[lvl]}`, { once: true }); // each animal says hello the first time
+                  if (!isSanta) speakGuide(`arena-${LEVEL_ANIMAL[lvl]}`, { once: true }); // each animal says hello the first time
                 }}
                 aria-label={open ? `${b.animal}, ${b.rating} Elo` : `${b.animal}, locked`}
                 className={`arena-snap native-press relative shrink-0 w-[92px] rounded-2xl py-3 text-center border transition-all ${on ? `${b.colorScheme.activeBg} ring-2 ${isSanta ? 'ring-red-400/60' : 'ring-green-500/50'}` : isSanta ? 'bg-gradient-to-b from-red-600/30 to-slate-900/70 border-red-500/40 text-red-100' : 'bg-slate-900/70 border-slate-800 text-slate-400'}`}>
@@ -597,7 +597,7 @@ export default function ArenaScreen() {
   const playerAdv = playerIsWhite ? captured.advantage : -captured.advantage;
 
   // The opponent's talking face (mouth moves with its voice); the emoji while Animal voices is Off.
-  const botAnimal = LEVEL_ANIMAL[aiLevel] || 'bunny';
+  const botAnimal = (aiLevel === SANTA_LEVEL ? 'bunny' : LEVEL_ANIMAL[aiLevel] || 'bunny') as BotAnimal; // Santa: emoji, no animated face
   const renderBar = ({ emoji, name, who, sub, time, active, caps, adv, isBot }: { emoji: string; name: string; who?: UserProfile | null; sub: string; time: number; active: boolean; caps: { pieces: string[] }; adv: number; isBot?: boolean }) => (
     <div className="flex items-center gap-3 px-3 py-2">
       {isBot && voiceOn && aiLevel !== SANTA_LEVEL

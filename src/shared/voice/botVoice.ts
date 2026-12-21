@@ -8,7 +8,7 @@
  * Voices on/off and the voice language (English / Hindi) come from voiceSettings.ts (Profile -> Settings);
  * the Arena's Voice button uses the same switch. Hindi clips: public/audio/hi/... (list: hindiClips.json).
  */
-import { BOT_LINES, type BotAnimal, type ReactionEvent } from './animalVoices';
+import { BOT_LINES, type BotAnimal, type BotSpeaker, type ReactionEvent } from './animalVoices';
 import BOT_CLIPS from './botClips.json';
 import { HINDI_BOT_LINES } from './hindiVoices';
 import { voiceLang, voicesOn, setVoicesOn } from './voiceSettings';
@@ -24,7 +24,8 @@ export const botVoiceOn = voicesOn;
 export const setBotVoice = setVoicesOn;
 
 /** Level 1-5 -> animal. */
-export const LEVEL_ANIMAL: Record<number, BotAnimal> = { 1: 'bunny', 2: 'fox', 3: 'bear', 4: 'eagle', 5: 'lion' };
+/** Level -> who talks (6 = 🎅 Santa Bot). */
+export const LEVEL_ANIMAL: Record<number, BotSpeaker> = { 1: 'bunny', 2: 'fox', 3: 'bear', 4: 'eagle', 5: 'lion', 6: 'santa' };
 
 // Which clips ship with the app: written by scripts/generate-bot-voices.mjs, so no network check is needed.
 const CLIPS = new Set<string>(BOT_CLIPS as string[]);
@@ -39,8 +40,8 @@ export const stopBotVoice = stopAllVoices;
 
 /** The Arena line to use: the Hindi clip + text when Hindi is chosen and that clip exists, else English.
  *  Hindi clips: platform().packClipUrl (app: the downloaded voice pack; not downloaded = Hindi text with no voice). */
-function botClip(animal: BotAnimal, event: ReactionEvent, index: number): { url: string | null; text: string; packOnly?: boolean } {
-  const hi = HINDI_BOT_LINES[animal]?.[event]?.[index];
+function botClip(animal: BotSpeaker, event: ReactionEvent, index: number): { url: string | null; text: string; packOnly?: boolean } {
+  const hi = HINDI_BOT_LINES[animal as BotAnimal]?.[event]?.[index]; // Santa has no Hindi lines
   if (voiceLang() === 'hi' && hi && HI_CLIPS.has(`bots/${animal}/${event}-${index}`)) {
     return { url: platform().packClipUrl('hi', `bots/${animal}/${event}-${index}.mp3`), text: hi, packOnly: true };
   }
@@ -49,10 +50,10 @@ function botClip(animal: BotAnimal, event: ReactionEvent, index: number): { url:
 }
 
 /** Text of an Arena line in the current voice language (for the Arena's chat bubble). */
-export const botLineText = (animal: BotAnimal, event: ReactionEvent, index: number): string => botClip(animal, event, index).text;
+export const botLineText = (animal: BotSpeaker, event: ReactionEvent, index: number): string => botClip(animal, event, index).text;
 
 /** Says one Arena line for an animal (stops any line still playing). */
-export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, index: number): Promise<void> {
+export async function speakBotLine(animal: BotSpeaker, event: ReactionEvent, index: number): Promise<void> {
   if (!voicesOn()) return;
   stopBotVoice();
   const token = speakToken;
@@ -68,7 +69,7 @@ export async function speakBotLine(animal: BotAnimal, event: ReactionEvent, inde
 
 /** The device's own speech in the animal's voice (used when a clip is missing or can't play). App only: the
  *  website has no speechLine, so the bubble text shows with no voice. */
-async function speakText(animal: BotAnimal, text: string, token: number): Promise<void> {
+async function speakText(animal: BotSpeaker, text: string, token: number): Promise<void> {
   if (token !== speakToken || !text) return;
-  await platform().speakLine?.(animal, text, () => token === speakToken);
+  await platform().speakLine?.(animal as BotAnimal, text, () => token === speakToken);
 }

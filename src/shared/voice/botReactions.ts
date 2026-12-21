@@ -5,7 +5,7 @@
  * both the Sound and Voice switches are on. Animal voices Off (Voice / mute button): no line, no bubble.
  */
 import { useEffect, useRef } from 'react';
-import { BOT_LINES, SANTA_LINES, type ReactionEvent } from './animalVoices';
+import { BOT_LINES, type ReactionEvent } from './animalVoices';
 import { LEVEL_ANIMAL, botLineText, speakBotLine, stopBotVoice } from './botVoice';
 
 const COOLDOWN_MS = 6000;
@@ -44,19 +44,18 @@ export function useBotReactions(opts: ReactionOpts) {
     if (!o.current.voiceOn) return false;
     if ((event === 'bot_winning' || event === 'bot_losing') && saidOnce.current.has(event)) return false;
     const { level, emoji, name, setBotChat, soundOn, voiceOn } = o.current;
-    const santa = level === 6; // 🎅 Santa Bot: his own lines, shown in the bubble (no recorded voice yet)
     const animal = LEVEL_ANIMAL[level] || 'bunny';
-    const lines = santa ? SANTA_LINES[event] : BOT_LINES[animal][event];
+    const lines = BOT_LINES[animal][event];
     if (!lines?.length) return false;
     const index = Math.floor(Math.random() * lines.length);
-    const text = santa ? lines[index] : botLineText(animal, event, index) || lines[index]; // Hindi when the animals speak Hindi
+    const text = botLineText(animal, event, index) || lines[index]; // Hindi when the animals speak Hindi
     lastAt.current = now; lastPly.current = ply; saidOnce.current.add(event);
 
     const msg = `${emoji} ${name}: “${text}”`;
     setBotChat(() => msg);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setBotChat((c) => (c === msg ? null : c)), BUBBLE_MS);
-    if (soundOn && voiceOn && !santa) speakBotLine(animal, event, index);
+    if (soundOn && voiceOn) speakBotLine(animal, event, index);
     return true;
   };
 
