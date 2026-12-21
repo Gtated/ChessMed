@@ -24,6 +24,7 @@ import { TitleUnlockHost } from '../shared/ui/TitleUnlock';
 import { tabRootPaths } from './tabs';
 import { initVoicePacks } from './voicePacks';
 import { VoicePackHost } from './VoicePackUI';
+import ChristmasSnow from '../shared/ui/ChristmasSnow';
 
 const HIDE_NAV = /^\/(play|play-zone\/play)\/(?!shop$)[^/]+$/; // live game: full-screen board, no tab bar
 
@@ -146,6 +147,8 @@ export default function NativeShell() {
         </ErrorBoundary>
       </main>
       {!hideNav && <BottomNav />}
+      {/* ❄️ Christmas season (1 Dec - 6 Jan): snow piles on buttons; falling snow only on the tab screens, not in games */}
+      <ChristmasSnow falling={tabRootPaths.includes(pathname)} />
       <OfflineIndicator />
       <Toast message={toast} />
       <GuideSubtitle navHidden={hideNav} />

@@ -83,7 +83,7 @@ export default function PlayHubScreen() {
       {/* 🎅 Christmas special (shown until 6 Jan 2027): Santa Bot, always unlocked */}
       {Date.now() < Date.UTC(2027, 0, 7) && (
         <div className="px-4 mb-3 play-in">
-          <button onClick={() => go('/play-zone/arena?bot=santa')} className="native-press relative w-full overflow-hidden rounded-3xl p-4 text-left bg-gradient-to-br from-red-500 to-red-700 text-white shadow-lg shadow-red-900/40">
+          <button onClick={() => go('/play-zone/arena?bot=santa')} className="native-press snow-cap relative w-full overflow-hidden rounded-3xl p-4 text-left bg-gradient-to-br from-red-500 to-red-700 text-white shadow-lg shadow-red-900/40">
             <span aria-hidden className="absolute -right-3 -bottom-5 text-[96px] leading-none opacity-25 select-none">🎄</span>
             <span className="relative flex items-center gap-3">
               <span className="text-5xl leading-none play-bob" aria-hidden>🎅</span>
@@ -102,7 +102,7 @@ export default function PlayHubScreen() {
 
       {/* Featured: Arena */}
       <div className="px-4 play-in">
-        <button onClick={() => go(ARENA.to)} className="native-press relative w-full overflow-hidden rounded-3xl p-5 text-left bg-gradient-to-br from-green-500 to-green-700 text-slate-950 shadow-lg shadow-green-900/40">
+        <button onClick={() => go(ARENA.to)} className="native-press snow-cap relative w-full overflow-hidden rounded-3xl p-5 text-left bg-gradient-to-br from-green-500 to-green-700 text-slate-950 shadow-lg shadow-green-900/40">
           <span aria-hidden className="absolute inset-0 opacity-60 play-checker" />
           <span aria-hidden className="absolute -right-4 -bottom-6 text-[120px] leading-none opacity-20 select-none">♞</span>
           <span className="relative block">

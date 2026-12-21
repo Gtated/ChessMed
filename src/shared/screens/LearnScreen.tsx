@@ -731,7 +731,7 @@ function NodePopover({ n, p, W, current, onGo }: { n: PathNode; p: LessonProgres
         <p className={`mt-1.5 text-[13px] ${current ? 'text-green-100' : 'text-slate-400'}`}>{practice ? `${p.total} puzzles · get 4 right to go on` : p.total > 1 ? `${p.total} steps` : 'One game'}</p>
       )}
       <button type="button" onClick={onGo}
-        className={`learn-pop-btn mt-3 w-full py-3 rounded-xl font-black tracking-wide text-[15px] ${current ? 'bg-white text-green-600' : 'bg-green-500 text-slate-950'}`}
+        className={`learn-pop-btn snow-cap mt-3 w-full py-3 rounded-xl font-black tracking-wide text-[15px] ${current ? 'bg-white text-green-600' : 'bg-green-500 text-slate-950'}`}
         style={{ ['--lip' as string]: current ? '#bbf7d0' : '#15803d' } as React.CSSProperties}>
         {label}
       </button>
