@@ -29,17 +29,17 @@ export default function WebAppBanner() {
         <Smartphone className="w-6 h-6" />
       </span>
       <span className="flex-1 min-w-0">
-        <span className="block font-bold text-white leading-tight">Get the free ChessMed app</span>
-        <span className="hidden sm:flex items-center gap-3 mt-0.5 text-xs text-slate-300">
+        <span className="block font-bold text-white leading-tight truncate">Get the free ChessMed app</span>
+        <span className="hidden xl:flex items-center gap-3 mt-0.5 text-xs text-slate-300 whitespace-nowrap">
           <span className="inline-flex items-center gap-1"><Volume2 className="w-3.5 h-3.5 text-[#22c55e]" /> Lessons with voices</span>
           <span className="inline-flex items-center gap-1"><Flame className="w-3.5 h-3.5 text-orange-400" /> Daily streak reminders</span>
           <span>Same account &amp; XP</span>
         </span>
-        <span className="sm:hidden block text-xs text-slate-300">Voices, streak reminders, same account</span>
+        <span className="xl:hidden block text-xs text-slate-300 truncate">Voices, streak reminders, same account</span>
       </span>
       <a href={GOOGLE_PLAY_URL} target="_blank" rel="noopener noreferrer"
-        className="game-btn shrink-0 px-4 py-2.5 bg-[#22c55e] text-[#0b1220] text-sm shadow-[0_4px_0_#15803d]">
-        Get it on Google Play
+        className="game-btn shrink-0 whitespace-nowrap px-4 py-2.5 bg-[#22c55e] text-[#0b1220] text-sm shadow-[0_4px_0_#15803d]">
+        <span className="hidden sm:inline">Get it on </span>Google Play
       </a>
       <button onClick={close} aria-label="Hide"
         className="shrink-0 -mr-1 w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/5 cursor-pointer">
