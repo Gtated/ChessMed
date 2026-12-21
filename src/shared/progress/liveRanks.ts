@@ -63,7 +63,7 @@ const LINGER_MS = 30000;
 function start() {
   if (unsub || document.hidden || !subs.size) return;
   unsub = onSnapshot(
-    query(collection(db, 'play_users'), limit(1000)),
+    query(collection(db, 'play_public'), limit(1000)),
     (snap) => {
       const users = snap.docs.map((d) => ({ ...(d.data() as UserProfile), uid: (d.data() as UserProfile).uid || d.id }));
       last = buildBoards(users);

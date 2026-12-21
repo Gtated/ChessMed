@@ -1280,6 +1280,76 @@ app.use((_req, _res, next) => {
 setInterval(() => { lastChampionCheck = Date.now(); runDailyJobs(); }, 10 * 60 * 1000);
 
 // ---------------------------------------------------------------------------
+// Public player profiles (privacy). play_users holds private details (email, phone, age, address, push
+// token) and only the player and the admin can read it. Leaderboards, Ranks and the Hall of Fame read
+// play_public/{uid}: a copy of the safe fields below, kept in sync here by a live listener (Admin SDK).
+// ---------------------------------------------------------------------------
+const PUBLIC_PROFILE_FIELDS = [
+  "uid", "username", "fullName", "photoURL", "points", "rating", "peakRating", "monthlyRating", "monthlyPeakRating",
+  "tournamentRating", "tournamentPeakRating", "wins", "losses", "draws", "gamesPlayed", "streak", "badges", "title",
+  "ownedTitles", "dailyXpEarned", "lastXpDate", "quizzesPlayed", "correctAnswers", "joinedAt", "lastQuizAttempt",
+  "dailyChampionCount", "lastDailyChampionDate", "completedSuperstars", "streakFreezeDays",
+];
+const publicProfile = (id: string, d: any) => {
+  const o: any = { uid: d?.uid || id };
+  for (const k of PUBLIC_PROFILE_FIELDS) if (d && d[k] !== undefined && k !== "uid") o[k] = d[k];
+  return o;
+};
+const stableJson = (v: any): string => {
+  if (v && typeof v === "object" && typeof v.toMillis === "function") return "T" + v.toMillis();
+  if (Array.isArray(v)) return "[" + v.map(stableJson).join(",") + "]";
+  if (v && typeof v === "object") return "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + stableJson(v[k])).join(",") + "}";
+  return JSON.stringify(v);
+};
+let publicMirrorOn = false;
+async function startPublicProfileMirror(): Promise<void> {
+  if (publicMirrorOn) return;
+  publicMirrorOn = true;
+  try {
+    const { db } = await referralAdmin();
+    const known = new Map<string, string>();
+    (await db.collection("play_public").get()).forEach((d: any) => known.set(d.id, stableJson(d.data())));
+    let first = true;
+    db.collection("play_users").onSnapshot(async (snap: any) => {
+      const writes: Array<[string, any | null]> = [];
+      for (const ch of snap.docChanges()) {
+        const id = ch.doc.id;
+        if (ch.type === "removed") { if (known.has(id)) writes.push([id, null]); continue; }
+        const v = publicProfile(id, ch.doc.data());
+        if (known.get(id) !== stableJson(v)) writes.push([id, v]);
+      }
+      if (first) { // copies of deleted accounts
+        const live = new Set(snap.docs.map((d: any) => d.id));
+        for (const id of known.keys()) if (!live.has(id)) writes.push([id, null]);
+        first = false;
+      }
+      for (let i = 0; i < writes.length; i += 400) {
+        const batch = db.batch();
+        for (const [id, v] of writes.slice(i, i + 400)) {
+          const ref = db.collection("play_public").doc(id);
+          if (v) batch.set(ref, v); else batch.delete(ref);
+        }
+        try {
+          await batch.commit();
+          for (const [id, v] of writes.slice(i, i + 400)) { if (v) known.set(id, stableJson(v)); else known.delete(id); }
+        } catch (e: any) { console.error("[public-profiles] write failed:", e?.message || e); }
+      }
+      if (writes.length) console.log("[public-profiles] synced", writes.length);
+    }, (e: any) => {
+      console.error("[public-profiles] listener stopped:", e?.message || e);
+      publicMirrorOn = false;
+      setTimeout(() => startPublicProfileMirror(), 60 * 1000);
+    });
+  } catch (e: any) {
+    console.error("[public-profiles] could not start:", e?.message || e);
+    publicMirrorOn = false;
+    setTimeout(() => startPublicProfileMirror(), 5 * 60 * 1000);
+  }
+}
+startPublicProfileMirror();
+app.use((_req, _res, next) => { if (!publicMirrorOn) startPublicProfileMirror(); next(); });
+
+// ---------------------------------------------------------------------------
 // In-app messages (promotions / announcements) for the app and the website.
 // Stored in Firestore "app_messages" by the server only (Admin SDK), managed from the
 // admin panel, shown by <AppMessagePopup />. Public read goes through GET /api/app-messages.

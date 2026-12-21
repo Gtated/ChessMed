@@ -62,7 +62,7 @@ export async function getStreakLeaderboard(force = false): Promise<StreakBoard> 
   }
   try {
     const snap = await getDocs(query(
-      collection(db, 'play_users'),
+      collection(db, 'play_public'),
       where('streak', '>', 0),
       orderBy('streak', 'desc'),
       limit(STREAK_BOARD_LIMIT),

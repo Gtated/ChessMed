@@ -11,7 +11,7 @@ service cloud.firestore {
     function incoming() { return request.resource.data; }
     function isSignedIn() { return request.auth != null; }
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
-    function isAdmin() { return isSignedIn() && (request.auth.token.email == 'ganeshtated431@gmail.com' || request.auth.token.email.lower() == 'ganeshtated431@gmail.com'); }
+    function isAdmin() { return isSignedIn() && request.auth.token.email_verified == true && (request.auth.token.email == 'ganeshtated431@gmail.com' || request.auth.token.email.lower() == 'ganeshtated431@gmail.com'); }
 
     // Leads validation
     function isValidLead(data) {
@@ -176,7 +176,15 @@ service cloud.firestore {
             && keepsStreakBadges()
           )
         );
-      allow get, list: if true;
+      // Private: email, phone, age, address, push token. Only the player and the admin can read it.
+      // Leaderboards read play_public (safe fields only), kept in sync by the server.
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+    }
+
+    match /play_public/{userId} {
+      allow read: if true;
+      allow write: if false; // server (Admin SDK) only
     }
 
     // Quizzes (Admin Curated)

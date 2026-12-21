@@ -1746,7 +1746,7 @@ export async function getStreakLeaderboard(limitCount?: number): Promise<UserPro
   const cached = getCachedData<UserProfile[]>(cacheKey, 5 * 60 * 1000);
   if (cached) return cached;
   try {
-    const snap = await getDocs(query(collection(db, 'play_users'), limit(1000)));
+    const snap = await getDocs(query(collection(db, 'play_public'), limit(1000)));
     const realUsers = snap.docs.map(doc => doc.data() as UserProfile);
     const res = mergeWithMockLegends(realUsers, 'streak', limitCount);
     setCachedData(cacheKey, res);
@@ -1766,7 +1766,7 @@ export async function getGlobalRatingLeaderboard(limitCount?: number): Promise<U
 
   try {
     const q = query(
-      collection(db, 'play_users'),
+      collection(db, 'play_public'),
       limit(1000)
     );
     const snap = await getDocs(q);
@@ -1807,7 +1807,7 @@ export async function getDailyXpLeaderboard(limitCount = 5): Promise<UserProfile
 
   try {
     const q = query(
-      collection(db, 'play_users'),
+      collection(db, 'play_public'),
       limit(1000)
     );
     const snap = await getDocs(q);
@@ -1860,7 +1860,7 @@ export async function getGlobalLeaderboard(limitCount = 50): Promise<UserProfile
 
   try {
     const q = query(
-      collection(db, 'play_users'),
+      collection(db, 'play_public'),
       limit(1000)
     );
     const snap = await getDocs(q);
