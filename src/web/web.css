@@ -143,8 +143,10 @@ html.arena-live .web-bottom-nav { display: none; }
   }
   .web-side::-webkit-scrollbar { display: none; }
 
-  /* Playzone: bigger tiles and headings on a computer. */
+  /* Bigger page titles on a computer. */
   .web-frame--side .web-col h1 { font-size: 2.5rem; }
+  /* Playzone game groups: the cards fill the whole row (a group of 2 has no empty gap on the right). */
+  .web-frame--side .web-col section > h2 + ul.grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; }
 }
 
 @media (min-width: 1280px) {
