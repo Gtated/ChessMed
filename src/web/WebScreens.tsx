@@ -14,6 +14,7 @@ import { usePlayAuth } from '../context/PlayAuthContext';
 import { ShellProvider } from '../shared/shell';
 import { webShell } from './webShell';
 import WebSeo from './WebSeo';
+import WebSidePanel from './WebSidePanel';
 import { ScreenLoader, Toast } from '../shared/ui/basics';
 import GuideSubtitle from '../shared/ui/GuideSubtitle';
 import { StreakCelebrationHost } from '../shared/ui/StreakCelebration';
@@ -26,6 +27,8 @@ import './web.css';
 
 /** Pages where a celebration may pop up (no game or lesson running). */
 const CALM = ['/home', '/learn', '/play-zone', '/play-zone/leaderboard', '/me', '/rewards'];
+/** Main pages that get the desktop side panel (games and lessons use the full width instead). */
+const SIDE = ['/home', '/learn', '/play-zone', '/play-zone/leaderboard', '/me', '/rewards'];
 /** Pages that talk as soon as they open (lessons, Chess Basics, bots): these need the first tap for sound. */
 const TALKS = /^\/(learn|play-zone\/basics|play|play-zone\/(arena|play))(\/|$)/;
 
@@ -98,13 +101,17 @@ export default function WebScreens() {
   }, []);
 
   const calm = CALM.includes(pathname);
+  const side = SIDE.includes(pathname.replace(/\/+$/, '') || '/');
 
   return (
     <ShellProvider shell={webShell}>
       <div className="web-screens">
         <WebSeo />
         <Suspense fallback={<ScreenLoader />}>
-          <div className="web-col" key={`${learnVersion}-${startKey}`}><Outlet /></div>
+          <div className={side ? 'web-frame web-frame--side' : 'web-frame'}>
+            <div className="web-col" key={`${learnVersion}-${startKey}`}><Outlet /></div>
+            {side && <WebSidePanel />}
+          </div>
         </Suspense>
         {needsTap && (
           <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0b1220]/80 backdrop-blur-sm px-6">
