@@ -10,7 +10,7 @@ import { CHESS_BADGES } from '../../types/chessPlay';
 import type { UserProfile } from '../../types/chessPlay';
 
 export type BadgeShape = 'medal' | 'shield' | 'trophy';
-export type BadgeTier = 'bronze' | 'silver' | 'gold' | 'emerald' | 'diamond';
+export type BadgeTier = 'bronze' | 'silver' | 'gold' | 'emerald' | 'diamond' | 'christmas';
 
 export interface AppBadge {
   id: string;
@@ -20,6 +20,8 @@ export interface AppBadge {
   shape: BadgeShape;
   tier: BadgeTier;
   icon: typeof Star;
+  /** Optional emoji drawn in the middle instead of the icon (e.g. 🎅 on the Santa Badge). */
+  emoji?: string;
   /** Referral badges: number of friends needed (0 = the friend's own "Invited Player" badge). */
   referrals?: number;
 }
@@ -30,6 +32,7 @@ const TIERS: Record<BadgeTier, { light: string; dark: string; ribbon: string; ri
   gold: { light: '#FDE68A', dark: '#C77A0A', ribbon: '#16A34A', ribbon2: '#14532D', icon: '#422006' },
   emerald: { light: '#86EFAC', dark: '#15803D', ribbon: '#FACC15', ribbon2: '#A16207', icon: '#052E16' },
   diamond: { light: '#CFFAFE', dark: '#6366F1', ribbon: '#7C3AED', ribbon2: '#4C1D95', icon: '#1E1B4B' },
+  christmas: { light: '#F87171', dark: '#991B1B', ribbon: '#22C55E', ribbon2: '#14532D', icon: '#FFFFFF' },
 };
 
 // Look for the badges that already exist in the game (CHESS_BADGES ids).
@@ -74,7 +77,7 @@ export const BOT_BADGES: AppBadge[] = [
   { id: 'bot_bear', title: 'Bear Tamer', description: 'Beat 🐻 Bear Bruiser (1400) in the Arena. Unlocks 🦅 Eagle.', shape: 'shield', tier: 'gold', icon: PawPrint },
   { id: 'bot_eagle', title: 'Eagle Grounded', description: 'Beat 🦅 Eagle Eye (1750) in the Arena. Unlocks 🦁 Lion.', shape: 'shield', tier: 'emerald', icon: PawPrint },
   { id: 'bot_lion', title: 'Lion Slayer', description: 'Beat 🦁 Lion King GM (2150) in the Arena - the top of the animal ladder.', shape: 'trophy', tier: 'diamond', icon: Crown },
-  { id: 'bot_santa', title: 'Santa Badge', description: 'Beat 🎅 Santa Bot (1500) in the Arena. Christmas special.', shape: 'medal', tier: 'gold', icon: Gift },
+  { id: 'bot_santa', title: 'Santa Badge', description: 'Beat 🎅 Santa Bot (1500) in the Arena. Christmas special.', shape: 'medal', tier: 'christmas', icon: Gift, emoji: '🎅' },
 ];
 
 export const ALL_BADGES: AppBadge[] = [
@@ -104,7 +107,7 @@ export function nextReferralBadge(friends: number): AppBadge | undefined {
   return REFERRAL_BADGES.find((b) => (b.referrals || 0) > 0 && friends < (b.referrals || 0));
 }
 
-export const badgeEmoji = (b: AppBadge) => (b.shape === 'trophy' ? '🏆' : b.shape === 'shield' ? '🛡️' : '🏅');
+export const badgeEmoji = (b: AppBadge) => b.emoji || (b.shape === 'trophy' ? '🏆' : b.shape === 'shield' ? '🛡️' : '🏅');
 
 /** The emblem itself. `locked` draws it grey with a padlock. */
 export function BadgeEmblem({ badge, size = 64, locked = false }: { badge: AppBadge; size?: number; locked?: boolean }) {
@@ -137,6 +140,15 @@ export function BadgeEmblem({ badge, size = 64, locked = false }: { badge: AppBa
             <circle cx="50" cy="64" r="32" fill={`url(#${g})`} />
             <circle cx="50" cy="64" r="25" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="2.5" />
             <circle cx="50" cy="64" r="32" fill="none" stroke="rgba(0,0,0,0.18)" strokeWidth="2" />
+            {badge.tier === 'christmas' && (
+              <>
+                {/* candy-cane stripes on the ribbon + snowy dotted trim + a little star on top */}
+                <polygon points="33,0 38,0 46,32 41,33" fill="#fff" opacity="0.85" />
+                <polygon points="62,0 67,0 59,33 54,32" fill="#fff" opacity="0.75" />
+                <circle cx="50" cy="64" r="28.5" fill="none" stroke="#fff" strokeWidth="4" strokeDasharray="0.1 6.2" strokeLinecap="round" />
+                <path d="M50 26 l2.6 5.3 5.8 .8 -4.2 4.1 1 5.8 -5.2 -2.7 -5.2 2.7 1 -5.8 -4.2 -4.1 5.8 -.8z" fill="#FDE047" stroke="#A16207" strokeWidth="0.8" />
+              </>
+            )}
           </>
         )}
 
@@ -161,11 +173,20 @@ export function BadgeEmblem({ badge, size = 64, locked = false }: { badge: AppBa
         )}
       </svg>
 
-      <Icon
-        className="absolute -translate-x-1/2 -translate-y-1/2"
-        style={{ left: '50%', top: `${iconPos.top}%`, width: size * iconPos.s, height: size * iconPos.s, color: t.icon }}
-        strokeWidth={2.4}
-      />
+      {badge.emoji ? (
+        <span
+          className="absolute -translate-x-1/2 -translate-y-1/2 leading-none select-none"
+          style={{ left: '50%', top: `${iconPos.top + 1}%`, fontSize: size * 0.36 }}
+        >
+          {badge.emoji}
+        </span>
+      ) : (
+        <Icon
+          className="absolute -translate-x-1/2 -translate-y-1/2"
+          style={{ left: '50%', top: `${iconPos.top}%`, width: size * iconPos.s, height: size * iconPos.s, color: t.icon }}
+          strokeWidth={2.4}
+        />
+      )}
       </span>
 
       {locked && (

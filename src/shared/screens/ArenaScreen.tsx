@@ -239,7 +239,7 @@ export default function ArenaScreen() {
         setLadderWin({ level: lvl, isNew });
         if (lvl === SANTA_LEVEL) setSantaWonHere(true);
         else if (!signedIn) setLocalBeaten((b) => Math.max(b, lvl));
-        else if (isNew) refreshProfile().catch(() => {});
+        if (signedIn && isNew) refreshProfile().catch(() => {}); // new badge (animal or Santa): Badges screen updates now
         if (isNew) haptics.success();
       })
       .catch((e) => { console.error('Could not save the bot badge:', e); setLadderWin({ level: lvl, isNew: false }); });
