@@ -248,7 +248,10 @@ export default function BasicsScreen() {
     if (dockRef.current) ro.observe(dockRef.current);
     if (topicsRef.current) ro.observe(topicsRef.current);
     window.addEventListener('resize', fit);
-    return () => { ro.disconnect(); window.removeEventListener('resize', fit); };
+    // Opened from a scrolled page (e.g. Learn): measure again once the page is back at the top.
+    window.addEventListener('scroll', fit, { passive: true });
+    const t1 = window.setTimeout(fit, 150), t2 = window.setTimeout(fit, 700);
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit); window.removeEventListener('scroll', fit); clearTimeout(t1); clearTimeout(t2); };
   }, []);
 
   const resetStage = () => {
