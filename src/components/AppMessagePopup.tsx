@@ -37,6 +37,13 @@ const markSeen = (id: string) => {
     localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-200)));
   } catch { /* storage unavailable: the message may show again, that's fine */ }
 };
+// The app's first-run tour (src/native/AppTour.tsx) must finish first, and a message never covers a replayed tour.
+const TOUR_DONE_KEY = 'cm_app_tour_v1';
+const tourOpen = () => typeof document !== 'undefined' && document.body?.dataset.cmTour === 'open';
+const tourPending = (platform: string) => {
+  if (platform !== 'app') return false;
+  try { return localStorage.getItem(TOUR_DONE_KEY) !== '1'; } catch { return false; }
+};
 const shownThisSession = () => { try { return sessionStorage.getItem(SESSION_KEY) === '1'; } catch { return false; } };
 const setShownThisSession = () => { try { sessionStorage.setItem(SESSION_KEY, '1'); } catch { /* ignore */ } };
 
@@ -57,6 +64,7 @@ export default function AppMessagePopup({ platform = 'web' }: { platform?: 'web'
 
   const check = useCallback(async () => {
     if (busy.current || message || shownThisSession()) return;
+    if (tourOpen() || tourPending(platform)) return; // after the tour
     if (HIDDEN_PATH.test(window.location.pathname)) return;
     busy.current = true;
     try {
@@ -79,11 +87,14 @@ export default function AppMessagePopup({ platform = 'web' }: { platform?: 'web'
     const timer = setInterval(check, 5 * 60 * 1000);
     const onVisible = () => { if (document.visibilityState === 'visible') check(); };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { clearTimeout(first); clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
+    let afterTour: ReturnType<typeof setTimeout> | undefined;
+    const onTourClosed = () => { clearTimeout(afterTour); afterTour = setTimeout(check, 3000); };
+    window.addEventListener('cm-tour-closed', onTourClosed);
+    return () => { clearTimeout(first); clearTimeout(afterTour); clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('cm-tour-closed', onTourClosed); };
   }, [check]);
 
   // Never cover admin pages or a game in progress.
-  if (!message || HIDDEN_PATH.test(location.pathname)) return null;
+  if (!message || HIDDEN_PATH.test(location.pathname) || tourOpen()) return null;
 
   const close = () => { markSeen(message.id); setMessage(null); setGate(null); setGateInput(''); setGateError(''); };
 
