@@ -49,17 +49,18 @@ import {
 } from '../../lib/certificateService';
 
 export default function PlayAdminSection() {
-  const { user, userProfile } = usePlayAuth();
+  const { user, userProfile, loading: authLoading } = usePlayAuth();
   const navigate = useNavigate();
 
   const isAdminUser = (user?.email?.toLowerCase() === 'ganeshtated431@gmail.com') || (userProfile?.email?.toLowerCase() === 'ganeshtated431@gmail.com');
 
   // Redirect if not the designated administrator
+  // (only once sign-in has finished loading, or the admin is sent away before Google sign-in is known)
   useEffect(() => {
-    if (!isAdminUser) {
+    if (!authLoading && !isAdminUser) {
       navigate('/play-zone');
     }
-  }, [isAdminUser, navigate]);
+  }, [authLoading, isAdminUser, navigate]);
 
   // Analytics states
   const [playersList, setPlayersList] = useState<UserProfile[]>([]);
