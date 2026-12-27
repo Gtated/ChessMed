@@ -182,6 +182,12 @@ service cloud.firestore {
       allow list: if isAdmin();
     }
 
+    // Phone numbers verified by OTP (written by the server). Only the admin can read them.
+    match /private_user_contacts/{userId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
     match /play_public/{userId} {
       allow read: if true;
       allow write: if false; // server (Admin SDK) only

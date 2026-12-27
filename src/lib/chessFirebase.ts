@@ -1889,6 +1889,15 @@ export async function adminGetAllUsers(forceRefresh = false): Promise<UserProfil
   try {
     const snap = await getDocs(q);
     const users = snap.docs.map(docSnap => docSnap.data() as UserProfile);
+    // OTP-verified numbers are kept in private_user_contacts (not in the player profile): add them for the admin.
+    try {
+      const contacts = await getDocs(collection(db, 'private_user_contacts'));
+      const byUid = new Map(contacts.docs.map((d) => [d.id, d.data() as { phone?: string }]));
+      for (const u of users as any[]) {
+        const c = byUid.get(u.uid);
+        if (c?.phone && !u.phone) { u.phone = c.phone; u.phoneVerified = true; }
+      }
+    } catch (e) { console.warn('Admin: could not read verified phone numbers', e); }
     const sorted = users.sort((a, b) => {
       const dateA = a.joinedAt ? (a.joinedAt.toDate ? a.joinedAt.toDate().getTime() : new Date(a.joinedAt as any).getTime()) : 0;
       const dateB = b.joinedAt ? (b.joinedAt.toDate ? b.joinedAt.toDate().getTime() : new Date(b.joinedAt as any).getTime()) : 0;
