@@ -69,6 +69,18 @@ export default function BlogPost() {
           <Link to="/book-free-trial" className="btn-primary inline-block mt-6">Book a free trial</Link>
         </div>
 
+        <h2 className="mt-14 text-xl font-black">Practise what you learned</h2>
+        <ul className="mt-4 grid sm:grid-cols-2 gap-3">
+          {[
+            ['/online-chess-classes-for-kids', 'Online chess classes for kids', '1-on-1 live coaching'],
+            ['/learn', 'Free chess course', 'Step-by-step lessons'],
+            ['/play-zone/puzzles', 'Chess puzzles', 'New puzzles every day'],
+            ['/play-zone/basics', 'How the chess pieces move', 'Interactive basics'],
+          ].map(([href, label, sub]) => (
+            <li key={href}><Link to={href} className="block p-4 rounded-xl bg-slate-900/70 border border-slate-700 hover:border-brand-accent"><span className="font-bold text-white">{label}</span><span className="block text-sm text-slate-400">{sub}</span></Link></li>
+          ))}
+        </ul>
+
         <h2 className="mt-16 text-xl font-black">More from the blog</h2>
         <ul className="mt-4 space-y-3">
           {others.map((o) => (

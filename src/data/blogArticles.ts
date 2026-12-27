@@ -24,9 +24,9 @@ const TEAM = 'ChessMed Coaching Team';
 export const BLOG_ARTICLES: BlogArticle[] = [
   {
     slug: 'best-age-to-start-chess',
-    title: 'What Is the Best Age for a Child to Start Chess?',
+    title: 'Best Age to Start Chess: Is Your Child Ready?',
     excerpt: 'Most children are ready to learn chess between 4 and 7. Here are the signs your child is ready, how long lessons should be, and how to make the first months fun.',
-    description: 'The best age for kids to start chess, signs of readiness, ideal lesson length for 4 to 10 year olds, and simple ways parents can help a child enjoy learning chess.',
+    description: 'Most kids are ready for chess between 4 and 7. Signs your child is ready, how long lessons should be at each age, and how parents can make chess fun.',
     author: TEAM,
     date: 'November 27, 2026',
     isoDate: '2026-11-27',
@@ -141,9 +141,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
   {
     slug: 'effective-openings-2026',
-    title: 'The 5 Most Effective Chess Openings for Beginners',
+    title: 'Best Chess Openings for Beginners (2026): 5 Easy Picks',
     excerpt: 'Five simple, sound openings that teach the right ideas from move one, plus the two beginner traps every new player should know.',
-    description: 'The best chess openings for beginners and kids: Italian Game, Scotch, Queen’s Gambit, London System and Caro-Kann, with key ideas and common traps to avoid.',
+    description: 'The 5 best chess openings for beginners and kids: Italian, Scotch, Queen\'s Gambit, London and Caro-Kann, with first moves, plans and traps to avoid.',
     author: TEAM,
     date: 'November 22, 2026',
     isoDate: '2026-11-22',
@@ -251,9 +251,9 @@ export const BLOG_ARTICLES: BlogArticle[] = [
   },
   {
     slug: 'psychology-of-patience',
-    title: 'Wait or Strike? The Psychology of Patience in Chess',
+    title: 'Patience in Chess: Why Quiet Moves Win Games',
     excerpt: 'Why quiet, careful moves often beat flashy attacks, and simple routines that help players stay calm and avoid impulsive blunders.',
-    description: 'How patience wins chess games: quiet moves, prophylaxis, a simple blunder-check routine and managing emotions and time during a game.',
+    description: 'Why patient, quiet moves beat rushed attacks, plus a simple 3-step blunder check that kids and adults can use in every chess game.',
     author: TEAM,
     date: 'November 22, 2026',
     isoDate: '2026-11-22',

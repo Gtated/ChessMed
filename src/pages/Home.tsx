@@ -57,7 +57,7 @@ export default function Home() {
     <div className="bg-[#0b1220] text-[#e2e8f0]">
       <SEO
         title="ChessMed Academy | Elite Online Chess Coaching For Kids & Adults"
-        description="Learn chess with FIDE certified masters. Structured 1-on-1 online chess classes, daily tactical quizzes, weekly Sunday rapid tournaments, and personalized training plans."
+        description="Learn chess with FIDE certified masters: live 1-on-1 online classes for kids & adults, a free chess app, daily puzzles and weekly tournaments with prizes."
         keywords="online chess coaching, best chess classes for kids, learn chess online, chess grandmaster training, FIDE rated chess coaches, online chess tournaments, chess classes India, chess coaching USA, free chess demo"
         canonical="/"
         schema={homeSchema}

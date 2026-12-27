@@ -3655,10 +3655,16 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
     app.use(express.static(distPath, { dotfiles: "allow", index: false }));
     // ---- SEO: per-page <head> tags, a crawler-visible summary, and real 404s (production only) ----
     const SITE = "https://chessmed.com";
-    type PageMeta = { title: string; description: string; h1?: string; noindex?: boolean; canonical?: string; body?: string[] };
+    type PageMeta = { title: string; description: string; h1?: string; noindex?: boolean; canonical?: string; body?: string[]; sections?: [string, string][] };
     const PAGE_META: Record<string, PageMeta> = {
-      "/": { title: "ChessMed Academy | Elite Online Chess Coaching For Kids & Adults", description: "Learn chess with FIDE certified masters. Structured 1-on-1 online chess classes, daily tactical quizzes, weekly Sunday rapid tournaments, and personalized training.", h1: "Online Chess Coaching for Kids & Adults",
-        body: ["ChessMed Academy teaches chess online to kids and adults with live 1-on-1 classes (25 or 50 minutes) from FIDE rated coaches. Book a free 30-minute trial class to start.", "Kids can also learn for free with the ChessMed Learn course, play chess games and puzzles in the Playzone to earn XP and titles, and play weekly online chess tournaments to win prizes and certificates."] },
+      "/": { title: "ChessMed Academy | Elite Online Chess Coaching For Kids & Adults", description: "Learn chess with FIDE certified masters: live 1-on-1 online classes for kids & adults, a free chess app, daily puzzles and weekly tournaments with prizes.", h1: "Online Chess Coaching for Kids & Adults",
+        body: ["ChessMed Academy teaches chess online to kids and adults with live 1-on-1 classes (25 or 50 minutes) from FIDE rated coaches. Book a free 30-minute trial class to start.", "Kids can also learn for free with the ChessMed Learn course, play chess games and puzzles in the Playzone to earn XP and titles, and play weekly online chess tournaments to win prizes and certificates."],
+        sections: [
+          ["1-on-1 Online Chess Classes", "Live classes of 25 or 50 minutes with FIDE rated coaches, planned for your child's level, from first moves to tournament play."],
+          ["Free Chess App for Kids", "The ChessMed app teaches chess step by step with animal teachers, story lessons, puzzles and friendly bots, in English and Hindi."],
+          ["Weekly Online Chess Tournaments", "Kids play rated-style online tournaments from home and win prizes and certificates."],
+          ["Daily Chess Puzzles and Quiz", "A new chess quiz and puzzles every day in the Playzone, with XP, streaks and titles from CM to Super GM."],
+        ] },
       "/about": { title: "About ChessMed Academy | FIDE Certified Online Chess Coaching", description: "Learn about ChessMed Academy's 10+ years of chess excellence, global FIDE grandmasters & coaches, and proven methodology for developing junior champions.", h1: "About ChessMed Academy" },
       "/foundation": { title: "Beginner Chess Classes for Kids Ages 5-8 | Foundation Program | ChessMed", description: "Introduce your young child to chess with ChessMed's Foundation program. 1-on-1 gamified chess lessons fostering focus, cognitive reasoning, and pattern recognition.", h1: "Beginner Chess Classes for Kids Ages 5-8" },
       "/online-chess-classes-for-kids": { title: "Online Chess Classes for Kids | 1-on-1 Live Coaching | ChessMed Academy", description: "Live 1-on-1 online chess classes for kids from age 5. Beginner to advanced, flexible timings around school, from ₹3,200/month. Book a free 30-minute trial class.", h1: "Online Chess Classes for Kids",
@@ -3703,13 +3709,13 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
     };
     // Keep in sync with src/data/blogArticles.ts
     const BLOG_META: Record<string, PageMeta> = {
-      "best-age-to-start-chess": { title: "What Is the Best Age for a Child to Start Chess? | ChessMed Academy", description: "The best age for kids to start chess, signs of readiness, ideal lesson length for 4 to 10 year olds, and simple ways parents can help a child enjoy learning chess.", h1: "What Is the Best Age for a Child to Start Chess?" },
+      "best-age-to-start-chess": { title: "Best Age to Start Chess: Is Your Child Ready? | ChessMed", description: "Most kids are ready for chess between 4 and 7. Signs your child is ready, how long lessons should be at each age, and how parents can make chess fun.", h1: "Best Age to Start Chess: Is Your Child Ready?" },
       "how-to-get-fide-rating-india": { title: "How to Get Your First FIDE Rating in India (Step-by-Step) | ChessMed Academy", description: "How to get a FIDE rating in India: AICF registration, FIDE ID, choosing rated tournaments, the 5-game rule, the 1400 rating floor and tips for your first rated event.", h1: "How to Get Your First FIDE Rating in India" },
       "online-vs-offline-chess-classes-for-kids": { title: "Online vs Offline Chess Classes for Kids: Which Is Better? | ChessMed Academy", description: "Online vs offline chess classes for children compared: 1-on-1 attention, cost, travel, coach choice, screen time and how to combine both for the best results.", h1: "Online vs Offline Chess Classes for Kids" },
-      "effective-openings-2026": { title: "The 5 Most Effective Chess Openings for Beginners | ChessMed Academy", description: "The best chess openings for beginners and kids: Italian Game, Scotch, Queen's Gambit, London System and Caro-Kann, with key ideas and common traps to avoid.", h1: "The 5 Most Effective Chess Openings for Beginners" },
+      "effective-openings-2026": { title: "Best Chess Openings for Beginners (2026): 5 Easy Picks | ChessMed", description: "The 5 best chess openings for beginners and kids: Italian, Scotch, Queen's Gambit, London and Caro-Kann, with first moves, plans and traps to avoid.", h1: "Best Chess Openings for Beginners (2026): 5 Easy Picks" },
       "chess-cognitive-focus": { title: "Does Chess Improve Focus in Children Aged 5-10? What the Research Says | ChessMed Academy", description: "An honest look at chess and children's concentration: what studies show about chess and academic skills, and the practical habits chess builds in kids aged 5-10.", h1: "Does Chess Improve Focus in Children Aged 5-10?" },
       "tournament-prep-secrets": { title: "How to Prepare for Your First FIDE-Rated Chess Tournament | ChessMed Academy", description: "A practical guide to your first FIDE-rated chess tournament: registration, scoresheets, touch-move, clock use, phones, food, sleep and handling nerves.", h1: "How to Prepare for Your First FIDE-Rated Chess Tournament" },
-      "psychology-of-patience": { title: "Wait or Strike? The Psychology of Patience in Chess | ChessMed Academy", description: "How patience wins chess games: quiet moves, prophylaxis, a simple blunder-check routine and managing emotions and time during a game.", h1: "Wait or Strike? The Psychology of Patience in Chess" },
+      "psychology-of-patience": { title: "Patience in Chess: Why Quiet Moves Win Games | ChessMed", description: "Why patient, quiet moves beat rushed attacks, plus a simple 3-step blunder check that kids and adults can use in every chess game.", h1: "Patience in Chess: Why Quiet Moves Win Games" },
     };
     // Every route in src/App.tsx. Unknown paths get a real 404 status.
     const KNOWN_PATHS = new Set([
@@ -3790,7 +3796,8 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
         if (meta.h1) {
           // Plain summary for crawlers; React replaces it as soon as the app loads. The links help crawlers that
           // do not run JavaScript find every main page.
-          const paras = [meta.description, ...(meta.body || [])].map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+          const paras = [meta.description, ...(meta.body || [])].map((p) => `<p>${escapeHtml(p)}</p>`).join("")
+            + (meta.sections || []).map(([h, p]) => `<h2 style="color:#e2e8f0">${escapeHtml(h)}</h2><p>${escapeHtml(p)}</p>`).join("");
           const nav = CRAWLER_LINKS.filter(([href]) => href !== urlPath)
             .map(([href, label]) => `<li><a href="${href}" style="color:#22c55e">${escapeHtml(label)}</a></li>`).join("");
           html = html.replace(
