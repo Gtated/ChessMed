@@ -193,6 +193,20 @@ service cloud.firestore {
       allow write: if false; // server (Admin SDK) only
     }
 
+    // Online tournaments in the app. Everything is written by the tournament server; phones only read.
+    match /arenas/{tid} {
+      allow get: if resource.data.test != true || isSignedIn();
+      allow list: if resource.data.listed == true;
+      allow write: if false;
+      match /board/{page} { allow get: if true; allow list, write: if false; }
+      match /games/{gid} { allow get: if isSignedIn(); allow list, write: if false; }
+      match /players/{userId} { allow get: if isOwner(userId) || isAdmin(); allow list, write: if false; }
+    }
+    match /arena_testers/{userId} {
+      allow get: if isOwner(userId);
+      allow list, write: if false;
+    }
+
     // Quizzes (Admin Curated)
     function isValidQuiz(data) {
       return data.id is string && data.id.size() <= 128
