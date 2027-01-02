@@ -280,7 +280,8 @@ function Lobby({ a, me, now }: { a: Arena; me: Me; now: number }) {
   useEffect(() => { keepAwake(true); return () => keepAwake(false); }, []);
   const last = me.last && me.last.r !== 'x' ? me.last : null;
   const head = last ? (last.r === 'w' ? `You won! ${last.pts} points` : last.r === 'd' ? `Draw. ${last.pts} point${last.pts === 1 ? '' : 's'}` : 'Good try!') : 'You are in!';
-  const sub = a.paused ? 'The tournament is paused. Please wait.' : resting ? (missed ? 'You missed your first move. Tap “Play again” when you are ready.' : 'You are taking a break.') : noMore ? 'No new games. The last ones are finishing.'
+  const sub = a.paused ? 'The tournament is paused. Please wait.' : noMore ? 'No new games. The last ones are finishing.'
+    : resting ? (missed ? 'You missed your first move. Tap “Play again” when you are ready.' : 'You are taking a break.')
     : now - since > 25_000 ? 'Still looking. Somebody will be free soon…' : 'Finding your next opponent…';
   return (
     <div className="pb-6">
