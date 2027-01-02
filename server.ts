@@ -3570,7 +3570,9 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
     res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', '*');
     if (req.method === 'OPTIONS') return res.sendStatus(204);
-    const filePath = path.join(process.cwd(), 'dist', req.path.replace('/', ''));
+    res.setHeader('Cache-Control', 'no-cache');
+    // /sw.js is our own file (public/sw-site.js), not the one the build makes: that one showed old copies of the pages.
+    const filePath = path.join(process.cwd(), 'dist', req.baseUrl === '/sw.js' ? 'sw-site.js' : 'registerSW.js');
     if (fs.existsSync(filePath)) {
       res.setHeader('Content-Type', 'application/javascript');
       return res.sendFile(filePath);
@@ -3824,6 +3826,9 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       "/testimonials": "/", "/careers": "/contact", "/group-classes": "/online-chess-classes-for-kids",
     };
     app.get(Object.keys(REDIRECTS), (req, res) => res.redirect(301, REDIRECTS[req.path.replace(/\/+$/, "")] || "/"));
+
+    // A tournament link pasted with something stuck to its end (a comma, a star, a bracket) still opens.
+    app.get(/^\/tournament\/([A-Za-z0-9]{20})[^A-Za-z0-9].*$/i, (req, res) => res.redirect(302, `/tournament/${req.params[0]}`));
 
     app.get("*", (req, res) => {
       const urlPath = req.path.replace(/\/+$/, "") || "/";
