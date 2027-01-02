@@ -19,7 +19,7 @@ function parentOf(pathname: string): string {
   if (pathname.startsWith('/learn/') || pathname === '/play-zone/basics') return '/learn';
   if (pathname.startsWith('/play-zone/leaderboard/')) return '/play-zone/leaderboard';
   if (pathname.startsWith('/me/')) return '/me';
-  if (pathname.startsWith('/play-zone/') || pathname.startsWith('/play')) return '/play-zone';
+  if (pathname.startsWith('/play-zone/') || pathname.startsWith('/play') || pathname.startsWith('/tournament/')) return '/play-zone';
   return '/';
 }
 

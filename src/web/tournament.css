@@ -1,0 +1,30 @@
+/* Website only: the tournament screens keep the app's green jungle look inside the site's dark page. */
+.tour-web { background: #0c2b1e; min-height: calc(100dvh - 68px); padding-top: 6px; }
+.tour-web h1, .tour-web h2, .tour-web h3 { text-transform: none; font-style: normal; letter-spacing: normal; }
+.tour-web button { cursor: pointer; }
+.tour-web .native-wide.flex { min-height: 0 !important; }
+/* The board leaves room for both names, the message and the buttons, so nobody has to scroll during a game. */
+.web-screens:has(.tour-web) { --board-max: max(260px, calc(100dvh - 330px)); }
+
+@media (min-width: 640px) { .tour-web:not(:has(.native-wide)) { margin: 20px auto 32px; max-width: 560px; min-height: 0; padding: 12px 8px; border-radius: 28px; border: 1px solid #2f5f42; } }
+/* A running game on a phone, or in half a screen next to Zoom: the website's top bar makes room. */
+@media (max-width: 1023px) {
+  html.arena-live:has(.tour-web .native-wide) header.sticky { display: none; }
+  html.arena-live:has(.tour-web .native-wide) .pb-16 { padding-bottom: 0; }
+  .tour-web:has(.native-wide) { min-height: 100dvh; padding-top: 0; }
+}
+@media (min-width: 1024px) { .tour-web:has(.native-wide) { margin: 16px auto; border-radius: 28px; min-height: 0; } .tour-web .native-wide { --board-max: min(640px, calc(100dvh - 130px)) !important; background: none !important; } }
+
+/* Piece pictures from our own site (public/pieces). */
+.tour-web .cg-wrap piece.king.white { background-image: url('/pieces/wK.svg') !important; }
+.tour-web .cg-wrap piece.queen.white { background-image: url('/pieces/wQ.svg') !important; }
+.tour-web .cg-wrap piece.rook.white { background-image: url('/pieces/wR.svg') !important; }
+.tour-web .cg-wrap piece.bishop.white { background-image: url('/pieces/wB.svg') !important; }
+.tour-web .cg-wrap piece.knight.white { background-image: url('/pieces/wN.svg') !important; }
+.tour-web .cg-wrap piece.pawn.white { background-image: url('/pieces/wP.svg') !important; }
+.tour-web .cg-wrap piece.king.black { background-image: url('/pieces/bK.svg') !important; }
+.tour-web .cg-wrap piece.queen.black { background-image: url('/pieces/bQ.svg') !important; }
+.tour-web .cg-wrap piece.rook.black { background-image: url('/pieces/bR.svg') !important; }
+.tour-web .cg-wrap piece.bishop.black { background-image: url('/pieces/bB.svg') !important; }
+.tour-web .cg-wrap piece.knight.black { background-image: url('/pieces/bN.svg') !important; }
+.tour-web .cg-wrap piece.pawn.black { background-image: url('/pieces/bP.svg') !important; }

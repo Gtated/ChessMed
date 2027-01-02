@@ -11,7 +11,7 @@ const BASE = 'https://asia-southeast1-chessmed-bb8d2.cloudfunctions.net/tourname
 interface Row { u: string; n: string; s: number; g: number; k: number }
 interface Arena {
   tid: string; name: string; startsAt: number; endsAt: number | null; minutes: number; limit: number; inc: number;
-  minRating: number | null; maxRating: number | null; maxPlayers: number; prizes: string[]; test: boolean; testers: string[];
+  minRating: number | null; maxRating: number | null; maxPlayers: number; prizes: string[]; test: boolean; link?: boolean; testers: string[];
   status: 'upcoming' | 'live' | 'checking' | 'finished' | 'cancelled'; joined?: number; games?: number; paused?: boolean; fair?: string; podium?: Row[];
 }
 interface Player { u: string; n: string; full: string; phone: string; r: number; rank: number | null; s: number; games: number; w: number; d: number; l: number; out: boolean; left: boolean }
@@ -82,7 +82,7 @@ export default function AppTournamentAdminSection() {
             <button key={a.tid} onClick={() => setOpen(a.tid === open ? null : a.tid)} className={'text-left rounded-2xl border p-4 cursor-pointer ' + (a.tid === open ? 'border-emerald-500 bg-slate-800' : 'border-slate-800 bg-slate-900/70 hover:bg-slate-800')}>
               <div className="flex items-start justify-between gap-2"><b className="text-white">{a.name}</b><span className={'shrink-0 rounded-lg px-2 py-1 text-xs font-bold ' + STATUS[a.status][1]}>{STATUS[a.status][0]}</span></div>
               <p className="mt-2 text-sm text-slate-300">{when(a.startsAt)}</p>
-              <p className="mt-1 text-sm text-slate-400">{a.joined || 0} players{a.test ? ' · hidden test' : ''}</p>
+              <p className="mt-1 text-sm text-slate-400">{a.joined || 0} players{a.test ? ' · hidden test' : a.link ? ' · by link' : ''}</p>
             </button>
           ))}
         </div>
@@ -97,17 +97,17 @@ function Form({ a, close, saved }: { a: Arena | null; close: () => void; saved: 
   const [f, setF] = useState({
     name: a?.name || '', date: start.date, time: start.time, minutes: String(a?.minutes || 60), limitMin: String(a ? a.limit / 60 : 5), incSec: String(a?.inc ?? 3),
     minRating: a?.minRating ? String(a.minRating) : '', maxRating: a?.maxRating ? String(a.maxRating) : '', maxPlayers: String(a?.maxPlayers || 1000),
-    prizes: (a?.prizes || ['Trophy and medal', 'Silver medal', 'Bronze medal']).join('\n'), test: a?.test || false, testers: (a?.testers || []).join('\n'),
+    prizes: (a?.prizes || ['Trophy and medal', 'Silver medal', 'Bronze medal']).join('\n'), see: a?.test ? 'test' : a?.link ? 'link' : 'all', testers: (a?.testers || []).join('\n'),
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const put = (k: keyof typeof f) => (e: any) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
+  const put = (k: keyof typeof f) => (e: any) => setF({ ...f, [k]: e.target.value });
   const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
   const perGame = Number(f.limitMin) * 2 + (Number(f.incSec) * 60) / 60;
   const save = async () => {
     setBusy(true); setError(null);
     try {
-      const r = await ask('save', { tid: a?.tid, fields: { ...f, startsAt: fromForm(f.date, f.time), prizes: lines(f.prizes), testers: lines(f.testers) } });
+      const r = await ask('save', { tid: a?.tid, fields: { ...f, test: f.see === 'test', link: f.see === 'link', startsAt: fromForm(f.date, f.time), prizes: lines(f.prizes), testers: lines(f.testers) } });
       saved(r.tid);
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   };
@@ -123,10 +123,13 @@ function Form({ a, close, saved }: { a: Arena | null; close: () => void; saved: 
       {perGame > 0 && Number(f.minutes) > 0 && <p className="text-sm text-slate-400">One game takes up to about {Math.round(perGame)} minutes, so a player gets about {Math.max(1, Math.round(Number(f.minutes) / (perGame * 0.7)))} games.</p>}
       <div className="grid gap-4 sm:grid-cols-2">{field('minRating', 'Lowest rating (empty = open to all)', 'number', 'No limit')}{field('maxRating', 'Highest rating (empty = open to all)', 'number', 'No limit')}</div>
       <label className="block"><span className={label}>Prizes, one on each line (first line = 1st place)</span><textarea className={input} rows={4} value={f.prizes} onChange={put('prizes')} /></label>
-      <label className="flex items-center gap-3 text-sm cursor-pointer"><input type="checkbox" checked={f.test} onChange={put('test')} className="w-5 h-5 accent-emerald-500" /><span>Hidden test: only the accounts below can see it. Ratings don’t change.</span></label>
-      {f.test && <label className="block"><span className={label}>Testers, one email on each line (your admin account is always included)</span><textarea className={input} rows={3} value={f.testers} onChange={put('testers')} placeholder="name@gmail.com" /></label>}
+      <fieldset className="space-y-2.5"><legend className={label}>Who can play</legend>
+        {[['all', 'Everyone in the app. It shows on Home.'], ['link', 'Only people who have the link, in a browser or the app. Nobody else sees it. No phone number needed, and ratings don’t change.'], ['test', 'Hidden test: only the accounts below. Ratings don’t change.']].map(([v, t]) => (
+          <label key={v} className="flex items-start gap-3 text-sm cursor-pointer"><input type="radio" name="see" value={v} checked={f.see === v} onChange={put('see')} className="mt-0.5 w-5 h-5 shrink-0 accent-emerald-500" /><span>{t}</span></label>))}
+      </fieldset>
+      {f.see === 'test' && <label className="block"><span className={label}>Testers, one email on each line (your admin account is always included)</span><textarea className={input} rows={3} value={f.testers} onChange={put('testers')} placeholder="name@gmail.com" /></label>}
       {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
-      <div className="flex gap-3"><button className={green} onClick={save} disabled={busy || !f.name.trim()}>{busy ? 'Saving…' : a ? 'Save changes' : f.test ? 'Create hidden test' : 'Create and show in the app'}</button><button className={plain} onClick={close}>Close</button></div>
+      <div className="flex gap-3"><button className={green} onClick={save} disabled={busy || !f.name.trim()}>{busy ? 'Saving…' : a ? 'Save changes' : f.see === 'test' ? 'Create hidden test' : f.see === 'link' ? 'Create with a link' : 'Create and show in the app'}</button><button className={plain} onClick={close}>Close</button></div>
     </div>
   );
 }
@@ -138,6 +141,7 @@ function Detail({ a, edit, reload }: { a: Arena; edit: () => void; reload: () =>
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [find, setFind] = useState('');
+  const [copied, setCopied] = useState(false);
   const [game, setGame] = useState<{ gid: string; side: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -176,12 +180,13 @@ function Detail({ a, edit, reload }: { a: Arena; edit: () => void; reload: () =>
       <div className={card + ' space-y-4'}>
         <div><h3 className="text-lg font-black text-white">{a.name}</h3>
           <p className="text-sm text-slate-300 mt-1">{when(a.startsAt)}, {a.minutes} minutes. Each game {a.limit / 60} min{a.inc ? ' +' + a.inc + ' sec a move' : ''}. {a.minRating || a.maxRating ? 'Rating ' + (a.minRating || 'any') + ' to ' + (a.maxRating || 'any') : 'Open to all'}.</p>
-          <p className="text-sm text-slate-400 mt-1">{players ? players.filter((p) => !p.left).length : a.joined || 0} players{a.games ? ', ' + a.games + ' games' : ''}{a.paused ? ' · PAUSED' : ''}</p></div>
+          <p className="text-sm text-slate-400 mt-1">{players ? players.filter((p) => !p.left).length : a.joined || 0} players{a.games ? ', ' + a.games + ' games' : ''}{a.paused ? ' · PAUSED' : ''}</p>
+          {a.link && <div className="mt-3 flex flex-wrap items-center gap-2.5"><code className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-emerald-300 break-all select-all">{'https://chessmed.com/tournament/' + a.tid}</code><button className={plain} onClick={() => { void navigator.clipboard?.writeText('https://chessmed.com/tournament/' + a.tid).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 2000); }); }}>{copied ? 'Copied' : 'Copy link'}</button></div>}</div>
         <div className="flex flex-wrap gap-2.5">
           {a.status === 'upcoming' && <><button className={plain} onClick={edit} disabled={busy}>Change</button><button className={plain} disabled={busy} onClick={() => check('Start now? The first games begin in about one minute.', 'Start now', 'start')}>Start now</button><button className={red} disabled={busy} onClick={() => check('Cancel this tournament? It disappears from the app. This can’t be undone.', 'Cancel tournament', 'cancel')}>Cancel tournament</button></>}
           {a.status === 'live' && <>{a.paused ? <button className={green} disabled={busy} onClick={() => run(control('resume'))}>Continue</button> : <button className={plain} disabled={busy} onClick={() => check('Pause? Running games go on, but no new games start until you continue.', 'Pause', 'pause')}>Pause</button>}<button className={plain} disabled={busy} onClick={() => check('End now? Running games are finished first, then the results come.', 'End now', 'end')}>End now</button><button className={red} disabled={busy} onClick={() => check('Cancel while it is running? All games stop and there are no results. This can’t be undone.', 'Cancel tournament', 'cancel')}>Cancel tournament</button></>}
-          {a.status === 'checking' && <button className={green} disabled={busy} onClick={() => check('Make the results final? Everyone sees the final places and can get a certificate.' + (a.test ? '' : ' New ratings are saved.') + ' This can’t be undone.', 'Make final', 'confirm')}>Make results final</button>}
-          {a.status === 'cancelled' && <button className={plain} disabled={busy} onClick={() => check('Delete it from this list?', 'Delete', 'delete')}>Delete</button>}
+          {a.status === 'checking' && <button className={green} disabled={busy} onClick={() => check('Make the results final? Everyone sees the final places and can get a certificate.' + (a.test || a.link ? '' : ' New ratings are saved.') + ' This can’t be undone.', 'Make final', 'confirm')}>Make results final</button>}
+          {(a.status === 'cancelled' || ((a.test || a.link) && a.status !== 'live' && a.status !== 'upcoming')) && <button className={plain} disabled={busy} onClick={() => check('Delete it from this list?', 'Delete', 'delete')}>Delete</button>}
           <button className={plain} onClick={csv} disabled={!players?.length}>Download players</button>
         </div>
         {sure && <div role="alertdialog" className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-4"><p className="text-sm text-white">{sure.text}</p><div className="mt-3 flex gap-2.5"><button className={red} onClick={() => run(sure.go)}>{sure.yes}</button><button className={plain} onClick={() => setSure(null)}>No, go back</button></div></div>}

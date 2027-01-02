@@ -125,6 +125,14 @@ export default function VerifyAccountGate() {
     };
   }, [user?.uid]);
 
+  // App tournaments: an older account without a verified number is asked for one when it joins (TournamentScreen).
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    const open = () => { setAsked(true); setError(null); setNeeds({ email: false, phone: true }); setStep('phone'); };
+    window.addEventListener('chessmed:need-phone', open);
+    return () => window.removeEventListener('chessmed:need-phone', open);
+  }, []);
+
   useEffect(() => {
     if (cooldown <= 0) return;
     const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
@@ -136,6 +144,7 @@ export default function VerifyAccountGate() {
     setError(null);
     setInfo(null);
     setTimeout(() => setNeeds(null), 1800);
+    if (asked) { setAsked(false); window.dispatchEvent(new CustomEvent('chessmed:phone-ok')); }
   };
 
   const goToPhoneStep = () => {
@@ -363,6 +372,9 @@ export default function VerifyAccountGate() {
           </div>
         </div>
 
+        {asked && step === 'phone' && (
+          <button type="button" onClick={() => { setAsked(false); setNeeds(null); }} className="absolute top-4 right-5 min-h-11 px-2 text-sm font-bold text-slate-400">Not now</button>
+        )}
         {error && (
           <div className="mb-4 flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-xs font-semibold text-red-300">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -409,7 +421,7 @@ export default function VerifyAccountGate() {
           <form onSubmit={sendSms} className="space-y-4">
             <div className="flex items-start gap-2 text-sm text-slate-300">
               <Phone className="w-4 h-4 mt-0.5 text-slate-500 shrink-0" />
-              <p>Add a mobile number (a parent's number is fine). We'll send a code by SMS.</p>
+              <p>{asked ? "To join, add a parent's mobile number. We'll send a code by SMS, and call it only if you win a prize." : "Add a mobile number (a parent's number is fine). We'll send a code by SMS."}</p>
             </div>
             <div className="flex gap-2">
               <select

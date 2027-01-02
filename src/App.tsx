@@ -58,6 +58,7 @@ const DetailsScreen = lazy(() => import('./shared/screens/DetailsScreen'));
 const ReferScreen = lazy(() => import('./shared/screens/ReferScreen'));
 const CertificatesScreen = lazy(() => import('./shared/screens/CertificatesScreen'));
 const VerifyScreen = lazy(() => import('./shared/screens/VerifyScreen'));
+const TournamentPage = lazy(() => import('./web/TournamentPage'));
 
 
 // Placeholders for other pages
@@ -163,6 +164,8 @@ export default function App() {
               <Route path="me/refer" element={<ReferScreen />} />
               <Route path="me/certificates" element={<CertificatesScreen />} />
               <Route path="me/verify" element={<VerifyScreen />} />
+              {/* Online tournament by link (made in the admin console, App Tournaments) */}
+              <Route path="tournament/:tid" element={<TournamentPage />} />
             </Route>
 
             {/* Short addresses */}

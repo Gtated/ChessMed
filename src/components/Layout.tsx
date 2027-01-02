@@ -19,7 +19,7 @@ export default function Layout() {
   // App features (src/web/WebScreens): website header on top; on phones a bottom tab bar like the app's.
   const isAppScreen =
     !isPlayZone &&
-    (/^\/(home|learn|play-zone|play|storm|rewards|shop|me|more)(\/|$)/.test(pathname));
+    (/^\/(home|learn|play-zone|play|storm|rewards|shop|me|more)(\/|$)/.test(pathname) || /^\/tournament\/(?!admin$)[^/]+$/.test(pathname));
   // The footer only under overview pages, never under a game or a lesson (their buttons sit at the bottom).
   const showFooter = !isPlayZone && (!isAppScreen || ['/learn', '/play-zone', '/play-zone/leaderboard', '/rewards'].includes(pathname));
   const bottomNav = isPlayZone || isAppScreen;

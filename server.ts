@@ -3734,8 +3734,8 @@ const XP_TITLES: Record<string, { label: string; name: string; cost: number; ran
       "/home", "/me", "/me/badges", "/me/details", "/me/refer", "/me/certificates", "/me/verify", "/more/badges", "/profile",
       "/play-zone/square-sprint", "/play-zone/leaderboard/hall-of-fame", "/ranks", "/playzone", "/playzone/bots",
     ]);
-    const DYNAMIC_PATHS = [/^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/, /^\/learn\/[a-z0-9-]+$/, /^\/playzone\/[a-z0-9-]+$/];
-    const NOINDEX_PATHS = [/^\/(tournament-)?admin$/, /^\/tournament\/admin$/, /^\/play-zone\/admin$/, /^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/,
+    const DYNAMIC_PATHS = [/^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/, /^\/learn\/[a-z0-9-]+$/, /^\/playzone\/[a-z0-9-]+$/, /^\/tournament\/[\w-]+$/];
+    const NOINDEX_PATHS = [/^\/(tournament-)?admin$/, /^\/tournament\/[\w-]+$/, /^\/play-zone\/admin$/, /^\/play\/[^/]+$/, /^\/play-zone\/play\/[^/]+$/,
       // Private pages (a player's own dashboard / profile) and short addresses that only redirect
       /^\/(home|me|more)(\/|$)/, /^\/profile$/, /^\/ranks$/, /^\/playzone(\/|$)/];
 

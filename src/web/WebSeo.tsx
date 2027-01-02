@@ -72,6 +72,7 @@ const PRIVATE = /^\/(home|me|more)(\/|$)|^\/(play|play-zone\/play)\/[^/]+$/;
 export function metaForPath(pathname: string): Meta {
   if (PAGES[pathname]) return PAGES[pathname];
   if (PRIVATE.test(pathname)) return { title: 'ChessMed', description: 'Your ChessMed progress.', noindex: true };
+  if (pathname.startsWith('/tournament/')) return { title: 'Online Chess Tournament | ChessMed', description: 'Join this ChessMed tournament and play live games in your browser.', noindex: true };
   const m = /^\/learn\/([^/]+)$/.exec(pathname);
   if (m) {
     for (const level of COURSE) {
