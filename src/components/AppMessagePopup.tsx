@@ -25,7 +25,7 @@ export interface AppMessage {
 
 const SEEN_KEY = 'chessmed_seen_messages';
 const SESSION_KEY = 'chessmed_message_shown_this_session';
-const HIDDEN_PATH = /^\/(tournament-admin|admin|tournament\/admin|play-zone\/admin|play\/[^/]+|play-zone\/play\/)/;
+const HIDDEN_PATH = /^\/(tournament-admin|admin|tournament\/|play-zone\/admin|play\/[^/]+|play-zone\/play\/)/;
 
 const readSeen = (): string[] => {
   try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]'); } catch { return []; }

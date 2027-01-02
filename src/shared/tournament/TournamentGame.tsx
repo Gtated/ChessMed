@@ -218,7 +218,7 @@ export default function TournamentGame({ tid, gid, uid, me, endsAt, onDone }: {
             <div className={`arena-pop mx-6 w-full max-w-[300px] rounded-3xl p-5 text-center ${res === 'w' ? 'bg-[#7dd13b] text-[#12290a]' : res === 'd' ? 'bg-[#ffc93c] text-[#2a1c03]' : 'bg-[#1d4a31] text-white border border-[#537a60]'}`}>
               <p className="text-3xl font-extrabold">{res === 'w' ? 'You won!' : res === 'd' ? 'Draw' : 'You lost'}</p>
               <p className="mt-1 text-sm font-semibold opacity-90">{WHY[g.why || ''] || ''}</p>
-              <p className="mt-2 text-lg font-extrabold">{pts ? `+${pts} point${pts === 1 ? '' : 's'}${hot ? ' (double!)' : ''}` : 'Good try! The next game is coming.'}</p>
+              <p className="mt-2 text-lg font-extrabold">{pts ? `+${pts} point${pts === 1 ? '' : 's'}${hot ? ' (double!)' : ''}` : g.why === 'noshow' ? 'Tap “Play again” when you are ready.' : endsAt > now ? 'Good try! The next game is coming.' : 'Good try!'}</p>
             </div>
           </div>
         )}
